@@ -1748,7 +1748,7 @@ async function loadSettings() {
     },
     {
       title: "OpenAI GPT Image（COS大特效 / 多图融合首选）",
-      keys: ["openai_api_key", "openai_base_url", "openai_image_model"],
+      keys: ["openai_api_key", "openai_base_url", "openai_image_model", "openai_flat_cost_cny"],
     },
     {
       title: "FLUX Edit · fal.ai（写实毛孔 / 胶片 / 高定首选）",

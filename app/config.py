@@ -107,6 +107,12 @@ SETTING_DEFS: Dict[str, Dict[str, object]] = {
         "secret": False,
         "label": "GPT Image 模型 ID",
     },
+    "openai_flat_cost_cny": {
+        "env": "OPENAI_FLAT_COST_CNY",
+        "default": "0.10",
+        "secret": False,
+        "label": "GPT 单张固定成本 (¥, 填0按官方估算)",
+    },
     "fal_key": {
         "env": "FAL_KEY",
         "default": "",

@@ -57,7 +57,7 @@ class StudioEndToEndTests(unittest.TestCase):
         self.assertEqual(r_health.status_code, 200)
         data = r_health.json()
         self.assertTrue(data["ok"])
-        self.assertEqual(data["templates_count"], 58)
+        self.assertEqual(data["templates_count"], 60)
 
     def test_02_category_tree_cascading_filters_and_menu(self) -> None:
         r_tree = self.client.get("/api/templates/tree")
@@ -66,7 +66,7 @@ class StudioEndToEndTests(unittest.TestCase):
         self.assertEqual(len(tree), 8)
         self.assertEqual(tree[0]["id"], "pro_photo")
         cat_counts = {c["id"]: c["count"] for c in tree}
-        self.assertEqual(cat_counts["pro_photo"], 6)
+        self.assertEqual(cat_counts["pro_photo"], 8)
         self.assertEqual(cat_counts["cosplay"], 14)
         self.assertEqual(cat_counts["portrait"], 12)
         self.assertEqual(cat_counts["scene_vfx"], 10)

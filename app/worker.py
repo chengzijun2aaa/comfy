@@ -172,7 +172,19 @@ class JobQueueWorker:
         qa_res = await run_qa_check(input_path, output_path, group.get("preserve_notes") or spec.preserve_defaults, settings)
 
         cost_usd = round(float(result.cost_usd or 0.0), 4)
-        cost_cny = round(cost_usd * usd_to_cny, 4)
+        flat_cny_raw = (settings.get("openai_flat_cost_cny") or "").strip()
+        if job["provider"] == "openai_gpt" and flat_cny_raw:
+            try:
+                flat_cny = float(flat_cny_raw)
+                if flat_cny > 0:
+                    cost_cny = round(flat_cny, 4)
+                    cost_usd = round(flat_cny / max(0.01, usd_to_cny), 4)
+                else:
+                    cost_cny = round(cost_usd * usd_to_cny, 4)
+            except ValueError:
+                cost_cny = round(cost_usd * usd_to_cny, 4)
+        else:
+            cost_cny = round(cost_usd * usd_to_cny, 4)
         duration_ms = int((time.perf_counter() - started) * 1000)
 
         meta: Dict[str, object] = {

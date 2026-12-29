@@ -1,0 +1,47 @@
+id: pro_08_moody_walnut_cafe
+code: "R08"
+name: "实景大片 · 暗调胡桃木咖啡馆傍晚"
+category: pro_photo
+category_label: "高级摄影精修"
+subcategory: real_location
+subcategory_label: "实景氛围大片"
+description: "极具电影故事感与高质感反差：暗胡桃木墙板、玻璃窗外傍晚街景散景、暖钨丝台灯环境色溢，像真实约拍成片。"
+viral_hook: "普通居家自拍？一秒放进东京/安福路高颜值胡桃木咖啡馆拍出电影感"
+vfx_elements: ["胡桃木书吧实景", "傍晚玻璃窗景", "暖钨丝灯散景", "真实冷暖光比"]
+difficulty: "高定爆款"
+ref_guide: "无需参考图，白墙/办公室人像瞬间拥有高质感场景故事"
+tags: ["咖啡馆", "电影纪实", "暗调高级", "真实光比"]
+default_provider: openai_gpt
+recommended_providers: ["openai_gpt", "flux_fal"]
+default_quality: high
+default_aspect_ratio: "3:4"
+default_fx_intensity: "克制真实"
+est_cost_usd: 0.014
+suggested_price_cny: 49
+accent_from: "#523c2c"
+accent_to: "#14100d"
+sort_order: 8
+preserve_defaults: "严格保持本人五官神态、发型与原米色针织开衫款式纹理，绝不换脸换装"
+prompt_template: >
+  Re-photograph this EXACT person—preserving her exact facial identity, eyes, wispy dark bangs, and exact cream ribbed knit cardigan
+  over a white tee—seated naturally inside an intimate, moody artisan Tokyo/Shanghai café during blue-hour dusk.
+  Replace the blank wall completely with authentic rich dark walnut wood paneling, vintage leather banquette hint, a large rain-free
+  street-facing glass window showing softly defocused twilight avenue lights, warm tungsten pendant glass lamps glowing far behind,
+  and a subtle out-of-focus porcelain espresso cup or glass on the edge of the foreground wooden table for natural real-world framing.
+  Use realistic cinematic mixed lighting: crisp cool-neutral dusk window light gently shaping the front-left side of her face while
+  warm amber interior practical light grazes the right edge of her hair and knit sleeve. Shot on Leica SL3 with 50mm f/1.4 Summilux.
+  Rich organic shadow depth, natural skin pores, zero artificial perfection, 100% genuine documentary-luxury photography.
+realism_suffix: >
+  Genuine high-end café editorial photography, real mixed tungsten/daylight color science, natural optical bokeh circles,
+  authentic skin micro-texture, fine subtle ISO 400 grain, zero AI waxiness, zero HDR halo.
+negative_constraints: >
+  Do NOT leave a blank gray studio wall, do NOT change her outfit, do NOT add snow/magic/sparks/neon cyberpunk signs,
+  do NOT add readable fake café text, watermarks, or date stamps.
+finishing:
+  preset: warm_film
+  grain: 0.015
+  contrast: 1.06
+  saturation: 0.98
+  warmth: 0.02
+  sharpen: 0.32
+  vignette: 0.08
