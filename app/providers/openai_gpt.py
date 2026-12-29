@@ -64,7 +64,7 @@ class OpenAIGptImageProvider(RetouchProvider):
         if req.on_progress:
             await req.on_progress(25, "openai_submit")
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0), follow_redirects=True) as client:
             resp = await client.post(url, headers=headers, data=form_data, files=files)
             if resp.status_code >= 400:
                 detail = resp.text[:400]

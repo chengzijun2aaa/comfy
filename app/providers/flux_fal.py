@@ -63,7 +63,7 @@ class FluxFalProvider(RetouchProvider):
         if req.on_progress:
             await req.on_progress(18, "fal_submit")
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0), follow_redirects=True) as client:
             submit_resp = await client.post(submit_url, headers=headers, json=payload)
             if submit_resp.status_code >= 400:
                 raise ProviderError(f"fal.ai 提交失败 (HTTP {submit_resp.status_code}): {submit_resp.text[:400]}")

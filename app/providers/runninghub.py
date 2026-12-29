@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
@@ -48,7 +49,7 @@ class RunningHubProvider(RetouchProvider):
         host = urlparse(base_url).netloc
         json_headers = {"Content-Type": "application/json", "Host": host}
 
-        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0)) as client:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0), follow_redirects=True) as client:
             # Step 1: 上传输入图
             if req.on_progress:
                 await req.on_progress(15, "rh_upload")
@@ -159,7 +160,10 @@ class RunningHubProvider(RetouchProvider):
             img_resp = await client.get(file_url)
             img_resp.raise_for_status()
             img_bytes = img_resp.content
-            cost_time_ms = int(float(first.get("taskCostTime") or 0))
+            raw_cost = str(first.get("taskCostTime") or "")
+            m = re.search(r"\d+(?:\.\d+)?", raw_cost)
+            cost_num = float(m.group(0)) if m else 0.0
+            cost_time_ms = int(cost_num * 1000) if ("s" in raw_cost.lower() and "ms" not in raw_cost.lower()) else int(cost_num)
 
         # 粗略按秒估算云端算力成本（默认参考值，实际以 RunningHub 账单为准）
         est_usd = round(max(0.015, (cost_time_ms / 1000.0) * 0.0012), 4) if cost_time_ms else req.template.est_cost_usd
