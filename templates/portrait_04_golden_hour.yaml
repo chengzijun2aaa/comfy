@@ -1,0 +1,30 @@
+id: portrait_04_golden_hour
+code: "P04"
+name: "废片拯救·落日逆光氛围"
+category: portrait
+category_label: "人像写真"
+description: "把阴天/背光/灰暗废片重塑为自然通透的黄金时刻暖阳发丝轮廓光，画面真实克制。"
+tags: ["拯救废片", "落日", "旅游照", "逆光"]
+default_provider: openai_gpt
+recommended_providers: ["openai_gpt", "flux_fal", "seedream"]
+default_quality: medium
+default_aspect_ratio: "3:4"
+est_cost_usd: 0.053
+suggested_price_cny: 35
+accent_from: "#7c5334"
+accent_to: "#241913"
+sort_order: 90
+preserve_defaults: "保持人物脸部清晰识别、服饰颜色自然、背景建筑/景物不扭曲"
+prompt_template: >
+  Rescue and relight this overcast or flat-lit photograph into a realistic golden hour scene.
+  Add warm low-angle late afternoon sunlight casting natural golden rim light on hair and shoulders,
+  gentle warm bounce fill on the face, soft natural flare haze kept subtle and photographic,
+  and cohesive warm shadows matching the original location and perspective.
+finishing:
+  preset: warm_film
+  grain: 0.02
+  contrast: 1.05
+  saturation: 1.04
+  warmth: 0.08
+  sharpen: 0.28
+  vignette: 0.1

@@ -1,0 +1,41 @@
+id: rh_01_comfy_skin_relight
+code: "C01"
+name: "RunningHub 混合肤质光影"
+category: comfy
+category_label: "ComfyUI 云流"
+description: "对接 RunningHub 云端 ComfyUI 工作流模板（示例绑定 LoadImage / Prompt / Seed 节点），填写你的 workflow_id 即可直跑。"
+tags: ["RunningHub", "IC-Light", "肤质", "混合工作流"]
+default_provider: runninghub
+recommended_providers: ["runninghub", "flux_fal", "mock"]
+default_quality: high
+default_aspect_ratio: "3:4"
+est_cost_usd: 0.04
+suggested_price_cny: 45
+accent_from: "#2d4c55"
+accent_to: "#111b1e"
+sort_order: 140
+preserve_defaults: "保留面部身份特征、眼神光、发丝细节与商品/服饰文字边缘锐利"
+prompt_template: >
+  High-fidelity ComfyUI hybrid retouch: apply realistic IC-Light balanced illumination,
+  SRPO micro skin pore detail restoration, and subtle natural lens color grading while
+  preserving original identity and logo sharpness through soft alpha mask blending.
+runninghub:
+  workflow_id: ""
+  bindings:
+    - node_id: "10"
+      field_name: "image"
+      source: "input_image"
+    - node_id: "6"
+      field_name: "text"
+      source: "prompt"
+    - node_id: "3"
+      field_name: "seed"
+      source: "seed"
+finishing:
+  preset: clean_studio
+  grain: 0.015
+  contrast: 1.04
+  saturation: 1.0
+  warmth: 0.01
+  sharpen: 0.3
+  vignette: 0.06

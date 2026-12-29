@@ -1,0 +1,235 @@
+from __future__ import annotations
+
+import io
+import math
+import random
+from pathlib import Path
+from typing import Tuple
+
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+
+from .models import FinishingProfile
+
+CJK_FONT_CANDIDATES = [
+    r"C:\Windows\Fonts\msyh.ttc",
+    r"C:\Windows\Fonts\msyhbd.ttc",
+    r"C:\Windows\Fonts\simhei.ttf",
+    r"C:\Windows\Fonts\simsun.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+]
+
+
+def _load_font(size: int) -> ImageFont.ImageFont:
+    for candidate in CJK_FONT_CANDIDATES:
+        path = Path(candidate)
+        if path.is_file():
+            try:
+                return ImageFont.truetype(str(path), size=size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _apply_warmth(img: Image.Image, warmth: float) -> Image.Image:
+    if abs(warmth) < 1e-4:
+        return img
+    r, g, b = img.split()
+    r_lut = [min(255, max(0, int(i * (1.0 + warmth * 0.65)))) for i in range(256)]
+    g_lut = [min(255, max(0, int(i * (1.0 + warmth * 0.10)))) for i in range(256)]
+    b_lut = [min(255, max(0, int(i * (1.0 - warmth * 0.65)))) for i in range(256)]
+    return Image.merge("RGB", (r.point(r_lut), g.point(g_lut), b.point(b_lut)))
+
+
+def _apply_film_curve(img: Image.Image, strength: float = 0.25) -> Image.Image:
+    """Gentle photographic S-curve lifting deep blacks slightly and rolling off highlights."""
+    if strength <= 0:
+        return img
+    lut = []
+    for i in range(256):
+        x = i / 255.0
+        # Soft S-curve + tiny matte lift
+        s = x - strength * 0.08 * math.sin(2.0 * math.pi * x)
+        s = 0.015 * strength + s * (1.0 - 0.02 * strength)
+        lut.append(min(255, max(0, int(round(s * 255)))))
+    return img.point(lut * 3)
+
+
+def _apply_grain(img: Image.Image, amount: float, seed: int) -> Image.Image:
+    """Lightweight CPU monochrome film grain (natural ISO texture, avoids plastic sheen)."""
+    if amount <= 0:
+        return img
+    w, h = img.size
+    # Generate noise on half-resolution tile for speed & organic optical softness
+    nw = max(64, w // 2)
+    nh = max(64, h // 2)
+    rng = random.Random(seed)
+    sigma = max(1, int(amount * 255 * 0.9))
+    buf = bytearray(nw * nh)
+    for idx in range(nw * nh):
+        val = int(128 + rng.gauss(0, sigma))
+        if val < 0:
+            val = 0
+        elif val > 255:
+            val = 255
+        buf[idx] = val
+    noise_l = Image.frombytes("L", (nw, nh), bytes(buf)).resize((w, h), Image.Resampling.BILINEAR)
+    noise_rgb = Image.merge("RGB", (noise_l, noise_l, noise_l))
+    alpha = min(0.22, amount * 2.2)
+    return Image.blend(img, noise_rgb, alpha * 0.45)
+
+
+def _apply_vignette(img: Image.Image, amount: float) -> Image.Image:
+    if amount <= 0:
+        return img
+    w, h = img.size
+    # Compute smooth radial falloff on small grid and upscale
+    gw, gh = 96, 96
+    cx, cy = gw / 2.0, gh / 2.0
+    max_r = math.sqrt(cx * cx + cy * cy)
+    vals = bytearray(gw * gh)
+    for y in range(gh):
+        dy = y - cy
+        for x in range(gw):
+            dx = x - cx
+            dist = math.sqrt(dx * dx + dy * dy) / max_r
+            falloff = max(0.0, (dist - 0.35) / 0.65)
+            shade = int(255 * (1.0 - amount * (falloff * falloff)))
+            vals[y * gw + x] = min(255, max(0, shade))
+    mask = Image.frombytes("L", (gw, gh), bytes(vals)).resize((w, h), Image.Resampling.BICUBIC)
+    dark = Image.new("RGB", (w, h), (0, 0, 0))
+    return Image.composite(img, dark, mask)
+
+
+def apply_finishing_pass(
+    raw_bytes: bytes,
+    profile: FinishingProfile,
+    output_path: Path,
+    seed: int = 42,
+) -> Tuple[int, int]:
+    """Apply photographic optical finishing pass (去塑料感收尾)."""
+    with Image.open(io.BytesIO(raw_bytes)) as src:
+        img = ImageOps.exif_transpose(src).convert("RGB")
+
+        if profile.preset != "none":
+            if profile.preset == "warm_film":
+                img = _apply_film_curve(img, 0.35)
+            elif profile.preset == "soft_korean":
+                img = _apply_film_curve(img, 0.22)
+                img = ImageEnhance.Brightness(img).enhance(1.03)
+            elif profile.preset == "food_amber":
+                img = _apply_film_curve(img, 0.18)
+            elif profile.preset == "cool_editorial":
+                img = _apply_film_curve(img, 0.28)
+            elif profile.preset == "crisp_interior":
+                img = ImageEnhance.Brightness(img).enhance(1.02)
+
+            if abs(profile.contrast - 1.0) > 1e-3:
+                img = ImageEnhance.Contrast(img).enhance(profile.contrast)
+            if abs(profile.saturation - 1.0) > 1e-3:
+                img = ImageEnhance.Color(img).enhance(profile.saturation)
+            if abs(profile.warmth) > 1e-3:
+                img = _apply_warmth(img, profile.warmth)
+            if profile.sharpen > 0:
+                img = img.filter(
+                    ImageFilter.UnsharpMask(
+                        radius=1.2,
+                        percent=int(profile.sharpen * 80),
+                        threshold=3,
+                    )
+                )
+            if profile.grain > 0:
+                img = _apply_grain(img, profile.grain, seed)
+            if profile.vignette > 0:
+                img = _apply_vignette(img, profile.vignette)
+
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        img.save(output_path, format="PNG", optimize=True)
+        return img.size
+
+
+def create_watermarked_preview(
+    clean_path: Path,
+    preview_path: Path,
+    watermark_text: str,
+    max_edge: int = 1280,
+) -> None:
+    """Create downscaled watermarked preview for safe two-stage customer approval."""
+    with Image.open(clean_path) as src:
+        img = ImageOps.exif_transpose(src).convert("RGBA")
+        if max(img.size) > max_edge:
+            img.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+
+        w, h = img.size
+        overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(overlay)
+        font_size = max(18, min(42, int(w * 0.032)))
+        font = _load_font(font_size)
+        text = watermark_text.strip() or "样片预览"
+
+        # Draw diagonal repeating semi-transparent watermark pattern
+        tile_w = max(280, int(len(text) * font_size * 0.95) + 140)
+        tile_h = max(170, int(font_size * 4.2))
+        stamp = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
+        sdraw = ImageDraw.Draw(stamp)
+        for y in range(0, h * 2, tile_h):
+            offset = (tile_w // 2) if ((y // tile_h) % 2 == 1) else 0
+            for x in range(-tile_w, w * 2, tile_w):
+                sdraw.text((x + offset, y), text, font=font, fill=(255, 255, 255, 72))
+        rotated = stamp.rotate(24, resample=Image.Resampling.BICUBIC)
+        crop_x = (rotated.width - w) // 2
+        crop_y = (rotated.height - h) // 2
+        overlay.alpha_composite(rotated.crop((crop_x, crop_y, crop_x + w, crop_y + h)))
+
+        # Bottom subtle pill tag
+        bar_h = max(28, int(font_size * 1.45))
+        draw.rectangle([(0, h - bar_h), (w, h)], fill=(12, 13, 16, 150))
+        small_font = _load_font(max(13, int(font_size * 0.56)))
+        draw.text((16, h - bar_h + max(4, (bar_h - int(font_size * 0.7)) // 2)), text, font=small_font, fill=(235, 238, 245, 235))
+
+        merged = Image.alpha_composite(img, overlay).convert("RGB")
+        preview_path.parent.mkdir(parents=True, exist_ok=True)
+        merged.save(preview_path, format="JPEG", quality=86, optimize=True)
+
+
+def create_compare_sheet(
+    original_path: Path,
+    clean_path: Path,
+    compare_path: Path,
+    label_right: str = "成片",
+    max_height: int = 900,
+) -> None:
+    """Create side-by-side Before/After comparison image for fast QA and social showcase."""
+    with Image.open(original_path) as o_src, Image.open(clean_path) as r_src:
+        left = ImageOps.exif_transpose(o_src).convert("RGB")
+        right = ImageOps.exif_transpose(r_src).convert("RGB")
+
+        target_h = min(max_height, max(left.height, right.height))
+
+        def _fit_h(im: Image.Image) -> Image.Image:
+            if im.height == target_h:
+                return im
+            new_w = max(1, int(im.width * (target_h / im.height)))
+            return im.resize((new_w, target_h), Image.Resampling.LANCZOS)
+
+        left = _fit_h(left)
+        right = _fit_h(right)
+        gap = 12
+        header_h = 40
+        canvas = Image.new("RGB", (left.width + gap + right.width, target_h + header_h), (18, 19, 23))
+        canvas.paste(left, (0, header_h))
+        canvas.paste(right, (left.width + gap, header_h))
+
+        draw = ImageDraw.Draw(canvas)
+        font = _load_font(17)
+        draw.text((14, 10), "原图 BEFORE", font=font, fill=(180, 186, 198))
+        draw.text((left.width + gap + 14, 10), f"{label_right} AFTER", font=font, fill=(120, 224, 178))
+
+        compare_path.parent.mkdir(parents=True, exist_ok=True)
+        canvas.save(compare_path, format="JPEG", quality=88, optimize=True)
+
+
+def inspect_image_size(path: Path) -> Tuple[int, int]:
+    with Image.open(path) as src:
+        im = ImageOps.exif_transpose(src)
+        return im.size

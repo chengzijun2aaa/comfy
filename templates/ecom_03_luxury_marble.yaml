@@ -1,0 +1,30 @@
+id: ecom_03_luxury_marble
+code: "E03"
+name: "黑金轻奢大理石台面"
+category: ecommerce
+category_label: "电商商拍"
+description: "暗调高级感石材台面与克制高光，提升腕表、香水、酒水、数码配件和礼盒的客单视觉档次。"
+tags: ["轻奢", "暗调", "礼盒", "珠宝"]
+default_provider: flux_fal
+recommended_providers: ["flux_fal", "openai_gpt"]
+default_quality: high
+default_aspect_ratio: "1:1"
+est_cost_usd: 0.08
+suggested_price_cny: 69
+accent_from: "#4b4135"
+accent_to: "#121110"
+sort_order: 30
+preserve_defaults: "保持金属/玻璃材质原始Logo、雕刻纹理与高光边缘锐利真实"
+prompt_template: >
+  Reframe this exact product in a luxury dark editorial commercial shoot.
+  Place it on honed dark Nero Marquina marble with faint natural veining, deep controlled shadows,
+  and sculpted directional rim lighting that gently traces the product edges.
+  Keep highlights restrained and photorealistic with rich micro-reflection across the polished stone.
+finishing:
+  preset: cool_editorial
+  grain: 0.016
+  contrast: 1.09
+  saturation: 0.98
+  warmth: 0.01
+  sharpen: 0.45
+  vignette: 0.14

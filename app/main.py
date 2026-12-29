@@ -1,0 +1,436 @@
+from __future__ import annotations
+
+import random
+import re
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import AsyncIterator, List, Optional
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import __version__
+from .config import PROVIDER_LABELS, SETTING_DEFS, WEB_DIR, config, mask_secret
+from .database import db, new_id
+from .exporter import build_order_export_zip
+from .models import (
+    ExportRequest,
+    GroupCreate,
+    GroupUpdate,
+    OrderCreate,
+    ReviewUpdate,
+    RunOrderRequest,
+    SettingsUpdate,
+    TemplateRawUpdate,
+)
+from .postprocess import inspect_image_size
+from .providers import provider_status_list
+from .templates import templates
+from .worker import resolve_provider_for_group, worker
+
+ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
+
+
+def _safe_filename(name: str) -> str:
+    stem = Path(name).stem
+    ext = Path(name).suffix.lower()
+    if ext not in ALLOWED_IMAGE_EXTS:
+        ext = ".png"
+    cleaned = re.sub(r"[^a-zA-Z0-9_\-\u4e00-\u9fff]+", "_", stem).strip("_")[:48] or "image"
+    return f"{cleaned}{ext}"
+
+
+def _verify_inside_data(target: Path) -> Path:
+    resolved = target.resolve()
+    try:
+        resolved.relative_to(config.data_dir.resolve())
+    except ValueError:
+        raise HTTPException(status_code=403, detail="非法文件路径")
+    if not resolved.is_file():
+        raise HTTPException(status_code=404, detail="文件不存在")
+    return resolved
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    config.ensure_dirs()
+    templates.reload()
+    await worker.start()
+    yield
+    await worker.stop()
+
+
+app = FastAPI(title="AI Retouch Studio", version=__version__, lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+
+@app.get("/")
+async def index() -> FileResponse:
+    return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/api/health")
+async def health() -> dict:
+    settings = db.get_effective_settings()
+    return {
+        "ok": True,
+        "version": __version__,
+        "templates_count": len(templates.list_all()),
+        "providers": provider_status_list(settings),
+        "default_provider": settings.get("default_provider", "mock"),
+    }
+
+
+@app.get("/api/dashboard")
+async def dashboard() -> dict:
+    settings = db.get_effective_settings()
+    return {
+        "stats": db.get_dashboard_stats(),
+        "providers": provider_status_list(settings),
+        "default_provider": settings.get("default_provider", "mock"),
+        "templates_count": len(templates.list_all()),
+    }
+
+
+# ---------------- Settings ----------------
+@app.get("/api/settings")
+async def get_settings() -> dict:
+    effective = db.get_effective_settings()
+    items = []
+    for key, meta in SETTING_DEFS.items():
+        val = effective.get(key, "")
+        is_secret = bool(meta["secret"])
+        items.append(
+            {
+                "key": key,
+                "label": meta["label"],
+                "secret": is_secret,
+                "configured": bool(val),
+                "value": mask_secret(val) if is_secret else val,
+            }
+        )
+    return {
+        "items": items,
+        "providers": provider_status_list(effective),
+        "provider_labels": PROVIDER_LABELS,
+    }
+
+
+@app.put("/api/settings")
+async def put_settings(body: SettingsUpdate) -> dict:
+    db.update_settings(body.values)
+    return await get_settings()
+
+
+@app.delete("/api/settings/{key}")
+async def delete_setting(key: str) -> dict:
+    if key not in SETTING_DEFS:
+        raise HTTPException(status_code=404, detail="未知配置项")
+    db.clear_setting(key)
+    return await get_settings()
+
+
+# ---------------- Templates ----------------
+@app.get("/api/templates")
+async def list_templates(category: Optional[str] = None) -> dict:
+    items = [t.model_dump() for t in templates.list_all(category)]
+    return {"items": items}
+
+
+@app.post("/api/templates/reload")
+async def reload_templates() -> dict:
+    items = [t.model_dump() for t in templates.reload()]
+    return {"count": len(items), "items": items}
+
+
+@app.get("/api/templates/{template_id}")
+async def get_template(template_id: str) -> dict:
+    spec = templates.get(template_id)
+    raw = templates.get_raw_yaml(template_id)
+    if not spec or raw is None:
+        raise HTTPException(status_code=404, detail="模板不存在")
+    return {"template": spec.model_dump(), "yaml_content": raw}
+
+
+@app.post("/api/templates")
+async def create_template(body: TemplateRawUpdate) -> dict:
+    try:
+        spec, _ = templates.save_raw_yaml(body.yaml_content)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"模板 YAML 校验失败: {exc}")
+    return {"template": spec.model_dump()}
+
+
+@app.put("/api/templates/{template_id}")
+async def update_template(template_id: str, body: TemplateRawUpdate) -> dict:
+    if not templates.get(template_id):
+        raise HTTPException(status_code=404, detail="模板不存在")
+    try:
+        spec, _ = templates.save_raw_yaml(body.yaml_content, expected_id=template_id)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"模板 YAML 校验失败: {exc}")
+    return {"template": spec.model_dump()}
+
+
+@app.delete("/api/templates/{template_id}")
+async def delete_template(template_id: str) -> dict:
+    if not templates.delete(template_id):
+        raise HTTPException(status_code=404, detail="模板不存在")
+    return {"deleted": True}
+
+
+# ---------------- Orders ----------------
+@app.get("/api/orders")
+async def list_orders() -> dict:
+    return {"items": db.list_orders()}
+
+
+@app.post("/api/orders")
+async def create_order(body: OrderCreate) -> dict:
+    return {"order": db.create_order(body.name, body.customer, body.quoted_price_cny, body.notes)}
+
+
+@app.get("/api/orders/{order_id}")
+async def get_order(order_id: str) -> dict:
+    order = db.get_order_detail(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="订单不存在")
+    return {"order": order}
+
+
+@app.delete("/api/orders/{order_id}")
+async def delete_order(order_id: str) -> dict:
+    if not db.delete_order(order_id):
+        raise HTTPException(status_code=404, detail="订单不存在")
+    return {"deleted": True}
+
+
+# ---------------- Groups & Uploads ----------------
+@app.post("/api/orders/{order_id}/groups")
+async def create_group(order_id: str, body: GroupCreate) -> dict:
+    if not db.get_order_summary(order_id):
+        raise HTTPException(status_code=404, detail="订单不存在")
+    spec = templates.get(body.template_id)
+    if not spec:
+        raise HTTPException(status_code=400, detail=f"模板不存在: {body.template_id}")
+    group = db.create_group(
+        order_id=order_id,
+        name=body.name,
+        template_id=body.template_id,
+        provider_override=body.provider_override or "",
+        preserve_notes=body.preserve_notes,
+        extra_prompt=body.extra_prompt,
+        variants_per_image=body.variants_per_image,
+        quality=body.quality or spec.default_quality,
+        aspect_ratio=body.aspect_ratio or spec.default_aspect_ratio,
+    )
+    return {"group": group}
+
+
+@app.put("/api/groups/{group_id}")
+async def update_group(group_id: str, body: GroupUpdate) -> dict:
+    if body.template_id and not templates.get(body.template_id):
+        raise HTTPException(status_code=400, detail=f"模板不存在: {body.template_id}")
+    fields = body.model_dump(exclude_unset=True)
+    updated = db.update_group(group_id, fields)
+    if not updated:
+        raise HTTPException(status_code=404, detail="分组不存在")
+    return {"group": updated}
+
+
+@app.delete("/api/groups/{group_id}")
+async def delete_group(group_id: str) -> dict:
+    group = db.get_group(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="分组不存在")
+    db.delete_group(group_id)
+    db.refresh_order_status(group["order_id"])
+    return {"deleted": True}
+
+
+@app.post("/api/groups/{group_id}/items")
+async def upload_items(group_id: str, files: List[UploadFile] = File(...)) -> dict:
+    group = db.get_group(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="分组不存在")
+    order_id = group["order_id"]
+    created = []
+    for upload in files:
+        orig_name = upload.filename or "image.png"
+        ext = Path(orig_name).suffix.lower()
+        if ext and ext not in ALLOWED_IMAGE_EXTS:
+            raise HTTPException(status_code=400, detail=f"不支持的图片格式: {orig_name}（仅支持 PNG/JPG/WEBP/BMP）")
+        data = await upload.read()
+        if not data:
+            continue
+        if len(data) > 30 * 1024 * 1024:
+            raise HTTPException(status_code=400, detail=f"图片过大 (>30MB): {orig_name}")
+        safe_name = _safe_filename(orig_name)
+        dest = config.data_dir / "uploads" / f"{new_id('u')}_{safe_name}"
+        dest.write_bytes(data)
+        try:
+            w, h = inspect_image_size(dest)
+        except Exception:
+            dest.unlink(missing_ok=True)
+            raise HTTPException(status_code=400, detail=f"无法解析图片文件: {orig_name}")
+        item = db.create_item(order_id, group_id, orig_name, str(dest), w, h)
+        created.append(item)
+    return {"items": created}
+
+
+@app.delete("/api/items/{item_id}")
+async def delete_item(item_id: str) -> dict:
+    item = db.get_item(item_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="原图不存在")
+    db.delete_item(item_id)
+    db.refresh_order_status(item["order_id"])
+    return {"deleted": True}
+
+
+# ---------------- Execution & Jobs ----------------
+@app.post("/api/orders/{order_id}/run")
+async def run_order(order_id: str, body: RunOrderRequest) -> dict:
+    order = db.get_order_detail(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="订单不存在")
+    settings = db.get_effective_settings()
+    enqueued: List[str] = []
+
+    target_groups = set(body.group_ids) if body.group_ids else None
+    for group in order["groups"]:
+        if target_groups is not None and group["id"] not in target_groups:
+            continue
+        spec = templates.get(group["template_id"])
+        if not spec:
+            continue
+        provider_name = resolve_provider_for_group(group, spec, settings, body.provider_override)
+        variants = int(group.get("variants_per_image") or 1)
+        prompt = templates.compose_prompt(spec, group.get("preserve_notes", ""), group.get("extra_prompt", ""))
+
+        for item in group["items"]:
+            existing_jobs = item.get("jobs", [])
+            if body.only_rejected:
+                for ej in existing_jobs:
+                    if ej["review_status"] == "rejected" or ej["status"] == "failed":
+                        db.update_job(
+                            ej["id"],
+                            status="queued",
+                            review_status="pending",
+                            progress=5,
+                            provider=provider_name,
+                            prompt_used=prompt,
+                            seed=random.randint(1, 2_000_000_000),
+                            error="",
+                        )
+                        await worker.enqueue(ej["id"])
+                        enqueued.append(ej["id"])
+                continue
+
+            if not existing_jobs or body.force_rerun:
+                for v in range(1, variants + 1):
+                    job = db.create_job(
+                        order_id=order_id,
+                        group_id=group["id"],
+                        item_id=item["id"],
+                        variant_index=v if not existing_jobs else len(existing_jobs) + v,
+                        template_id=spec.id,
+                        provider=provider_name,
+                        model="",
+                        prompt_used=prompt,
+                        seed=random.randint(1, 2_000_000_000),
+                    )
+                    await worker.enqueue(job["id"])
+                    enqueued.append(job["id"])
+            else:
+                for ej in existing_jobs:
+                    if ej["status"] == "failed":
+                        db.update_job(
+                            ej["id"],
+                            status="queued",
+                            progress=5,
+                            provider=provider_name,
+                            prompt_used=prompt,
+                            seed=random.randint(1, 2_000_000_000),
+                            error="",
+                        )
+                        await worker.enqueue(ej["id"])
+                        enqueued.append(ej["id"])
+
+    db.refresh_order_status(order_id)
+    if not enqueued:
+        return JSONResponse({"enqueued": 0, "job_ids": [], "message": "没有需要执行或重试的新任务"})
+    return {"enqueued": len(enqueued), "job_ids": enqueued}
+
+
+@app.post("/api/jobs/{job_id}/retry")
+async def retry_job(job_id: str) -> dict:
+    job = db.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    updated = db.update_job(
+        job_id,
+        status="queued",
+        review_status="pending",
+        progress=5,
+        seed=random.randint(1, 2_000_000_000),
+        error="",
+    )
+    await worker.enqueue(job_id)
+    db.refresh_order_status(job["order_id"])
+    return {"job": updated}
+
+
+@app.patch("/api/jobs/{job_id}/review")
+async def review_job(job_id: str, body: ReviewUpdate) -> dict:
+    job = db.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    updated = db.update_job(job_id, review_status=body.review_status)
+    return {"job": updated}
+
+
+@app.post("/api/orders/{order_id}/approve-all")
+async def approve_all(order_id: str) -> dict:
+    jobs = db.list_jobs_for_order(order_id)
+    count = 0
+    for j in jobs:
+        if j["status"] == "succeeded" and j["review_status"] != "approved":
+            db.update_job(j["id"], review_status="approved")
+            count += 1
+    return {"approved": count}
+
+
+# ---------------- Media & Exports ----------------
+@app.get("/api/media/item/{item_id}")
+async def media_item(item_id: str) -> FileResponse:
+    item = db.get_item(item_id)
+    if not item:
+        raise HTTPException(status_code=404, detail="原图不存在")
+    return FileResponse(_verify_inside_data(Path(item["original_path"])))
+
+
+@app.get("/api/media/job/{job_id}/{kind}")
+async def media_job(job_id: str, kind: str) -> FileResponse:
+    job = db.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    col = {"output": "output_path", "preview": "preview_path", "compare": "compare_path"}.get(kind)
+    if not col or not job.get(col):
+        raise HTTPException(status_code=404, detail="媒体文件未生成")
+    return FileResponse(_verify_inside_data(Path(job[col])))
+
+
+@app.post("/api/orders/{order_id}/export")
+async def export_order(order_id: str, body: ExportRequest) -> FileResponse:
+    try:
+        zip_path = build_order_export_zip(
+            order_id=order_id,
+            mode=body.mode,
+            watermark_text=body.watermark_text,
+            include_manifest=body.include_manifest,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return FileResponse(zip_path, filename=zip_path.name, media_type="application/zip")

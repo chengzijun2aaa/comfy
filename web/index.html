@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 修图工作台 · Studio Workbench</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AR</div>
+        <div>
+          <div class="brand-name">AI 修图工作台</div>
+          <div class="brand-sub">混合工作流 · 批量接单版</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-view="orders">
+          <span class="nav-icon">▣</span>
+          <span>接单工作台</span>
+          <span class="nav-badge" id="nav-order-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="templates">
+          <span class="nav-icon">◈</span>
+          <span>预设模板库</span>
+          <span class="nav-badge" id="nav-tpl-count">14</span>
+        </button>
+        <button class="nav-btn" data-view="settings">
+          <span class="nav-icon">⚙</span>
+          <span>引擎与设置</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-stats" id="sidebar-stats">
+        <div class="stat-row">
+          <span>默认引擎</span>
+          <strong id="stat-default-provider">Mock 演示</strong>
+        </div>
+        <div class="stat-row">
+          <span>总报价 / 成本</span>
+          <strong id="stat-money">¥0 / ¥0</strong>
+        </div>
+        <div class="stat-row">
+          <span>运行 / 排队</span>
+          <strong id="stat-active">0 / 0</strong>
+        </div>
+        <div class="stat-row">
+          <span>已通过成片</span>
+          <strong class="text-green" id="stat-approved">0</strong>
+        </div>
+      </div>
+
+      <div class="sidebar-providers" id="sidebar-providers"></div>
+    </aside>
+
+    <!-- 主内容区 -->
+    <main class="main">
+      <!-- 视图 1：接单工作台 -->
+      <section class="view active" id="view-orders">
+        <div class="orders-layout">
+          <div class="orders-list-panel">
+            <div class="panel-header">
+              <h2>订单队列</h2>
+              <button class="btn btn-primary btn-sm" id="btn-new-order">+ 新建订单</button>
+            </div>
+            <div class="orders-list" id="orders-list"></div>
+          </div>
+
+          <div class="order-workspace" id="order-workspace">
+            <div class="empty-state">
+              <div class="empty-title">还没有选中的订单</div>
+              <p>点击左上角「新建订单」创建多组修图任务，或去「预设模板库」一键套用爆款模板开单。</p>
+              <button class="btn btn-primary" id="btn-empty-new-order">+ 立即新建订单</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 视图 2：预设模板库 -->
+      <section class="view" id="view-templates">
+        <div class="page-header">
+          <div>
+            <h1>预设模板库</h1>
+            <p class="muted">每套模板把摄影光影、真实质感约束、推荐模型与光学收尾全部固化在 YAML 中，接单无需手写提示词。</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn" id="btn-reload-templates">↻ 重载 YAML</button>
+            <button class="btn btn-primary" id="btn-new-template">+ 新建模板</button>
+          </div>
+        </div>
+
+        <div class="filter-bar" id="tpl-category-bar">
+          <button class="chip active" data-cat="all">全部</button>
+          <button class="chip" data-cat="ecommerce">电商商拍</button>
+          <button class="chip" data-cat="portrait">人像写真</button>
+          <button class="chip" data-cat="food">餐饮门店</button>
+          <button class="chip" data-cat="interior">门店空间</button>
+          <button class="chip" data-cat="comfy">ComfyUI 云流</button>
+        </div>
+
+        <div class="template-grid" id="template-grid"></div>
+      </section>
+
+      <!-- 视图 3：引擎与设置 -->
+      <section class="view" id="view-settings">
+        <div class="page-header">
+          <div>
+            <h1>引擎与设置</h1>
+            <p class="muted">零本地 GPU 模式：直接配置 RunningHub / GPT Image / FLUX (fal.ai) / Seedream API 即可切换真实云端出图。所有密钥仅保存在本地数据库，接口返回自动脱敏。</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-save-settings">保存设置</button>
+          </div>
+        </div>
+
+        <div class="settings-layout">
+          <div class="card">
+            <h3>引擎连接状态</h3>
+            <div class="provider-cards" id="settings-provider-cards"></div>
+          </div>
+
+          <div class="card">
+            <h3>全局与 API 参数</h3>
+            <form id="settings-form" class="settings-form"></form>
+          </div>
+
+          <div class="card tip-card">
+            <h3>快速接单与降本建议</h3>
+            <ul class="tip-list">
+              <li><strong>零成本联调</strong>：先保持默认引擎为 <code>mock</code>，跑通「多组传图 → 批量执行 → 前后滑块审图 → 水印预览 → 导出 ZIP」全流程。</li>
+              <li><strong>写实主力</strong>：高定人像、护肤品、奢品优先用 <code>flux_fal</code>；复杂多图融合和带文字创意图用 <code>openai_gpt</code>；电商服装批量换背景用 <code>seedream</code>；自定义皮肤/光影节点用 <code>runninghub</code>。</li>
+              <li><strong>候选图省钱法</strong>：先把清晰度设成 <code>medium</code> 抽 2 张候选，挑中构图后再用 <code>high</code> 或 RunningHub 放大收尾，API 成本直接降 50% 以上。</li>
+              <li><strong>两段式交付</strong>：导出时先选「水印预览包」发客户确认，收齐尾款再导「已通过无水印成片」。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 通用弹窗容器 -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal" id="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">标题</h3>
+        <button class="icon-btn" id="modal-close" title="关闭">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- 前后对比滑块审图灯箱 -->
+  <div class="lightbox hidden" id="lightbox">
+    <div class="lightbox-top">
+      <div class="lb-info">
+        <strong id="lb-title">审图</strong>
+        <span class="muted" id="lb-meta"></span>
+      </div>
+      <div class="lb-tabs">
+        <button class="chip active" data-lbmode="slider">滑块对比</button>
+        <button class="chip" data-lbmode="after">成片大图</button>
+        <button class="chip" data-lbmode="preview">水印预览</button>
+        <button class="chip" data-lbmode="sheet">并排对比图</button>
+      </div>
+      <div class="lb-actions">
+        <button class="btn btn-sm btn-green" id="lb-approve">✓ 通过 (A)</button>
+        <button class="btn btn-sm btn-danger" id="lb-reject">✕ 驳回 (R)</button>
+        <button class="btn btn-sm" id="lb-retry">↻ 重抽</button>
+        <button class="icon-btn" id="lb-close" title="关闭 (Esc)">✕</button>
+      </div>
+    </div>
+    <div class="lightbox-stage" id="lightbox-stage"></div>
+    <div class="lightbox-bottom">
+      <details class="prompt-details">
+        <summary>查看本次实际执行的完整 Prompt 与参数</summary>
+        <pre id="lb-prompt"></pre>
+      </details>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

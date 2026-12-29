@@ -1,0 +1,30 @@
+id: portrait_03_magazine_studio
+code: "P03"
+name: "高级杂志棚拍主光"
+category: portrait
+category_label: "人像写真"
+description: "把手机直出或平淡光照重塑成杂志级立体伦勃朗/蝴蝶光影，强化骨相与衣服材质质感。"
+tags: ["杂志", "立体光", "形象照", "高溢价"]
+default_provider: openai_gpt
+recommended_providers: ["openai_gpt", "flux_fal"]
+default_quality: high
+default_aspect_ratio: "4:5"
+est_cost_usd: 0.195
+suggested_price_cny: 59
+accent_from: "#343944"
+accent_to: "#111317"
+sort_order: 80
+preserve_defaults: "严格保持面部特征一致、服装版型材质不变、真实皮肤细纹与发丝细节"
+prompt_template: >
+  Relight and retouch this portrait into a high-fashion editorial magazine studio photograph.
+  Sculpt natural directional studio lighting (soft beauty dish key with subtle rim light and deep
+  clean shadows) against a textured muted charcoal or warm stone canvas backdrop.
+  Preserve hyper-realistic skin pores, authentic fabric weave, sharp iris details, and natural tones.
+finishing:
+  preset: cool_editorial
+  grain: 0.018
+  contrast: 1.08
+  saturation: 0.94
+  warmth: 0.0
+  sharpen: 0.36
+  vignette: 0.12

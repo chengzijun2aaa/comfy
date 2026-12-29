@@ -1,0 +1,30 @@
+id: ecom_02_sunlight_window
+code: "E02"
+name: "自然阳光窗台氛围"
+category: ecommerce
+category_label: "电商商拍"
+description: "晨光斜射、百叶窗/树影投影的真实生活方式光影，特别适合护肤品、香氛、饮品、饰品小红书种草图。"
+tags: ["种草", "护肤", "香氛", "自然光"]
+default_provider: flux_fal
+recommended_providers: ["flux_fal", "openai_gpt", "seedream"]
+default_quality: medium
+default_aspect_ratio: "3:4"
+est_cost_usd: 0.05
+suggested_price_cny: 49
+accent_from: "#6a5440"
+accent_to: "#241d17"
+sort_order: 20
+preserve_defaults: "严格保持商品比例、品牌文字清晰无畸变、玻璃/液体通透感真实"
+prompt_template: >
+  Transform the setting into an authentic sunlit window sill lifestyle product photograph.
+  Rest the exact product on travertine stone or pale natural oak with soft morning sunlight streaming
+  diagonally through sheer linen curtains, casting realistic organic leaf and window shadows across
+  the backdrop. Maintain crisp edge integration and subtle warm bounce light on the product sides.
+finishing:
+  preset: warm_film
+  grain: 0.018
+  contrast: 1.05
+  saturation: 1.03
+  warmth: 0.06
+  sharpen: 0.35
+  vignette: 0.09

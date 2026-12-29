@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+from typing import Any, Dict, List, Literal, Optional
+from pydantic import BaseModel, Field
+
+
+class RunningHubNodeBinding(BaseModel):
+    node_id: str
+    field_name: str
+    source: Literal["input_image", "prompt", "negative_prompt", "seed", "aspect_ratio", "literal"] = "literal"
+    literal_value: Optional[Any] = None
+
+
+class RunningHubConfig(BaseModel):
+    workflow_id: str = ""
+    bindings: List[RunningHubNodeBinding] = Field(default_factory=list)
+
+
+class FinishingProfile(BaseModel):
+    preset: Literal["none", "clean_studio", "warm_film", "cool_editorial", "food_amber", "soft_korean", "crisp_interior"] = "clean_studio"
+    grain: float = Field(default=0.018, ge=0.0, le=0.12)
+    contrast: float = Field(default=1.04, ge=0.7, le=1.4)
+    saturation: float = Field(default=1.02, ge=0.5, le=1.5)
+    warmth: float = Field(default=0.0, ge=-0.25, le=0.25)
+    sharpen: float = Field(default=0.35, ge=0.0, le=1.5)
+    vignette: float = Field(default=0.08, ge=0.0, le=0.4)
+
+
+class TemplateSpec(BaseModel):
+    id: str = Field(..., pattern=r"^[a-zA-Z0-9_-]{2,64}$")
+    code: str
+    name: str
+    category: Literal["ecommerce", "portrait", "food", "interior", "comfy"]
+    category_label: str
+    description: str
+    tags: List[str] = Field(default_factory=list)
+    default_provider: Literal["mock", "openai_gpt", "flux_fal", "seedream", "runninghub"] = "flux_fal"
+    recommended_providers: List[str] = Field(default_factory=lambda: ["flux_fal", "openai_gpt", "seedream"])
+    default_quality: Literal["low", "medium", "high"] = "medium"
+    default_aspect_ratio: str = "1:1"
+    est_cost_usd: float = 0.05
+    suggested_price_cny: float = 29.0
+    accent_from: str = "#2b303a"
+    accent_to: str = "#111317"
+    prompt_template: str
+    realism_suffix: str = (
+        "Shot on full-frame camera, natural optical depth of field, authentic micro-textures, "
+        "subtle skin pores or material grain preserved, realistic contact shadows and bounce light, "
+        "no plastic sheen, no waxy over-smoothing, no AI HDR halo."
+    )
+    negative_constraints: str = (
+        "Do not alter brand logos, printed typography, product shape, facial identity, eye shape, "
+        "or authentic material weave. Avoid oversaturated glow, waxy skin, floating cutouts, or extra limbs."
+    )
+    preserve_defaults: str = "保留主体外形、Logo/文字清晰、真实材质与自然肤质"
+    finishing: FinishingProfile = Field(default_factory=FinishingProfile)
+    runninghub: RunningHubConfig = Field(default_factory=RunningHubConfig)
+    sort_order: int = 100
+
+
+class OrderCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    customer: str = Field(default="", max_length=120)
+    quoted_price_cny: float = Field(default=0.0, ge=0.0)
+    notes: str = Field(default="", max_length=2000)
+
+
+class GroupCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    template_id: str
+    provider_override: Optional[str] = None
+    preserve_notes: str = Field(default="", max_length=500)
+    extra_prompt: str = Field(default="", max_length=1000)
+    variants_per_image: int = Field(default=1, ge=1, le=4)
+    quality: Optional[Literal["low", "medium", "high"]] = None
+    aspect_ratio: Optional[str] = None
+
+
+class GroupUpdate(BaseModel):
+    name: Optional[str] = None
+    template_id: Optional[str] = None
+    provider_override: Optional[str] = None
+    preserve_notes: Optional[str] = None
+    extra_prompt: Optional[str] = None
+    variants_per_image: Optional[int] = Field(default=None, ge=1, le=4)
+    quality: Optional[Literal["low", "medium", "high"]] = None
+    aspect_ratio: Optional[str] = None
+
+
+class ReviewUpdate(BaseModel):
+    review_status: Literal["pending", "approved", "rejected"]
+
+
+class SettingsUpdate(BaseModel):
+    values: Dict[str, str]
+
+
+class ExportRequest(BaseModel):
+    mode: Literal["approved_clean", "all_clean", "watermarked_preview", "compare_sheets", "full_bundle"] = "approved_clean"
+    watermark_text: Optional[str] = None
+    include_manifest: bool = True
+
+
+class RunOrderRequest(BaseModel):
+    provider_override: Optional[str] = None
+    force_rerun: bool = False
+    group_ids: Optional[List[str]] = None
+    only_rejected: bool = False
+
+
+class TemplateRawUpdate(BaseModel):
+    yaml_content: str

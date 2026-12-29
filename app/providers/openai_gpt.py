@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import base64
+from typing import Dict, Optional
+
+import httpx
+
+from ..models import TemplateSpec
+from .base import (
+    ProviderError,
+    ProviderRequest,
+    ProviderResult,
+    RetouchProvider,
+    aspect_ratio_to_openai_size,
+    detect_image_ext,
+    guess_mime,
+)
+
+QUALITY_COST_USD = {
+    "low": 0.011,
+    "medium": 0.053,
+    "high": 0.195,
+}
+
+
+class OpenAIGptImageProvider(RetouchProvider):
+    """OpenAI / OpenAI 兼容的 GPT Image /v1/images/edits 适配器."""
+
+    name = "openai_gpt"
+
+    def is_configured(self, settings: Dict[str, str], template: Optional[TemplateSpec] = None) -> bool:
+        return bool(settings.get("openai_api_key", "").strip())
+
+    async def run(self, req: ProviderRequest) -> ProviderResult:
+        api_key = req.settings.get("openai_api_key", "").strip()
+        if not api_key:
+            raise ProviderError("未配置 OPENAI_API_KEY，请在设置面板填写或切换为 Mock 演示模式")
+        base_url = (req.settings.get("openai_base_url") or "https://api.openai.com/v1").rstrip("/")
+        model = (req.settings.get("openai_image_model") or "gpt-image-2").strip()
+        size = aspect_ratio_to_openai_size(req.aspect_ratio)
+        quality = req.quality if req.quality in ("low", "medium", "high") else "medium"
+
+        url = f"{base_url}/images/edits"
+        headers = {"Authorization": f"Bearer {api_key}"}
+
+        # gpt-image-2+ 原生高保真处理输入图，官方要求省略旧版 input_fidelity 参数
+        form_data = {
+            "model": model,
+            "prompt": req.prompt,
+            "size": size,
+            "quality": quality,
+            "n": "1",
+        }
+        if model.startswith("gpt-image-1"):
+            form_data["input_fidelity"] = "high"
+
+        mime = guess_mime(req.input_path)
+        file_bytes = req.input_path.read_bytes()
+        files = [("image[]", (req.input_path.name, file_bytes, mime))]
+
+        if req.on_progress:
+            await req.on_progress(25, "openai_submit")
+
+        async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0)) as client:
+            resp = await client.post(url, headers=headers, data=form_data, files=files)
+            if resp.status_code >= 400:
+                detail = resp.text[:400]
+                raise ProviderError(f"OpenAI GPT Image 请求失败 (HTTP {resp.status_code}): {detail}")
+            payload = resp.json()
+
+            if req.on_progress:
+                await req.on_progress(75, "openai_decode")
+
+            data_list = payload.get("data") or []
+            if not data_list:
+                raise ProviderError(f"OpenAI 返回为空: {str(payload)[:300]}")
+            item = data_list[0]
+            if item.get("b64_json"):
+                img_bytes = base64.b64decode(item["b64_json"])
+            elif item.get("url"):
+                img_resp = await client.get(item["url"])
+                img_resp.raise_for_status()
+                img_bytes = img_resp.content
+            else:
+                raise ProviderError("OpenAI 返回既无 b64_json 也无 url")
+
+        est_cost = QUALITY_COST_USD.get(quality, 0.053)
+        return ProviderResult(
+            image_bytes=img_bytes,
+            ext=detect_image_ext(img_bytes),
+            model=model,
+            remote_task_id=str(payload.get("created", "")),
+            cost_usd=est_cost,
+            metadata={"size": size, "quality": quality, "endpoint": "/images/edits"},
+        )

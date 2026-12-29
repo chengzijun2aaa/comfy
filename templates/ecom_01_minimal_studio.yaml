@@ -1,0 +1,30 @@
+id: ecom_01_minimal_studio
+code: "E01"
+name: "极简影棚纯色光影"
+category: ecommerce
+category_label: "电商商拍"
+description: "将普通白底或手机随手拍产品放入干净柔和的影棚光影场景，保留真实材质反射与落地接触阴影。"
+tags: ["主图", "美妆", "3C", "百搭"]
+default_provider: flux_fal
+recommended_providers: ["flux_fal", "seedream", "openai_gpt"]
+default_quality: medium
+default_aspect_ratio: "1:1"
+est_cost_usd: 0.05
+suggested_price_cny: 39
+accent_from: "#38414e"
+accent_to: "#171b21"
+sort_order: 10
+preserve_defaults: "严格保持产品外观轮廓、颜色、包装印刷文字、Logo细节与材质光泽不变"
+prompt_template: >
+  Retouch and relight this product into a high-end minimalist commercial studio photograph.
+  Place the exact product on a seamless matte warm-gray plinth against a softly graded studio backdrop.
+  Use diffused softbox key lighting from the upper left with a clean rim highlight and gentle bounce fill,
+  creating realistic contact shadow and subtle surface reflection underneath the product.
+finishing:
+  preset: clean_studio
+  grain: 0.014
+  contrast: 1.06
+  saturation: 1.02
+  warmth: 0.02
+  sharpen: 0.42
+  vignette: 0.06
