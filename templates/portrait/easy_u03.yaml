@@ -1,0 +1,28 @@
+id: easy_u03
+code: U03
+name: 窗台午睡
+category: portrait
+category_label: 人像精修
+subcategory: easy_u
+subcategory_label: 宠物
+description: 暖阳，绒毛逆光。保留宠物原姿势与睁闭眼状态，窗台毛毯与柔和侧逆光，细腻绒毛边缘，环境安静。
+ref_guide: 适合清晰猫犬或小动物照片
+tags:
+- 宠物
+- 暖阳
+- 绒毛逆光
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#aa734a'
+accent_to: '#635147'
+prompt_template: 保留宠物原姿势与睁闭眼状态，窗台毛毯与柔和侧逆光，细腻绒毛边缘，环境安静。只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+sort_order: 1053
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

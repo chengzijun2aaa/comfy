@@ -1,0 +1,28 @@
+id: easy_w01
+code: W01
+name: 海边白纱
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_w
+subcategory_label: 情侣婚礼
+description: 海浪与薄纱，傍晚逆光。海边浪花前，白纱轻拂衣角，暖色逆光勾勒轮廓，原有人物自然并肩，手部解剖清晰。
+ref_guide: 适合双人合照，单人照保留单人
+tags:
+- 情侣婚礼
+- 海浪与薄纱
+- 傍晚逆光
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#c29086'
+accent_to: '#654452'
+prompt_template: 海边浪花前，白纱轻拂衣角，暖色逆光勾勒轮廓，原有人物自然并肩，手部解剖清晰。保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+sort_order: 1071
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

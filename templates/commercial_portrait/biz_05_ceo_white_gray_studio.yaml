@@ -1,0 +1,52 @@
+id: biz_05_ceo_white_gray_studio
+code: J07
+name: CEO/博主高定 · 极简灰白棚形象照
+category: commercial_portrait
+category_label: 商业人像与婚礼
+subcategory: studio_ip
+subcategory_label: 高定商业形象
+description: 创始人、咨询师与知识博主专属极简灰白影棚形象照，立体伦勃朗柔光，松弛自信兼具专业信任感。
+viral_hook: 高客单知识博主 & 创始人同款极简灰白棚形象照，主页转化率翻倍
+vfx_elements:
+- 极简高级灰白棚
+- 立体柔光雕塑
+- 干练西装肌理
+- 专业眼神聚焦
+difficulty: 入门直出
+ref_guide: 西装、衬衫、针织衫半身照，自然站姿或坐姿均可
+tags:
+- 形象照
+- 白棚
+- 创始人
+- 知识博主
+- IP头像
+- 商业摄影
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 8.9
+accent_from: '#cbd5e1'
+accent_to: '#334155'
+sort_order: 12
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Executive founder and personal-brand studio portrait against a sleek seamless pale architectural
+  off-white / light pearl-gray backdrop. Sculpted directional Profoto softbox lighting with refined shadow falloff,
+  crisp tailored clothing fabric texture, authentic natural skin texture, confident approachable gaze. Keep exact
+  facial identity and original outfit.
+realism_suffix: High-end Fortune 500 corporate editorial portrait, sharp optical clarity, natural balanced color.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: clean_studio
+  grain: 0.008
+  contrast: 1.05
+  saturation: 0.96
+  warmth: 0.0
+  sharpen: 0.34
+  vignette: 0.04

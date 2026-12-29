@@ -1,0 +1,51 @@
+id: viral_06_kpop_idol_backstage
+code: H16
+name: 韩系水光肌 · 女团打歌后台
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 爱豆打歌后台闪光灯抓拍！通透清甜韩系水光妆感、精致高光提亮、柔和柔焦氛围，少女感与精致度拉满。
+viral_hook: 爱豆打歌后台同款生图直出感，清甜水光肌直接美出圈
+vfx_elements:
+- 韩系清透水光肌
+- 后台闪光抓拍
+- 微柔焦高光
+- 女团精致妆面
+difficulty: 入门直出
+ref_guide: 近景或半身人像，妆容清晰效果最佳
+tags:
+- 女团
+- 韩系水光肌
+- 爱豆风
+- 后台抓拍
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#f5cdd8'
+accent_to: '#4c3549'
+sort_order: 20
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: K-pop idol backstage candid flash portrait photographed on a compact 35mm film/digital camera.
+  Dewy luminous Korean glass-skin highlights, delicate peachy blush glow, sparkling clear eyes, soft backstage
+  corridor lights and subtle warm bokeh behind. Keep exact facial identity, realistic fine skin texture, and authentic
+  hair strands without over-smoothing.
+realism_suffix: Authentic Korean idol backstage snapshot aesthetic, natural crisp flash lighting, fresh translucent
+  color tones.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: soft_korean
+  grain: 0.012
+  contrast: 1.03
+  saturation: 1.03
+  warmth: 0.01
+  sharpen: 0.28
+  vignette: 0.05

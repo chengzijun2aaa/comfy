@@ -110,7 +110,7 @@ class SettingsUpdate(BaseModel):
 class ExportRequest(BaseModel):
     mode: Literal["approved_clean", "all_clean", "watermarked_preview", "compare_sheets", "full_bundle", "xhs_kit"] = "approved_clean"
     watermark_text: Optional[str] = None
-    include_manifest: bool = True
+    include_manifest: bool | None = None
 
 
 class ProfileCreate(BaseModel):

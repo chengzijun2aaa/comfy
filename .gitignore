@@ -3,6 +3,8 @@ __pycache__/
 *.py[cod]
 .env
 data/
+.codex/
+dist/
 *.zip
 *.db
 *.db-shm

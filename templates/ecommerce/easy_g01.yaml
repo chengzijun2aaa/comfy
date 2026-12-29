@@ -1,0 +1,28 @@
+id: easy_g01
+code: G01
+name: 米白静物台
+category: ecommerce
+category_label: 电商商拍
+subcategory: easy_g
+subcategory_label: 商品主图
+description: 哑光石材，电商主图。奶白曲面背景与浅石灰岩台面，柔箱从左上照射，商品下方有自然接触阴影，留出干净边距。
+ref_guide: 推荐白底或纯色背景商品图
+tags:
+- 商品主图
+- 哑光石材
+- 电商主图
+default_provider: openai_gpt
+default_aspect_ratio: '1:1'
+default_quality: medium
+accent_from: '#996341'
+accent_to: '#483021'
+prompt_template: 奶白曲面背景与浅石灰岩台面，柔箱从左上照射，商品下方有自然接触阴影，留出干净边距。锁定每件商品的外观、轮廓、材质、文字、商标和色彩，只改场景与光线。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 锁定每件商品的外观、轮廓、材质、文字、商标和色彩，只改场景与光线。
+sort_order: 911
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

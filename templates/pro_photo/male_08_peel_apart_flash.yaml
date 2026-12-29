@@ -1,0 +1,50 @@
+id: male_08_peel_apart_flash
+code: M08
+name: 男生撕拉片 · 痞帅闪光灯胶片
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 男生爆火撕拉片直闪风！硬朗闪光灯高反差、复古胶片暗绿/暖调颗粒，痞帅松弛感直接拉满。
+viral_hook: 男生朋友圈封神撕拉片！直闪硬朗光影 + 电影胶片颗粒
+vfx_elements:
+- 撕拉片硬朗直闪
+- 胶片暗部颗粒
+- 痞帅松弛氛围
+- 高反差下颌光影
+difficulty: 入门直出
+ref_guide: 酷飒穿搭、皮衣、夹克或日常半身照均可
+tags:
+- 男生撕拉片
+- 撕拉片
+- 男生写真
+- 闪光灯
+- 痞帅
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#94a3b8'
+accent_to: '#1e293b'
+sort_order: 25
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Cool effortless male candid portrait on vintage Fujifilm FP-100C peel-apart instant film with
+  direct on-camera flash. Punchy flash contrast accentuating masculine bone structure, moody shadowed background,
+  subtle cool-teal shadows and natural skin pores, authentic film grain. Exact facial identity and original outfit
+  preserved.
+realism_suffix: Raw authentic analog instant film flash photograph, masculine unretouched realism.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: cool_editorial
+  grain: 0.026
+  contrast: 1.1
+  saturation: 0.9
+  warmth: 0.0
+  sharpen: 0.24
+  vignette: 0.14

@@ -1,0 +1,28 @@
+id: easy_i06
+code: I06
+name: 庭院夜景
+category: local_biz
+category_label: 餐饮门店
+subcategory: easy_i
+subcategory_label: 空间民宿
+description: 小径暖灯，植物层次。平衡已有庭院灯和夜空亮度，恢复绿植纹理，避免路灯过曝，不增加不存在的景观。
+ref_guide: 适合室内、民宿或门店照片
+tags:
+- 空间民宿
+- 小径暖灯
+- 植物层次
+default_provider: openai_gpt
+default_aspect_ratio: '3:2'
+default_quality: medium
+accent_from: '#ac895e'
+accent_to: '#504234'
+prompt_template: 平衡已有庭院灯和夜空亮度，恢复绿植纹理，避免路灯过曝，不增加不存在的景观。忠实保留建筑几何与原有设施，不扩建、不增加窗户家具，不改变户型。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 忠实保留建筑几何与原有设施，不扩建、不增加窗户家具，不改变户型。
+sort_order: 936
+finishing:
+  preset: crisp_interior
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

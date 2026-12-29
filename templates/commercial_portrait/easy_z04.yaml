@@ -1,0 +1,28 @@
+id: easy_z04
+code: Z04
+name: 圣诞橱窗
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_z
+subcategory_label: 纪念日
+description: 金色灯串，松枝散景。暖白灯串与松枝橱窗背景，冬日外套保留原色，柔和正面补光，人物和玻璃反射分离。
+ref_guide: 适合毕业、生日或节日合照
+tags:
+- 纪念日
+- 金色灯串
+- 松枝散景
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b76d73'
+accent_to: '#682840'
+prompt_template: 暖白灯串与松枝橱窗背景，冬日外套保留原色，柔和正面补光，人物和玻璃反射分离。保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+sort_order: 1104
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

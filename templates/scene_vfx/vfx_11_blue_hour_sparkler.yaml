@@ -1,0 +1,50 @@
+id: vfx_11_blue_hour_sparkler
+code: V11
+name: 蓝色时刻 · 海边冷调仙女棒
+category: scene_vfx
+category_label: 奇幻场景与电影特效
+subcategory: viral_vfx
+subcategory_label: 爆火情绪大片
+description: 日落后 15 分钟深邃蓝调海面，手持燃烧的金色仙女棒暖光照亮脸庞，绝美冷暖撞色，小红书海边封神大片。
+viral_hook: 蓝调海边 + 仙女棒暖光映脸，冷暖对比直接美成电影海报
+vfx_elements:
+- 深蓝时刻海面
+- 真实烟花火花
+- 暖光映脸反差
+- 胶片暗部通透
+difficulty: 高定爆款
+ref_guide: 半身或全身人像均可，深色或浅色裙装都很出片
+tags:
+- 蓝色时刻
+- 仙女棒
+- 海边夜景
+- 冷暖对比
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.016
+suggested_price_cny: 9.9
+accent_from: '#3b82f6'
+accent_to: '#0f172a'
+sort_order: 11
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Breathtaking blue-hour seaside night portrait. Deep cobalt-indigo twilight sky and calm ocean
+  waves behind the subject. Warm glowing golden sparkler light casting authentic flickering amber highlights across
+  the face, hands, and hair strands, creating stunning warm-vs-cool cinema contrast. Realistic delicate spark
+  trails and subtle lens bokeh, exact facial identity and natural skin texture preserved.
+realism_suffix: Authentic twilight DSLR night photography, realistic light falloff on skin, fine low-light grain.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: cool_editorial
+  grain: 0.02
+  contrast: 1.08
+  saturation: 1.04
+  warmth: -0.03
+  sharpen: 0.25
+  vignette: 0.1

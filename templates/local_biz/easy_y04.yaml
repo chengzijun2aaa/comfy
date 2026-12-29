@@ -1,0 +1,28 @@
+id: easy_y04
+code: Y04
+name: 中式家宴
+category: local_biz
+category_label: 餐饮门店
+subcategory: easy_y
+subcategory_label: 美食探店
+description: 整桌均衡，菜色鲜活。保持原餐盘布局，均衡桌边光比，去除混合光偏色，突出蔬菜层次和瓷器边缘。
+ref_guide: 适合餐盘、甜点、饮品实拍
+tags:
+- 美食探店
+- 整桌均衡
+- 菜色鲜活
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#973e22'
+accent_to: '#54312a'
+prompt_template: 保持原餐盘布局，均衡桌边光比，去除混合光偏色，突出蔬菜层次和瓷器边缘。仅美化原图菜品的光影和环境，不更换食材、不改变份量和摆盘。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 仅美化原图菜品的光影和环境，不更换食材、不改变份量和摆盘。
+sort_order: 1094
+finishing:
+  preset: food_amber
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

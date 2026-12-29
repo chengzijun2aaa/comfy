@@ -1,0 +1,28 @@
+id: easy_j05
+code: J05
+name: 科技团队头像
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_j
+subcategory_label: 职业形象
+description: 灰蓝背景，统一头像。雾蓝灰渐变背景，海军蓝圆领上衣，眼睛位于上三分线，统一平视焦段，淡笑且自然。
+ref_guide: 适合清晰正面单人照
+tags:
+- 职业形象
+- 灰蓝背景
+- 统一头像
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#486884'
+accent_to: '#202534'
+prompt_template: 雾蓝灰渐变背景，海军蓝圆领上衣，眼睛位于上三分线，统一平视焦段，淡笑且自然。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 945
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

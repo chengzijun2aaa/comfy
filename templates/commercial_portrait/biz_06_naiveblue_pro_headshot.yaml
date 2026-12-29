@@ -1,0 +1,51 @@
+id: biz_06_naiveblue_pro_headshot
+code: J08
+name: 天真蓝质感 · 精致浅灰蓝职业照
+category: commercial_portrait
+category_label: 商业人像与婚礼
+subcategory: studio_ip
+subcategory_label: 高定商业形象
+description: 复刻天真蓝经典浅灰蓝/纯净浅蓝渐变棚拍背景，清爽通透、面容精神自然，求职简历、领英与企业官网首选。
+viral_hook: 天真蓝级质感职业形象照，清透自然不假面，面试简历加分利器
+vfx_elements:
+- 天真蓝渐变背景
+- 清透立体布光
+- 自然发丝精修
+- 商务得体仪态
+difficulty: 入门直出
+ref_guide: 正脸或微侧正装/商务休闲半身照
+tags:
+- 天真蓝
+- 职业照
+- 简历照
+- 蓝底形象照
+- 商务头像
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#93c5fd'
+accent_to: '#1e3a8a'
+sort_order: 13
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Polished modern studio career headshot against a clean soft powder-blue / pale slate-blue seamless
+  studio backdrop with gentle radial studio falloff. Flattering soft clamshell lighting illuminating eyes and
+  smile naturally, neat crisp hair edges, authentic skin texture preserved without plastic retouching. Exact facial
+  identity and original business attire preserved.
+realism_suffix: Crisp 85mm studio headshot sharpness, clean neutral skin tones, trustworthy professional polish.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: clean_studio
+  grain: 0.007
+  contrast: 1.03
+  saturation: 0.98
+  warmth: -0.01
+  sharpen: 0.32
+  vignette: 0.03

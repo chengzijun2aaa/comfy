@@ -1,0 +1,169 @@
+"""One source, one preset, one output. No provider calls until the explicit run."""
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
+from pydantic import BaseModel, ConfigDict
+from starlette.concurrency import run_in_threadpool
+
+from . import director, series
+from .database import db
+from .templates import templates
+
+router = APIRouter(prefix="/api/quick")
+
+GROUPS = {
+    "S":"白棚棚拍", "Q":"写真", "D":"日常街拍", "T":"旅行", "J":"职业形象", "M":"男生写真",
+    "W":"情侣婚礼", "A":"古风汉服", "F":"胶片氛围", "N":"自然修图", "G":"商品主图",
+    "Y":"美食探店", "I":"空间民宿", "U":"宠物", "Z":"纪念日",
+}
+FEATURED = [
+    "S01","S02","S05","H11","H13","H15","H16","H19",
+    "V11","V12","V13","V15","M07","M08","J07","G07",
+    "G08","C15","C16","R07","N01","K01","A02","U01",
+]
+ALIASES = {
+    "S":"白棚 无影墙 纯白 影棚 棚拍 极简 海马体 证件照 Lookbook 商业影棚",
+    "N":"修脸 磨皮 补光 美颜 皮肤 清晰 修复", "Q":"人像 女生 女人 个人 头像 棚拍 莫奈花园 千金 女团 破碎感 爆款",
+    "D":"小红书 街头 生活 网红 甜妹","J":"简历 职场 证件 头像 西装 商务 天真蓝 海马体 创始人",
+    "T":"旅游 旅拍 风景 度假 日照金山 橘子海", "M":"男士 男人 男友 白棚 撕拉片 少年感", "W":"结婚 婚纱 双人 领证 情侣",
+    "G":"商业 电商 产品 带货 白底图 静物 白棚 大理石 美妆", "Y":"餐饮 菜品 咖啡 饮料",
+    "I":"房间 室内 装修 建筑 酒店", "U":"小猫 小狗 萌宠 动物",
+    "Z":"合照 合影 节日 生日 毕业", "A":"新中式 国风 古装 唐风 宋制 旗袍 民国",
+    "F":"复古 调色 氛围感 撕拉片 拍立得 闪光灯 胶片", "C":"cosplay 二次元 漫展 白棚 民俗", "V":"特效 电影 仙女棒 蓝色时刻 丁达尔 樱花",
+}
+
+
+def group(t):
+    if t.subcategory.startswith("easy_"):
+        return t.code[0]
+    if t.code.startswith("S") or t.subcategory=="white_studio" and not t.code.startswith("M"):
+        return "S"
+    if t.code in ("M07","M08"):
+        return "M"
+    if t.code in ("J07","J08"):
+        return "J"
+    if t.code in ("G07","G08"):
+        return "G"
+    if t.code in ("H11","H12"):
+        return "F"
+    if t.code in ("H13","H17"):
+        return "A"
+    if t.code in ("H14","H15","H16","H18","H19","H20"):
+        return "Q"
+    if t.code=="L03":
+        return "I"
+    if t.code in ("H03","E04"):
+        return "G"
+    if t.code=="H02":
+        return "C"
+    if t.code in ("B03","B04"):
+        return "W"
+    if t.code in ("P01","P02","P03","P04"):
+        return "F"
+    if t.code in ("P08","P09","B02","R08") or t.code.startswith("K"):
+        return "D"
+    return {"commercial_portrait":"J","portrait":"N","ecommerce":"G","food":"Y",
+            "local_biz":"Y","interior":"I","cosplay":"C","scene_vfx":"V"}.get(t.category,"Q")
+
+
+def item(t):
+    k=group(t)
+    return dict(id=t.id,code=t.code,name=t.name,group=k,
+                summary=t.description.split("。")[0][:54],keywords=" ".join(t.tags+[ALIASES.get(k,"")]),
+                ratio=director.preset(t)["ratio"],new=t.subcategory.startswith("easy_"))
+
+
+@router.get("/catalog")
+def catalog():
+    settings=db.get_effective_settings()
+    engine=next((key for key,field in (("openai_gpt","openai_api_key"),("seedream","ark_api_key"))
+                 if settings.get(field,"").strip()),None)
+    return {"items":[item(t) for t in templates.list_all()],
+            "groups":{**GROUPS,"C":"COS","V":"场景特效"},"featured":FEATURED,"engine":engine}
+
+
+class QuickRun(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    template_id: str
+    source: series.Id
+    engine: Literal["openai_gpt","seedream"]
+    keep_pose: bool = True
+    extra: series.Text = ""
+
+
+def product_mask(source):
+    """Keep an isolated subject only if the border is a uniform, light backdrop."""
+    photo=director.photo(source)
+    small=photo.copy()
+    small.thumbnail((960,960))
+    w,h=small.size
+    if min(w,h)<64:
+        return None
+    corners=[small.getpixel(pt) for pt in ((0,0),(w-1,0),(0,h-1),(w-1,h-1))]
+    background=tuple(sum(samples)//4 for samples in zip(*corners))
+    if min(background)<180 or max(abs(c[i]-background[i]) for c in corners for i in range(3))>16:
+        return None
+    r,g,b=ImageChops.difference(small,Image.new("RGB",small.size,background)).split()
+    selection=ImageChops.lighter(r,ImageChops.lighter(g,b)).point(lambda v:255 if v>26 else 0)
+    for point in ((0,0),(w-1,0),(0,h-1),(w-1,h-1)):
+        if selection.getpixel(point)==0:
+            ImageDraw.floodfill(selection,point,100)
+    selection=selection.point(lambda v:0 if v==100 else 255)
+    box=selection.getbbox()
+    if not box or box[0]<2 or box[1]<2 or box[2]>w-2 or box[3]>h-2:
+        return None
+    if not .035<selection.histogram()[255]/(w*h)<.84:
+        return None
+    return selection.resize(photo.size,Image.Resampling.NEAREST).filter(ImageFilter.MaxFilter(3))
+
+
+def make_plan(req):
+    t=templates.get(req.template_id)
+    if t is None:
+        raise HTTPException(404,"模板不存在，请刷新后重新选择")
+    if series.read(req.source)["action"]=="mask":
+        raise HTTPException(422,"请选择一张照片")
+    params=director.preset(t)
+    k=group(t)
+    person=k not in ("I","G","Y","U")
+    if person:
+        rules="以原照为唯一人物参考，保留人数、五官比例、年龄、发际线、肤色与身份特征。只出现原有真人，镜中反射不要变成第二个人。"
+        pose=("优先保留原照姿态、表情、头部角度和原穿搭，忽略模板中冲突的姿势与服装要求。"
+              if req.keep_pose else "依模板安排自然动作与服装，避免遮脸，手指完整。")
+    else:
+        rules={"I":"保留房间布局、设施和实际尺度。","G":"严格保留原商品轮廓、颜色、印刷与商标细节。",
+               "U":"保留动物数量、瞳色、耳形、毛色与独有斑纹，不增加人物。",
+               "Y":"忠于原有食材、份量和摆盘，保留器皿与餐具。"}[k]
+        pose="保留原主体与视角，按场景调整光线，避免裁掉主体。"
+    if t.code=="E04":
+        pose="用原图服装作为唯一商品参考，展示自然成年模特穿着效果，忠实还原衣饰图案和版型。"
+    # No implicit additional provider or generation. The same single-image edit
+    # path also works when a photo does not have a usable white backdrop.
+    return director.Plan(template_id=t.id,source=req.source,flow=params["flow"],mode=params["mode"],
+                         engine=req.engine,quick=True,quality=params["quality"],ratio=params["ratio"],
+                         scene=params["scene"],style=params["style"],negative=params["negative"],
+                         framing=pose,notes=rules+req.extra)
+
+
+@router.post("/product-mask/{source}")
+def product_selection(source:series.Id):
+    for item in director.recent(80):
+        previous=series.read(item["id"])["plan"]
+        if previous.get("quick") and previous.get("source")==source and previous.get("mask"):
+            return {"mask":previous["mask"]}
+    mask=product_mask(source)
+    return {"mask":series.save(mask,action="mask")["id"] if mask is not None else None}
+
+
+def plan_with_protection(req):
+    p=make_plan(req)
+    if p.product:
+        p.mask=product_selection(req.source)["mask"]
+    return p
+
+
+@router.post("/run")
+async def run(req:QuickRun):
+    plan=await run_in_threadpool(plan_with_protection,req)
+    return await director.render(plan)

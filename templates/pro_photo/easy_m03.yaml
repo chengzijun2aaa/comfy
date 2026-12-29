@@ -1,0 +1,28 @@
+id: easy_m03
+code: M03
+name: 雨夜出租车
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: easy_m
+subcategory_label: 男生写真
+description: 车窗灯影，电影侧脸。出租车后排靠窗，人物侧脸微转，霓虹被雨滴散射，控制皮肤反光，视角在车内。
+ref_guide: 适合男士头像、半身或日常照
+tags:
+- 男生写真
+- 车窗灯影
+- 电影侧脸
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#626b74'
+accent_to: '#192637'
+prompt_template: 出租车后排靠窗，人物侧脸微转，霓虹被雨滴散射，控制皮肤反光，视角在车内。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 973
+finishing:
+  preset: cool_editorial
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

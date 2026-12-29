@@ -1,0 +1,51 @@
+id: viral_07_republic_qipao
+code: H17
+name: 民国旗袍 · 复古花样年华
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 老上海暖黄钨丝灯光影、雕花木窗与暗纹壁纸，浓郁电影级胶片色调，尽显东方复古风情与故事感。
+viral_hook: 王家卫电影质感老上海风情，浓郁暖光把复古韵味拉满
+vfx_elements:
+- 老上海钨丝暖光
+- 雕花木窗暗影
+- 丝绒织锦肌理
+- 35mm胶片暗角
+difficulty: 进阶特效
+ref_guide: 旗袍、复古连衣裙或大衣半身照效果极佳
+tags:
+- 民国
+- 旗袍
+- 老上海
+- 花样年华
+- 复古电影
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.015
+suggested_price_cny: 7.9
+accent_from: '#d89b52'
+accent_to: '#2d1a14'
+sort_order: 21
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Cinematic 1930s-1960s old Shanghai vintage film portrait inspired by Wong Kar-wai cinema. Warm
+  amber tungsten table lamp glow, carved dark mahogany window lattice, subtle emerald-gold shadow tones, rich
+  atmospheric chiaroscuro lighting across face and silk/velvet fabric. Authentic 35mm Kodak Vision3 film grain,
+  exact facial identity and natural skin texture preserved.
+realism_suffix: Genuine vintage cinema still photography, rich shadows, natural lens falloff, zero modern LED
+  look.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: warm_film
+  grain: 0.024
+  contrast: 1.08
+  saturation: 1.04
+  warmth: 0.07
+  sharpen: 0.22
+  vignette: 0.15

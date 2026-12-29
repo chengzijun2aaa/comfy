@@ -1,0 +1,28 @@
+id: easy_m01
+code: M01
+name: 窗边白T
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: easy_m
+subcategory_label: 男生写真
+description: 自然侧光，简洁干净。白色短袖靠在水泥窗边，眼平视角，偏冷自然光，保留真实发际线、胡茬和毛孔，肩颈放松。
+ref_guide: 适合男士头像、半身或日常照
+tags:
+- 男生写真
+- 自然侧光
+- 简洁干净
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#626b74'
+accent_to: '#192637'
+prompt_template: 白色短袖靠在水泥窗边，眼平视角，偏冷自然光，保留真实发际线、胡茬和毛孔，肩颈放松。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 971
+finishing:
+  preset: cool_editorial
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

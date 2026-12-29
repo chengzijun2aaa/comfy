@@ -1,0 +1,50 @@
+id: vfx_13_orange_sea_sunset
+code: V13
+name: 落日橘子海 · 逆光发丝金边
+category: scene_vfx
+category_label: 奇幻场景与电影特效
+subcategory: viral_vfx
+subcategory_label: 爆火情绪大片
+description: 全网最浪漫的落日橘子海！海面波光化作满屏碎金，温暖橘粉晚霞逆光勾勒发丝金边，电影感拉满。
+viral_hook: 橘子海碎金波光 + 绝美发丝金边，随手一张变海边浪漫大片
+vfx_elements:
+- 橘子海晚霞
+- 海面碎金波光
+- 逆光发丝金边
+- 温暖柔光漫射
+difficulty: 进阶特效
+ref_guide: 海边、度假或日常裙装人像均可一键融合
+tags:
+- 橘子海
+- 落日海边
+- 逆光发丝
+- 晚霞
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.015
+suggested_price_cny: 8.9
+accent_from: '#fb923c'
+accent_to: '#581c87'
+sort_order: 13
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Romantic golden-hour Orange Sea sunset beach portrait. Vast ocean shimmering with molten tangerine
+  and rose-gold sunlight reflections behind the subject, glowing warm sunset backlight illuminating flying hair
+  strands with delicate golden rim light. Soft warm fill light on the face preserving natural glowing skin tones
+  and exact facial identity, gentle sea breeze mood.
+realism_suffix: Authentic golden-hour coastal photography, realistic backlit flare rolloff, natural skin pores.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: warm_film
+  grain: 0.014
+  contrast: 1.04
+  saturation: 1.06
+  warmth: 0.06
+  sharpen: 0.24
+  vignette: 0.05

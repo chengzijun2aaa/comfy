@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import io
+import json
 import os
 import shutil
 import tempfile
 import time
 import unittest
+from unittest.mock import AsyncMock, patch
 import zipfile
 from pathlib import Path
 
@@ -22,6 +24,8 @@ from app.database import db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.providers import ProviderError, ProviderRequest, get_provider  # noqa: E402
 from app.templates import templates  # noqa: E402
+from app.providers import ProviderResult
+from app.control_graphs import META, build
 
 
 def _make_sample_png(color=(160, 140, 125), size=(320, 240)) -> bytes:
@@ -45,6 +49,281 @@ class StudioEndToEndTests(unittest.TestCase):
         cls.client.__exit__(None, None, None)
         shutil.rmtree(_TMP_DIR, ignore_errors=True)
 
+    def test_quick_catalog(self):
+        from app.quick import QuickRun,make_plan
+        catalog=self.client.get("/api/quick/catalog").json()
+        items=catalog["items"]
+        self.assertEqual(len({t["code"] for t in items}),180)
+        self.assertEqual(sum(t["new"] for t in items),84)
+        self.assertEqual(set(catalog["groups"]),{t["group"] for t in items})
+        self.assertTrue(set(catalog["featured"]).issubset({t["code"] for t in items}))
+        source=self.client.post("/api/series/upload", files={"file":("test.png",_make_sample_png())}).json()["id"]
+        for t in items:
+            p=make_plan(QuickRun(source=source,template_id=t["id"],engine="openai_gpt"))
+            self.assertTrue(p.quick)
+            self.assertFalse(p.pose_image)
+            if t["group"] in ("U","G","Y","I"):
+                self.assertNotIn("成年女性写真",p.prompt())
+
+    def test_quick_single_source(self):
+        provider=get_provider("openai_gpt")
+        im=Image.new("RGB",(192,192),"white")
+        im.paste((80,15,50),(50,40,140,150))
+        original=io.BytesIO()
+        im.save(original,"PNG")
+        source=self.client.post("/api/series/upload",files={"file":("source.png",original.getvalue())}).json()["id"]
+        settings={"openai_image_model":"test-model","openai_api_key":"test-only"}
+        mock=AsyncMock(return_value=ProviderResult(_make_sample_png(),model="test-model"))
+        with patch.object(provider,"run",mock), patch.object(db,"get_effective_settings",return_value=settings):
+            for letter in ("q","d","u","w","n","g","i"):
+                with self.subTest(letter=letter):
+                    payload=dict(template_id="easy_"+letter+"01",source=source,engine="openai_gpt")
+                    before=mock.await_count
+                    result=self.client.post("/api/quick/run",json=payload)
+                    self.assertEqual(result.status_code,200,result.text)
+                    req=mock.await_args.args[0]
+                    self.assertFalse(req.extra_image_paths)
+                    self.assertEqual(bool(req.mask_path),letter=="g")
+                    if letter=="g":
+                        qa=self.client.get("/api/director/result/"+result.json()["id"]).json()["qa"]
+                        self.assertGreater(qa["protected"],0)
+                        self.assertEqual(qa["changed_protected"],0)
+                    same=self.client.post("/api/quick/run",json=payload)
+                    self.assertTrue(same.json()["reused"])
+                    self.assertEqual(mock.await_count,before+1)
+                    self.assertEqual(self.client.post("/api/quick/run",json={**payload,"n":2}).status_code,422)
+
+    def test_director_templates_and_graphs(self):
+        catalog=self.client.get("/api/director/catalog").json()
+        self.assertEqual(len(catalog["templates"]),len(templates.list_all()))
+        by_code={t["code"]:t for t in catalog["templates"]}
+        self.assertEqual(by_code["K01"]["flow"],"daily")
+        self.assertNotIn("cardigan",by_code["K01"]["style"])
+        self.assertEqual(by_code["E01"]["flow"],"product")
+        self.assertEqual(by_code["P05"]["mode"],"edit")
+        self.assertEqual(by_code["G01"]["keep"],[])
+        self.assertIn("pose",by_code["P05"]["keep"])
+        self.assertTrue(catalog["natural"])
+        for g in META:
+            _,flow,mode=g.split("_")
+            graph=self.client.get("/api/workflows/"+g).json()["workflow"]["raw_json"]
+            self.assertEqual(graph,build(flow,mode))
+            self.assertEqual(sum(n["class_type"]=="SaveImage" for n in graph.values()),1)
+            for n in graph.values():
+                for value in n["inputs"].values():
+                    if isinstance(value,list):
+                        self.assertIn(value[0],graph)
+
+    def test_free_creation_without_notes_and_local_review(self):
+        photo=_make_sample_png((3,3,3),(320,240))
+        source=self.client.post("/api/series/upload",files={"file":("dark.png",photo)}).json()["id"]
+        body=dict(source=source,mode="auto",flow="portrait",engine="openai_gpt",ratio="4:3",
+                  keep=["face","pose"])
+        provider=get_provider("openai_gpt")
+        mock=AsyncMock(return_value=ProviderResult(_make_sample_png(),model="free-test"))
+        settings={"openai_image_model":"free-test","openai_api_key":"unused"}
+        with patch.object(provider,"run",mock),patch.object(db,"get_effective_settings",return_value=settings):
+            report=self.client.get("/api/director/source/"+source).json()
+            self.assertEqual(report["ratio"],"4:3")
+            self.assertEqual(report["metrics"]["clipped_low_pct"],100)
+            self.assertIn("暗部",report["suggestion"])
+            self.assertEqual(self.client.post("/api/director/draft",json=body).status_code,200)
+            for invalid in ({"mask":source},{"quick":True},{"engine":"runninghub"},{"keep":["unknown"]}):
+                self.assertEqual(self.client.post("/api/director/render",json={**body,**invalid}).status_code,422)
+            mock.assert_not_awaited()
+            result=self.client.post("/api/director/render",json=body)
+            self.assertEqual(result.status_code,200,result.text)
+            request=mock.await_args.args[0]
+            self.assertIn("自然优化",request.prompt)
+            self.assertIn("五官",request.prompt)
+            self.assertNotIn("成年女性",request.prompt)
+            self.assertFalse(request.extra_image_paths)
+            self.assertIsNone(request.mask_path)
+            detail=self.client.get("/api/director/result/"+result.json()["id"]).json()
+            qa=detail["qa"]
+            self.assertIn("亮度提高",qa["effects"][0])
+            self.assertTrue(qa["tips"])
+            self.assertEqual(qa["protected"],0)
+            self.assertEqual(qa["metrics"]["sharpness"],0)
+            self.assertEqual(self.client.get("/api/director/history").json()["items"][0]["source_id"],source)
+            self.assertTrue(self.client.post("/api/director/render",json=detail["plan"]).json()["reused"])
+            self.assertEqual(self.client.get("/api/director/progress").status_code,200)
+            for wm_style in ("diagonal","corner","frame"):
+                wm_res=self.client.get(f"/api/director/result/{result.json()['id']}/watermark?style={wm_style}&text=TestWM&opacity=0.35")
+                self.assertEqual(wm_res.status_code,200)
+                self.assertGreater(len(wm_res.content),500)
+            for cmp_mode in ("side_by_side","xhs_cover"):
+                cmp_res=self.client.get(f"/api/director/result/{result.json()['id']}/compare?mode={cmp_mode}")
+                self.assertEqual(cmp_res.status_code,200)
+                self.assertGreater(len(cmp_res.content),500)
+            mock.assert_awaited_once()
+
+    def test_free_references_and_restore(self):
+        def upload():
+            return self.client.post("/api/series/upload",files={"file":("sample.png",_make_sample_png())}).json()["id"]
+        source,pose,outfit,scene=[upload() for _ in range(4)]
+        provider=get_provider("seedream")
+        mock=AsyncMock(return_value=ProviderResult(_make_sample_png()))
+        with patch.object(provider,"run",mock),patch.object(provider,"is_configured",return_value=True):
+            for refs in (dict(scene_image=scene),dict(outfit_image=outfit,scene_image=scene),
+                         dict(pose_image=pose,outfit_image=outfit,scene_image=scene)):
+                body=dict(flow="daily",mode="auto",engine="seedream",source=source,style="海边日落",
+                          keep=["background","pose"],**refs)
+                res=self.client.post("/api/director/render",json=body)
+                self.assertEqual(res.status_code,200,res.text)
+                req=mock.await_args.args[0]
+                self.assertEqual([f.stem for f in req.extra_image_paths],list(refs.values()))
+                self.assertIn(f"第{len(refs)+1}张只参考背景",req.prompt)
+                self.assertNotIn("原背景",req.prompt)
+                self.assertIn("海边日落",req.prompt)
+                self.assertEqual("姿势与身体朝向" in req.prompt,"pose_image" not in refs)
+            archive=self.client.post("/api/director/pack",json=body)
+            restored=self.client.post("/api/director/unpack",files={"file":("recipe.zip",archive.content)}).json()
+            self.assertEqual(restored["mode"],"auto")
+            self.assertEqual(restored["keep"],body["keep"])
+            for role in ["source",*refs]:
+                self.assertNotEqual(restored[role],body[role])
+            self.assertEqual(mock.await_count,3)
+
+    def test_two_preset_workflow_preview_render_and_pack(self):
+        items={t["code"]:t for t in self.client.get("/api/director/catalog").json()["templates"]}
+        self.assertTrue(all(t["reference"] for t in items.values()))
+        main,other=items["Q01"],items["F06"]
+        mix=dict(template_id=other["id"],reference=other["reference"],strength="strong",aspects=["color"])
+        body=dict(flow="portrait",mode="auto",engine="seedream",template_id=main["id"],
+                  style=main["style"],ratio="3:4",keep=["face"],mix=mix)
+        mock=AsyncMock(return_value=ProviderResult(_make_sample_png(),model="mixed-test"))
+        provider=get_provider("seedream")
+        with patch.object(provider,"run",mock),patch.object(provider,"is_configured",return_value=True):
+            preview=self.client.post("/api/director/preview-plan",json=body).json()["prompt"]
+            self.assertIn(main["style"],preview)
+            self.assertIn(other["reference"],preview)
+            self.assertIn("仅借用第二套的色调",preview)
+            self.assertIn("以第二套为主",preview)
+            for params in (dict(template_id=main["id"]),dict(aspects=[]),dict(aspects=["face"]),dict(aspects=["scene"])):
+                invalid={**body,"keep":["background"],"mix":{**mix,**params}}
+                self.assertEqual(self.client.post("/api/director/preview-plan",json=invalid).status_code,422)
+            graph={**body,"engine":"runninghub","mode":"compose","seed":789,"steps":31}
+            info=self.client.post("/api/director/preview-plan",json=graph).json()
+            self.assertEqual(info["nodes"]["11"]["inputs"]["text"],info["prompt"])
+            self.assertEqual(info["nodes"]["40"]["inputs"]["seed"],789)
+            self.assertEqual(info["nodes"]["40"]["inputs"]["steps"],31)
+            source=self.client.post("/api/series/upload",files={"file":("test.png",_make_sample_png())}).json()["id"]
+            body["source"]=source
+            archive=self.client.post("/api/director/pack",json=body)
+            restored=self.client.post("/api/director/unpack",files={"file":("mix.zip",archive.content)}).json()
+            self.assertEqual(restored["mix"],mix)
+            mock.assert_not_awaited()
+            result=self.client.post("/api/director/render",json=restored)
+            self.assertEqual(result.status_code,200,result.text)
+            mock.assert_awaited_once()
+            self.assertEqual(mock.await_args.args[0].prompt,preview)
+            detail=self.client.get("/api/director/result/"+result.json()["id"]).json()
+            self.assertEqual(detail["plan"]["mix"],mix)
+            self.assertEqual(detail["qa"]["mix"]["aspects"],["色调"])
+            self.assertEqual(self.client.get("/api/director/history").json()["items"][0]["mix_id"],other["id"])
+
+    def test_director_six_routes_use_one_api_call_and_protect_pixels(self):
+        def upload(data,mask=False):
+            return self.client.post("/api/series/upload?mask="+str(mask).lower(),
+                                    files={"file":("test.png",data)}).json()["id"]
+        original=upload(_make_sample_png())
+        selection=Image.new("L",(320,240))
+        selection.paste(255,(0,0,160,240))
+        buf=io.BytesIO()
+        selection.save(buf,"PNG")
+        mask=upload(buf.getvalue(),True)
+        for name in META:
+            _,flow,mode=name.split("_")
+            human=mode=="compose" and flow!="product"
+            body=dict(flow=flow,mode=mode,source=original,engine="openai_gpt",edge=3,light=1.1)
+            provider=get_provider("openai_gpt")
+            mocked=AsyncMock(return_value=ProviderResult(_make_sample_png((50,100,200)),model="offline-test"))
+            with self.subTest(name=name), patch.object(provider,"run",mocked), patch.object(provider,"is_configured",return_value=True):
+                self.assertEqual(self.client.post("/api/director/render",json=body).status_code,422)
+                body.update({"pose_image":original,"outfit_image":original} if human else {"mask":mask})
+                self.assertEqual(self.client.post("/api/director/draft",json=body).status_code,200)
+                package=self.client.post("/api/director/pack",json=body)
+                with zipfile.ZipFile(io.BytesIO(package.content)) as z:
+                    self.assertIn("recipe.json",z.namelist())
+                    self.assertNotIn(b"api_key",z.read("recipe.json"))
+                restored=self.client.post("/api/director/unpack",files={"file":("backup.zip",package.content)})
+                self.assertEqual(restored.status_code,200,restored.text)
+                self.assertNotEqual(restored.json()["source"],original)
+                self.assertEqual(restored.json()["mode"],mode)
+                self.assertEqual(self.client.post("/api/director/draft",json=restored.json()).status_code,200)
+                mocked.assert_not_awaited()
+                result=self.client.post("/api/director/render",json=body)
+                self.assertEqual(result.status_code,200,result.text)
+                mocked.assert_awaited_once()
+                request=mocked.await_args.args[0]
+                if human:
+                    self.assertEqual(len(request.extra_image_paths),2)
+                else:
+                    self.assertIsNotNone(request.mask_path)
+                    qa=self.client.get("/api/director/result/"+result.json()["id"]).json()["qa"]
+                    self.assertEqual(qa["protected"],160*240)
+                    self.assertEqual(qa["changed_protected"],0)
+                    self.assertGreater(qa["changed_total"],0)
+
+    def test_director_runninghub_bindings(self):
+        originals=[self.client.post("/api/series/upload",files={"file":("test.png",_make_sample_png())}).json()["id"] for i in range(4)]
+        body=dict(flow="portrait",mode="compose",engine="runninghub",source=originals[0],pose_image=originals[1],
+                  outfit_image=originals[2],scene_image=originals[3],workflow_id="1234",seed=4242,face=.75,pose=.83)
+        provider=get_provider("runninghub")
+        mocked=AsyncMock(return_value=ProviderResult(_make_sample_png()))
+        with patch.object(provider,"run",mocked),patch.object(provider,"is_configured",return_value=True):
+            self.assertEqual(self.client.post("/api/director/render",json=body).status_code,200)
+            req=mocked.await_args.args[0]
+            self.assertEqual(len(set(req.graph_images.values())),4)
+            bindings={(b.node_id,b.field_name):b.literal_value for b in req.template.runninghub.bindings}
+            self.assertEqual(bindings["40","seed"],4242)
+            self.assertEqual(bindings["21","weight"],.75)
+            self.assertEqual(bindings["28","strength"],.83)
+            same=self.client.post("/api/director/render",json=body)
+            self.assertTrue(same.json()["reused"])
+            mocked.assert_awaited_once()
+
+    def test_series(self):
+        def upload(data, suffix=""):
+            res = self.client.post("/api/series/upload"+suffix, files={"file": ("test.png", data)})
+            self.assertEqual(res.status_code, 200, res.text)
+            return res.json()["id"]
+
+        def frame(action, parent, **args):
+            res = self.client.post("/api/series/frame", json=dict(action=action, parent=parent, **args))
+            self.assertEqual(res.status_code, 200, res.text)
+            return res.json()
+
+        def image(key):
+            return Image.open(io.BytesIO(self.client.get("/api/series/image/"+key).content))
+
+        source = upload(_make_sample_png())
+        mask = Image.new("L", (100, 100))
+        mask.paste(255, (0, 0, 50, 50))
+        buf = io.BytesIO()
+        mask.save(buf, "PNG")
+        mask_id = upload(buf.getvalue(), "?mask=true")
+        for flow in ("portrait", "daily", "product"):
+            with self.subTest(flow=flow):
+                recipe = dict(flow=flow, style="测试", scene="窗边", framing="近景", outfit="无")
+                base = frame("preview", source, recipe=recipe)
+                shot = frame("shot", base["id"], direction="侧面", recipe={**recipe, "style":"覆盖"})
+                self.assertEqual(shot["recipe"]["style"], "测试")
+                self.assertEqual(shot["source"], source)
+                repaired = frame("repair", shot["id"], direction="提亮", mask=mask_id)
+                before, after = image(shot["id"]), image(repaired["id"])
+                self.assertEqual(before.getpixel((-1,-1)), after.getpixel((-1,-1)))
+                self.assertNotEqual(before.getpixel((0,0)), after.getpixel((0,0)))
+                large = frame("upscale", repaired["id"])
+                self.assertEqual(large["width"], after.width*2)
+                res = self.client.post("/api/series/export", json={"ids":[large["id"], base["id"]]})
+                with zipfile.ZipFile(io.BytesIO(res.content)) as archive:
+                    history = json.loads(archive.read("parameters.json"))["history"]
+                    self.assertEqual(history[shot["id"]]["parent"], base["id"])
+                    self.assertIn("masks/"+mask_id+".png", archive.namelist())
+        self.assertEqual(self.client.post("/api/series/frame", json={"action":"shot","parent":source}).status_code,422)
+
     def test_01_static_and_health(self) -> None:
         r_index = self.client.get("/")
         self.assertEqual(r_index.status_code, 200)
@@ -57,7 +336,7 @@ class StudioEndToEndTests(unittest.TestCase):
         self.assertEqual(r_health.status_code, 200)
         data = r_health.json()
         self.assertTrue(data["ok"])
-        self.assertEqual(data["templates_count"], 66)
+        self.assertEqual(data["templates_count"], 180)
 
     def test_02_category_tree_cascading_filters_and_menu(self) -> None:
         r_tree = self.client.get("/api/templates/tree")
@@ -66,13 +345,13 @@ class StudioEndToEndTests(unittest.TestCase):
         self.assertEqual(len(tree), 8)
         self.assertEqual(tree[0]["id"], "pro_photo")
         cat_counts = {c["id"]: c["count"] for c in tree}
-        self.assertEqual(cat_counts["pro_photo"], 14)
-        self.assertEqual(cat_counts["cosplay"], 14)
-        self.assertEqual(cat_counts["portrait"], 12)
-        self.assertEqual(cat_counts["scene_vfx"], 10)
-        self.assertEqual(cat_counts["commercial_portrait"], 4)
-        self.assertEqual(cat_counts["ecommerce"], 5)
-        self.assertEqual(cat_counts["local_biz"], 4)
+        self.assertEqual(cat_counts["pro_photo"], 46)
+        self.assertEqual(cat_counts["cosplay"], 16)
+        self.assertEqual(cat_counts["portrait"], 46)
+        self.assertEqual(cat_counts["scene_vfx"], 16)
+        self.assertEqual(cat_counts["commercial_portrait"], 24)
+        self.assertEqual(cat_counts["ecommerce"], 13)
+        self.assertEqual(cat_counts["local_biz"], 16)
         self.assertEqual(cat_counts["comfy"], 3)
 
         # Subcategory filter
@@ -119,7 +398,7 @@ prompt_template: "Cinematic Xianxia mist"
     def test_03_settings_masking(self) -> None:
         r_put = self.client.put(
             "/api/settings",
-            json={"values": {"openai_api_key": "sk-test1234567890abcd"}},
+            json={"values": {"openai_api_key": "stub-only-1234567890-for-tests"}},
         )
         self.assertEqual(r_put.status_code, 200)
         items = {x["key"]: x for x in r_put.json()["items"]}
@@ -128,7 +407,7 @@ prompt_template: "Cinematic Xianxia mist"
         self.assertNotIn("1234567890", items["openai_api_key"]["value"])
 
         self.client.put("/api/settings", json={"values": {"openai_api_key": items["openai_api_key"]["value"]}})
-        self.assertEqual(db.get_effective_settings()["openai_api_key"], "sk-test1234567890abcd")
+        self.assertEqual(db.get_effective_settings()["openai_api_key"], "stub-only-1234567890-for-tests")
         self.client.delete("/api/settings/openai_api_key")
 
     def test_04_cosplay_ref_image_fx_intensity_and_export(self) -> None:

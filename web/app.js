@@ -1,5 +1,5 @@
 const state = {
-  view: "orders",
+  view: "quick",
   orders: [],
   activeOrderId: null,
   activeOrder: null,
@@ -237,9 +237,18 @@ function bindStaticEvents() {
 }
 
 function switchView(view) {
+  const active = document.querySelector(`.nav-btn[data-view="${view}"]`);
+  if (!active) return;
+  const more = active.closest("details");
+  if (more) more.open = true;
+  if (view === "quick" || view === "gallery") window.dispatchEvent(new Event(view+"-open"));
+  if (location.hash !== "#"+view) history.replaceState(null,"","#"+view);
+  if (view === "director") window.dispatchEvent(new Event("director-open"));
+  if (view === "series") window.dispatchEvent(new Event("series-open"));
   state.view = view;
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
+  if (view === "samples") window.dispatchEvent(new Event("samples-open"));
   if (view === "settings") loadSettings();
   if (view === "workflows") loadWorkflows();
   if (view === "growth") {
@@ -364,6 +373,7 @@ function renderOrderWorkspace() {
   }
 
   const s = o.stats;
+  const archiveOnly = o.groups.length && o.groups.every(g=>g.id.startsWith("arc_"));
   const stLabel = STATUS_LABELS[o.status] || o.status;
   const groupsHtml =
     o.groups.length === 0
@@ -387,9 +397,9 @@ function renderOrderWorkspace() {
       </div>
       <div class="header-actions">
         <button class="btn btn-sm" id="btn-add-group">+ 添加分组</button>
-        <button class="btn btn-sm btn-primary" id="btn-run-order">▶ 一键开跑</button>
-        <button class="btn btn-sm" id="btn-rerun-rejected">↻ 重跑驳回/失败</button>
-        <button class="btn btn-sm btn-green" id="btn-approve-all">✓ 全部通过</button>
+        <button class="btn btn-sm btn-primary" id="btn-run-order" ${archiveOnly?"hidden":""}>▶ 一键开跑</button>
+        <button class="btn btn-sm" id="btn-rerun-rejected" ${archiveOnly?"hidden":""}>↻ 重跑驳回/失败</button>
+        <button class="btn btn-sm btn-green" id="btn-approve-all">✓ 通过全部待审</button>
         <button class="btn btn-sm" id="btn-xhs-kit">📣 小红书宣发包</button>
         <button class="btn btn-sm" id="btn-export-order">↓ 导出交付包</button>
         <button class="btn btn-sm btn-danger" id="btn-delete-order">删除</button>
@@ -432,6 +442,7 @@ function renderOrderWorkspace() {
     await Promise.all([loadDashboard(), loadOrders(), refreshActiveOrder()]);
   });
   $("#btn-approve-all").addEventListener("click", async () => {
+    if (!confirm("确认通过全部待审作品？已驳回的作品将保留原状态。")) return;
     const res = await api(`/api/orders/${o.id}/approve-all`, { method: "POST" });
     toast(`已批量通过 ${res.approved} 张成片`);
     await Promise.all([loadDashboard(), refreshActiveOrder()]);
@@ -452,6 +463,7 @@ function renderOrderWorkspace() {
 }
 
 function renderGroupHtml(g) {
+  if(g.id.startsWith("arc_")) return '<div class="group-card archived"><h3>'+esc(g.name)+'</h3><p>已归档 · 不参与批量生成。对比原图后请逐张审核。</p><div class="items-grid">'+g.items.map(renderItemCard).join("")+'</div></div>';
   const tpl = tplById(g.template_id);
   const tplOptions = buildGroupedTemplateOptions(g.template_id);
   const provOptions = ["", "mock", "openai_gpt", "flux_fal", "seedream", "runninghub"]
@@ -596,10 +608,10 @@ function renderItemCard(item) {
               <span title="${esc(j.model || j.provider)}" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">v${j.variant_index} ${heroHtml} · ${esc(state.providerLabels[j.provider] || j.provider)} · ${costStr} ${qaHtml}</span>
               <div class="variant-actions">
                 ${isOk ? `<button class="mini-btn" data-open-job="${esc(j.id)}" data-open-item="${esc(item.id)}">对比</button>` : ""}
-                ${isOk && !j.is_hero ? `<button class="mini-btn" data-upgrade-job="${esc(j.id)}" title="初稿升 high 电影强化精修">★</button>` : ""}
+                ${isOk && !j.is_hero && !j.id.startsWith("art_") ? `<button class="mini-btn" data-upgrade-job="${esc(j.id)}" title="初稿升 high 电影强化精修">★</button>` : ""}
                 ${isOk ? `<button class="mini-btn ok ${j.review_status === "approved" ? "active" : ""}" data-review-job="${esc(j.id)}" data-review="approved">✓</button>` : ""}
                 ${isOk ? `<button class="mini-btn bad ${j.review_status === "rejected" ? "active" : ""}" data-review-job="${esc(j.id)}" data-review="rejected">✕</button>` : ""}
-                <button class="mini-btn" data-retry-job="${esc(j.id)}" title="重抽">↻</button>
+                <button class="mini-btn" ${j.id.startsWith("art_")?"hidden":""} data-retry-job="${esc(j.id)}" title="重抽">↻</button>
               </div>
             </div>
             ${j.error ? `<div class="error-line">${esc(j.error)}</div>` : ""}
@@ -620,11 +632,21 @@ function renderItemCard(item) {
       </div>
       ${progressHtml}
       ${variantsHtml}
+      ${primary?.id.startsWith("art_") && ["directed","local"].includes(primary.metadata?.action) ?
+       `<button class="btn btn-sm" data-reopen="${esc(primary.id)}">查看成片与配方</button>`:""}
     </div>
   `;
 }
 
 function bindGroupInteractions() {
+  $$("[data-reopen]").forEach(btn=>btn.onclick=async()=>{
+    const job=state.activeOrder.groups.flatMap(g=>g.items.flatMap(i=>i.jobs)).find(j=>j.id===btn.dataset.reopen);
+    if(!job)return;
+    try {
+      const {openResult}=await import("./quick.js");
+      await openResult({id:job.metadata.result_id,width:job.metadata.width,height:job.metadata.height,model:job.model});
+    } catch(e){toast(e.message,"err")}
+  });
   $$(".grp-field").forEach((el) => {
     const evt = el.tagName === "SELECT" ? "change" : "blur";
     el.addEventListener(evt, async () => {
@@ -981,7 +1003,7 @@ function showExportModal() {
         <label>自定义水印文字（仅水印预览模式生效，留空使用全局默认）</label>
         <input id="m-exp-wm" placeholder="例如：仅供 @客户ID 验收 · 勿盗用" />
       </div>
-      <div class="muted" style="font-size:12px;">自动附带 <code>交付清单.csv</code> 与 <code>order_summary.json</code>。</div>
+      <div class="muted" style="font-size:12px;"><label><input type="checkbox" id="exp-internal"> 附内部清单（含客户、成本与报价，仅供工作室留档）</label></div>
     `,
     footerButtons: [
       { label: "取消", onClick: closeModal },
@@ -996,7 +1018,7 @@ function showExportModal() {
               body: JSON.stringify({
                 mode: $("#m-exp-mode").value,
                 watermark_text: $("#m-exp-wm").value.trim() || null,
-                include_manifest: true,
+                include_manifest: $("#exp-internal").checked,
               }),
             });
             const blob = await resp.blob();
@@ -1124,7 +1146,8 @@ function renderTemplates() {
           </div>
           <div class="tpl-actions">
             <button class="btn btn-sm btn-primary" style="flex:1" data-use-tpl="${esc(t.id)}">开单</button>
-            <button class="btn btn-sm" data-open-wf="${esc(t.workflow_ref || "")}">工作流</button>
+            <button class="btn btn-sm" data-direct="${esc(t.id)}">自由创作</button>
+            <button class="btn btn-sm" data-open-wf="${esc(t.workflow_ref || "")}">节点</button>
             <button class="btn btn-sm" data-edit-tpl="${esc(t.id)}">YAML</button>
           </div>
         </div>
@@ -1134,6 +1157,10 @@ function renderTemplates() {
 
   $$("[data-use-tpl]", grid).forEach((btn) => {
     btn.addEventListener("click", () => showNewOrderModal(btn.dataset.useTpl));
+  });
+  $$("[data-direct]", grid).forEach(btn => btn.onclick=()=>{
+    switchView("director");
+    window.dispatchEvent(new CustomEvent("director-template",{detail:btn.dataset.direct}));
   });
   $$("[data-edit-tpl]", grid).forEach((btn) => {
     btn.addEventListener("click", () => showTemplateEditor(btn.dataset.editTpl));
@@ -1252,6 +1279,7 @@ function renderWorkflowsView() {
 
   const wf = state.workflows.find((w) => w.id === state.activeWorkflowId) || state.workflows[0];
   if (!wf) return;
+  const controlled = wf.engine === "RunningHub API";
 
   // Group nodes by topological column level for clean left-to-right ComfyUI graph layout
   const colsMap = new Map();
@@ -1312,8 +1340,7 @@ function renderWorkflowsView() {
     </div>
 
     <div class="wf-runtime-note">
-      <strong>执行逻辑说明：</strong>当前展示的是 <code>workflows/${esc(wf.filename)}</code> 的真实节点拓扑。
-      因为你是 <strong>RX 6800（零本地 GPU）</strong>，本地不会直接运行这些 CUDA 节点；你可以把本 JSON 下载导入 <strong>RunningHub</strong> 搭好/替换真实节点，拿到 <code>workflow_id</code> 后在右下角一键绑定到任意模板即可云端真跑。
+      ${controlled ? '<button class="btn btn-primary" id="wf-open-control">调整并复用</button> 使用云端节点图时请保留节点 ID，在自由创作的高级设置中绑定对应的 RunningHub ID。' : '节点图仅供查看和下载。请在云端核对模型与节点，并绑定工作流 ID。'}
     </div>
 
     <div class="wf-graph-shell">
@@ -1323,7 +1350,7 @@ function renderWorkflowsView() {
       </div>
     </div>
 
-    <div class="wf-bottom-grid">
+    <div class="wf-bottom-grid" ${controlled ? 'style="display:none"' : ''}>
       <div class="card">
         <h3>自动识别的 RunningHub 节点注入表</h3>
         <table class="bind-table">
@@ -1357,6 +1384,10 @@ function renderWorkflowsView() {
 
   // Draw smooth bezier wires between connected nodes
   requestAnimationFrame(() => drawWorkflowEdges(wf.edges || []));
+  $("#wf-open-control")?.addEventListener("click", () => {
+    switchView("director");
+    window.dispatchEvent(new CustomEvent("director-select",{detail:wf.id}));
+  });
 
   $("#btn-del-wf")?.addEventListener("click", async () => {
     if (!confirm(`确定删除工作流 ${wf.id} 吗？`)) return;
@@ -1811,6 +1842,7 @@ function findItemAndJob(itemId, jobId) {
 function openLightbox(itemId, jobId) {
   const found = findItemAndJob(itemId, jobId);
   if (!found) return;
+  $("#lb-retry").hidden=found.job.id.startsWith("art_");
   state.lightbox.item = found.item;
   state.lightbox.job = found.job;
   state.lightbox.split = 50;
@@ -1900,3 +1932,10 @@ function renderLightboxStage() {
 }
 
 boot();
+
+window.addEventListener("studio-order", async e => {
+  switchView("orders");
+  await loadOrders();
+  await selectOrder(e.detail);
+  await loadDashboard();
+});

@@ -1,0 +1,52 @@
+id: cos_15_white_studio_clean
+code: C15
+name: 白棚二次元 · 干净纯白棚 COS 精修
+category: cosplay
+category_label: COS 二次元特效
+subcategory: cos_studio
+subcategory_label: COS 影棚精修
+description: 漫展/居家杂乱背景一键换纯白无影棚！极致凸显假发发丝层次、COS 妆面眼瞳高光与服装刺绣饰品细节。
+viral_hook: 漫展杂乱人群一秒消失！换纯白无影棚，假发和服化道细节拉满
+vfx_elements:
+- 纯白无影棚背景
+- 假发丝高清精修
+- 动漫感清透眼神光
+- 服化道刺绣还原
+difficulty: 入门直出
+ref_guide: 漫展返图或室内试妆照均可，完整保留角色服化道
+tags:
+- 白棚
+- COS白棚
+- 漫展去路人
+- 二次元棚拍
+- 假发精修
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.015
+suggested_price_cny: 7.9
+accent_from: '#f8fafc'
+accent_to: '#818cf8'
+sort_order: 15
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Clean high-key pure white cyclorama studio cosplay portrait. Replace messy convention or indoor
+  background cleanly with an immaculate seamless white photography studio backdrop and soft natural floor shadow.
+  Studio octabox lighting highlighting intricate wig strands, luminous contact-lens eye catchlights, and exact
+  costume embroidery, ribbons, and accessories. Keep exact cosplayer face, makeup, wig color, and outfit design
+  faithful.
+realism_suffix: Crisp commercial cosplay studio photography, clean white balance, realistic skin and fabric texture.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: soft_korean
+  grain: 0.008
+  contrast: 1.03
+  saturation: 1.02
+  warmth: 0.0
+  sharpen: 0.34
+  vignette: 0.0

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import csv
+import uuid
 import io
 import json
 import re
@@ -27,10 +28,11 @@ def build_order_export_zip(order_id: str, mode: str, watermark_text: str | None 
     settings = db.get_effective_settings()
     wm_text = watermark_text or settings.get("watermark_text") or config.default_watermark_text
     safe_order = _safe_segment(order["name"], order_id)
-    zip_path = config.data_dir / "exports" / f"{safe_order}_{mode}.zip"
+    zip_path = config.data_dir / "exports" / f"{safe_order}_{mode}_{uuid.uuid4().hex[:12]}.zip"
     zip_path.parent.mkdir(parents=True, exist_ok=True)
 
     manifest_rows = []
+    stems = set()
     added_files = 0
 
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
@@ -45,10 +47,15 @@ def build_order_export_zip(order_id: str, mode: str, watermark_text: str | None 
                         continue
 
                     suffix = f"_v{job['variant_index']}" if len(item["jobs"]) > 1 else ""
+                    if (g_folder+":"+stem+suffix).casefold() in stems:
+                        suffix += "_" + job["id"][-10:]
+                    stems.add((g_folder+":"+stem+suffix).casefold())
                     out_file = Path(job["output_path"]) if job.get("output_path") else None
                     prev_file = Path(job["preview_path"]) if job.get("preview_path") else None
                     cmp_file = Path(job["compare_path"]) if job.get("compare_path") else None
 
+                    if mode == "approved_clean" and (not out_file or not out_file.is_file()):
+                        raise ValueError("部分已通过的成片缺失，已中止交付，请先核对原文件")
                     if mode in ("approved_clean", "all_clean", "full_bundle") and out_file and out_file.is_file():
                         target_dir = f"成片/{g_folder}" if mode == "full_bundle" else g_folder
                         zf.write(out_file, f"{target_dir}/{stem}{suffix}_成片.png")
@@ -56,7 +63,7 @@ def build_order_export_zip(order_id: str, mode: str, watermark_text: str | None 
 
                     if mode in ("watermarked_preview", "full_bundle"):
                         if watermark_text and out_file and out_file.is_file():
-                            tmp_prev = config.data_dir / "exports" / f"_tmp_{job['id']}.jpg"
+                            tmp_prev = config.data_dir / "exports" / f"_tmp_{uuid.uuid4().hex}.jpg"
                             create_watermarked_preview(out_file, tmp_prev, wm_text)
                             target_dir = f"水印预览/{g_folder}" if mode == "full_bundle" else g_folder
                             zf.write(tmp_prev, f"{target_dir}/{stem}{suffix}_预览.jpg")
@@ -76,7 +83,7 @@ def build_order_export_zip(order_id: str, mode: str, watermark_text: str | None 
                         orig_file = Path(item["original_path"])
                         spec = templates.get(job["template_id"])
                         headline = spec.viral_hook if (spec and spec.viral_hook) else (spec.name if spec else order["name"])
-                        tmp_cover = config.data_dir / "exports" / f"_xhs_{job['id']}.jpg"
+                        tmp_cover = config.data_dir / "exports" / f"_xhs_{uuid.uuid4().hex}.jpg"
                         create_xhs_cover(orig_file, out_file, tmp_cover, headline, spec.code if spec else "")
                         zf.write(tmp_cover, f"小红书3x4封面/{stem}{suffix}_封面.jpg")
                         tmp_cover.unlink(missing_ok=True)

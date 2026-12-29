@@ -1,0 +1,50 @@
+id: viral_08_american_90s_retro
+code: H18
+name: 美式复古 · 90s 胶片青春
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 柯达 Gold 200 黄金午后阳光、美式复古街头/校园氛围，健康小麦光泽与浓郁复古暖调，美高电影女主角即视感。
+viral_hook: 美式 90 年代胶片青春大片，阳光明媚又有电影颗粒质感
+vfx_elements:
+- 柯达Gold200暖阳
+- 90s美式复古街头
+- 阳光健康肤色
+- 自然胶片颗粒
+difficulty: 入门直出
+ref_guide: 卫衣、牛仔、学院风或日常休闲穿搭均可
+tags:
+- 美式复古
+- 90s
+- 美高风
+- 柯达胶片
+- 青春大片
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#eab676'
+accent_to: '#4b3222'
+sort_order: 22
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Nostalgic 1990s American retro 35mm Kodak Gold 200 film portrait. Warm golden afternoon California
+  sunlight catching hair and denim/casual outfit, vintage brick campus or sunlit diner street softly blurred in
+  background. Vibrant yet nostalgic warm highlights, authentic film grain, candid natural youthful expression,
+  exact facial identity preserved.
+realism_suffix: True 1990s 35mm analog film photograph, natural sunlit skin, zero synthetic HDR.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: warm_film
+  grain: 0.022
+  contrast: 1.06
+  saturation: 1.06
+  warmth: 0.06
+  sharpen: 0.22
+  vignette: 0.08

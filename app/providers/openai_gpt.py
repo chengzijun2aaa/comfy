@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import base64
+import io
 from typing import Dict, Optional
 
 import httpx
+from PIL import Image, ImageOps
 
 from ..models import TemplateSpec
 from .base import (
@@ -40,7 +42,8 @@ class OpenAIGptImageProvider(RetouchProvider):
         size = aspect_ratio_to_openai_size(req.aspect_ratio)
         quality = req.quality if req.quality in ("low", "medium", "high") else "medium"
 
-        url = f"{base_url}/images/edits"
+        endpoint = "/images/generations" if req.text_only else "/images/edits"
+        url = base_url + endpoint
         headers = {"Authorization": f"Bearer {api_key}"}
 
         # gpt-image-2+ 原生高保真处理输入图，官方要求省略旧版 input_fidelity 参数
@@ -51,21 +54,28 @@ class OpenAIGptImageProvider(RetouchProvider):
             "quality": quality,
             "n": "1",
         }
-        if model.startswith("gpt-image-1"):
+        if not req.text_only and model.startswith("gpt-image-1"):
             form_data["input_fidelity"] = "high"
 
-        mime = guess_mime(req.input_path)
-        file_bytes = req.input_path.read_bytes()
-        files = [("image[]", (req.input_path.name, file_bytes, mime))]
-        for ref_path in req.extra_image_paths:
-            if ref_path.is_file():
-                files.append(("image[]", (ref_path.name, ref_path.read_bytes(), guess_mime(ref_path))))
+        if req.text_only:
+            body = {"json": {**form_data, "n": 1}}
+        else:
+            paths = [req.input_path] + [p for p in req.extra_image_paths if p.is_file()]
+            files = [("image[]", (p.name, p.read_bytes(), guess_mime(p))) for p in paths]
+            if req.mask_path:
+                with Image.open(req.input_path) as original, Image.open(req.mask_path) as selection:
+                    mask = Image.new("RGBA", original.size)
+                    mask.putalpha(ImageOps.invert(selection.convert("L").resize(original.size, Image.Resampling.NEAREST)))
+                    buf = io.BytesIO()
+                    mask.save(buf, "PNG")
+                    files.append(("mask", ("mask.png", buf.getvalue(), "image/png")))
+            body = {"data": form_data, "files": files}
 
         if req.on_progress:
             await req.on_progress(25, "openai_submit")
 
         async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=20.0), follow_redirects=True) as client:
-            resp = await client.post(url, headers=headers, data=form_data, files=files)
+            resp = await client.post(url, headers=headers, **body)
             if resp.status_code >= 400:
                 detail = resp.text[:400]
                 raise ProviderError(f"OpenAI GPT Image 请求失败 (HTTP {resp.status_code}): {detail}")
@@ -94,5 +104,5 @@ class OpenAIGptImageProvider(RetouchProvider):
             model=model,
             remote_task_id=str(payload.get("created", "")),
             cost_usd=est_cost,
-            metadata={"size": size, "quality": quality, "endpoint": "/images/edits"},
+            metadata={"size": size, "quality": quality, "endpoint": endpoint},
         )

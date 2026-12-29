@@ -1,0 +1,50 @@
+id: male_07_white_studio_boy
+code: M07
+name: 男生白棚 · 清冷少年感棚拍
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: white_studio
+subcategory_label: 白棚极简棚拍
+description: 男生专属纯白无影墙棚拍！干净侧逆轮廓光凸显下颌线与眉骨立体度，拒绝娘化磨皮，清爽少年感与型男画册兼得。
+viral_hook: 男生也能拍出杂志级白棚清冷大片，保留硬朗骨相与真实肤质
+vfx_elements:
+- 男生纯白无影棚
+- 硬朗下颌轮廓光
+- 零磨皮真实肤质
+- 时尚型男画册
+difficulty: 入门直出
+ref_guide: 白T、衬衫、卫衣或大衣半身照效果最佳
+tags:
+- 男生白棚
+- 白棚
+- 少年感
+- 男生写真
+- 清冷男主
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#e2e8f0'
+accent_to: '#475569'
+sort_order: 11
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Minimalist high-key pure white cyclorama studio portrait of a male subject, shot on medium-format
+  camera. Crisp directional side-front softbox sculpting masculine jawline, nose bridge, and collarbone against
+  an immaculate bright seamless white backdrop. Preserve 100% natural masculine skin texture, eyebrows, and authentic
+  hair strands with zero feminizing smoothing. Clean contemporary fashion magazine vibe.
+realism_suffix: Authentic GQ / Korean menswear editorial photography, crisp natural micro-contrast, clean whites.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: clean_studio
+  grain: 0.01
+  contrast: 1.05
+  saturation: 0.95
+  warmth: -0.01
+  sharpen: 0.34
+  vignette: 0.02

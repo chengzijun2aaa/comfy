@@ -6,12 +6,14 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from .config import BASE_DIR
+from .control_graphs import META
 
 WORKFLOWS_DIR = BASE_DIR / "workflows"
 SAFE_WF_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,64}$")
 
 # Friendly metadata for built-in ComfyUI hybrid blueprints
 BUILTIN_WORKFLOW_META: Dict[str, Dict[str, Any]] = {
+    **META,
     "wf_01_hybrid_portrait_relight": {
         "name": "人像写实重打光 + 毛孔回贴流",
         "category": "人像精修 / 商业IP",
@@ -169,6 +171,8 @@ def list_workflows() -> List[Dict[str, Any]]:
         except json.JSONDecodeError:
             continue
         parsed = parse_comfy_api_graph(raw)
+        if wf_id in META:
+            parsed["auto_bindings"] = []
         meta = BUILTIN_WORKFLOW_META.get(wf_id, {})
         result.append(
             {
@@ -194,6 +198,8 @@ def get_workflow_detail(wf_id: str) -> Optional[Dict[str, Any]]:
         return None
     raw = json.loads(path.read_text(encoding="utf-8"))
     parsed = parse_comfy_api_graph(raw)
+    if wf_id in META:
+        parsed["auto_bindings"] = []
     meta = BUILTIN_WORKFLOW_META.get(wf_id, {})
     return {
         "id": wf_id,
@@ -209,6 +215,8 @@ def get_workflow_detail(wf_id: str) -> Optional[Dict[str, Any]]:
 
 
 def save_workflow_json(wf_id: str, raw_content: str) -> Dict[str, Any]:
+    if wf_id in META:
+        raise ValueError("请使用其他 ID，避免覆盖自由创作的内置节点图")
     if not SAFE_WF_ID_RE.match(wf_id):
         raise ValueError("工作流 ID 只能包含字母、数字、下划线、短横线（2-64位）")
     data = json.loads(raw_content)
@@ -222,6 +230,8 @@ def save_workflow_json(wf_id: str, raw_content: str) -> Dict[str, Any]:
 
 
 def delete_workflow(wf_id: str) -> bool:
+    if wf_id in META:
+        return False
     if not SAFE_WF_ID_RE.match(wf_id):
         return False
     path = WORKFLOWS_DIR / f"{wf_id}.json"

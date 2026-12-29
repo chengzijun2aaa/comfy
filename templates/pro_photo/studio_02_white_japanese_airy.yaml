@@ -1,0 +1,52 @@
+id: studio_02_white_japanese_airy
+code: S02
+name: 白棚日系清透 · 空气感大片
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: white_studio
+subcategory_label: 白棚极简棚拍
+description: 日杂微过曝白棚美学，发丝逆光泛着柔和空气感白边，低饱和清爽肤色，干净治愈如日系电影海报。
+viral_hook: 日杂感纯白空气棚拍，清冷通透到像加了富士滤镜的实体影棚
+vfx_elements:
+- 日系空气白棚
+- 发丝逆光柔晕
+- 清透低饱和
+- 微过曝高调
+difficulty: 入门直出
+ref_guide: 适合浅色穿搭、衬衫、针织衫或清爽妆容的人像
+tags:
+- 白棚
+- 日系清透
+- 空气感
+- 白底写真
+- 日杂大片
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#f5f8fc'
+accent_to: '#b8c9dc'
+sort_order: 6
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Airy Japanese magazine high-key white studio portrait photographed on medium format film aesthetic.
+  Seamless bright luminous white studio wall and floor with soft diffused window-like backlight creating gentle
+  glowing halo along hair edges. Slightly lifted airy shadows, delicate cool-neutral highlights, translucent fresh
+  skin with natural pores preserved, soft relaxed editorial presence. Keep exact facial identity, hairstyle, and
+  original clothing details authentic.
+realism_suffix: Authentic Japanese editorial film color science, airy clean whites, natural skin texture, zero
+  CGI haze.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: soft_korean
+  grain: 0.012
+  contrast: 0.99
+  saturation: 0.93
+  warmth: -0.02
+  sharpen: 0.24
+  vignette: 0.0

@@ -1,0 +1,132 @@
+[
+  {
+    "id": "chelsea-openai_gpt",
+    "name": "chelsea",
+    "engine": "openai_gpt",
+    "model": "gpt-image-2",
+    "template": "easy_u03",
+    "title": "窗台午睡",
+    "code": "U03",
+    "ms": 30964,
+    "qa": {
+      "width": 1536,
+      "height": 1024,
+      "protected": 0,
+      "changed_protected": 0,
+      "metrics": {
+        "width": 1536,
+        "height": 1024,
+        "sharpness": 739.4,
+        "brightness": 149.5,
+        "clipped_high_pct": 0.3,
+        "clipped_low_pct": 0.0,
+        "saturation_pct": 31.8
+      },
+      "tips": [],
+      "effects": [
+        "平均亮度提高 30.0",
+        "平均饱和度降低 11.2 个百分点"
+      ],
+      "suggestion": "",
+      "preset": "窗台午睡",
+      "check": "对比原图，检查毛色、斑纹和眼睛。"
+    }
+  },
+  {
+    "id": "coffee-local",
+    "name": "coffee",
+    "title": "窗光咖啡",
+    "engine": "local",
+    "model": "本地调色 + 锐化",
+    "ms": 169,
+    "qa": {
+      "width": 600,
+      "height": 400,
+      "protected": 0,
+      "changed_protected": 0,
+      "metrics": {
+        "width": 600,
+        "height": 400,
+        "sharpness": 1671.5,
+        "brightness": 106.1,
+        "clipped_high_pct": 2.4,
+        "clipped_low_pct": 3.6,
+        "saturation_pct": 77.2
+      },
+      "tips": [
+        "分辨率较低，建议换用大尺寸原图。",
+        "颜色较浓，建议核对肤色或商品颜色。"
+      ],
+      "effects": [
+        "画幅、平均亮度和饱和度接近原图"
+      ],
+      "suggestion": "适当降低过饱和色彩，保持主体本色",
+      "preset": "自然优化",
+      "check": "放大检查主体纹理和边缘，确认保留了需要的细节。"
+    }
+  },
+  {
+    "id": "camera-local",
+    "name": "camera",
+    "title": "黑白纪实",
+    "engine": "local",
+    "model": "本地调色 + 锐化",
+    "ms": 159,
+    "qa": {
+      "width": 512,
+      "height": 512,
+      "protected": 0,
+      "changed_protected": 0,
+      "metrics": {
+        "width": 512,
+        "height": 512,
+        "sharpness": 2850.7,
+        "brightness": 133.0,
+        "clipped_high_pct": 0.8,
+        "clipped_low_pct": 5.5,
+        "saturation_pct": 0.0
+      },
+      "tips": [
+        "分辨率较低，建议换用大尺寸原图。"
+      ],
+      "effects": [
+        "画幅、平均亮度和饱和度接近原图"
+      ],
+      "suggestion": "",
+      "preset": "自然优化",
+      "check": "放大检查主体纹理和边缘，确认保留了需要的细节。"
+    }
+  },
+  {
+    "id": "chelsea-local",
+    "name": "chelsea",
+    "title": "宠物特写",
+    "engine": "local",
+    "model": "本地调色 + 锐化",
+    "ms": 131,
+    "qa": {
+      "width": 451,
+      "height": 300,
+      "protected": 0,
+      "changed_protected": 0,
+      "metrics": {
+        "width": 451,
+        "height": 300,
+        "sharpness": 1337.3,
+        "brightness": 122.4,
+        "clipped_high_pct": 0.0,
+        "clipped_low_pct": 0.3,
+        "saturation_pct": 47.0
+      },
+      "tips": [
+        "分辨率较低，建议换用大尺寸原图。"
+      ],
+      "effects": [
+        "画幅、平均亮度和饱和度接近原图"
+      ],
+      "suggestion": "",
+      "preset": "自然优化",
+      "check": "放大检查主体纹理和边缘，确认保留了需要的细节。"
+    }
+  }
+]

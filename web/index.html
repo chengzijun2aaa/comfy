@@ -3,8 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 视觉工坊 · 小红书 & COS 批量工作台</title>
+  <title>AI 视觉工坊 · 摄影工作室</title>
+  <link rel="stylesheet" href="/static/series.css" />
   <link rel="stylesheet" href="/static/styles.css?v=20261229b" />
+  <link rel="stylesheet" href="/static/director.css" />
+  <link rel="stylesheet" href="/static/quick.css" />
+  <link rel="stylesheet" href="/static/studio-modern.css?v=20261229c" />
+  <link rel="stylesheet" href="/static/production.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -14,39 +19,53 @@
         <div class="brand-mark">AR</div>
         <div>
           <div class="brand-name">AI 视觉工坊</div>
-          <div class="brand-sub">小红书 · COS · 场景特效台</div>
+          <div class="brand-sub">写真 · 日常 · 商业摄影</div>
         </div>
       </div>
 
       <nav class="nav">
-        <button class="nav-btn active" data-view="orders">
+        <button class="nav-btn active" data-view="quick">
+          <span class="nav-icon">✦</span><span>一键出图</span>
+        </button>
+        <button class="nav-btn" data-view="director">
+          <span class="nav-icon">✎</span><span>自由创作</span>
+        </button>
+        <button class="nav-btn" data-view="series">
+          <span class="nav-icon">◫</span><span>组图创作</span>
+        </button>
+        <button class="nav-btn" data-view="gallery">
+          <span class="nav-icon">▧</span><span>我的成片</span>
+        </button>
+        <button class="nav-btn" data-view="samples"><span class="nav-icon">◩</span><span>样片与验收</span></button>
+        <button class="nav-btn" data-view="settings">
+          <span class="nav-icon">⚙</span><span>引擎与设置</span>
+        </button>
+        <button class="nav-btn" data-view="orders">
           <span class="nav-icon">▣</span>
           <span>接单工作台</span>
           <span class="nav-badge" id="nav-order-count">0</span>
         </button>
+        <details class="more-nav"><summary>更多工具</summary>
         <button class="nav-btn" data-view="templates">
           <span class="nav-icon">◈</span>
           <span>预设模板库</span>
-          <span class="nav-badge" id="nav-tpl-count">52</span>
+          <span class="nav-badge" id="nav-tpl-count">180</span>
         </button>
         <button class="nav-btn" data-view="workflows">
           <span class="nav-icon">⬡</span>
-          <span>工作流管线</span>
-          <span class="nav-badge" id="nav-wf-count">4</span>
+          <span>ComfyUI 蓝图</span>
+          <span class="nav-badge" id="nav-wf-count">10</span>
         </button>
         <button class="nav-btn" data-view="growth">
           <span class="nav-icon">★</span>
           <span>客户与工具</span>
         </button>
-        <button class="nav-btn" data-view="settings">
-          <span class="nav-icon">⚙</span>
-          <span>引擎与设置</span>
-        </button>
+        </details>
       </nav>
 
       <div class="sidebar-stats" id="sidebar-stats">
         <div class="stat-row">
-          <span>默认引擎</span>
+          <span>接单默认引擎</span>
           <strong id="stat-default-provider">Mock 演示</strong>
         </div>
         <div class="stat-row">
@@ -68,8 +87,125 @@
 
     <!-- 主内容区 -->
     <main class="main">
-      <!-- 视图 1：接单工作台 -->
-      <section class="view active" id="view-orders">
+      <section class="view active" id="view-quick">
+        <div class="quick-page">
+          <div class="quick-top">
+            <div><h1>一键出图</h1><p id="q-count">选风格，传照片，生成一张。</p></div>
+            <input type="search" id="q-search" placeholder="搜索风格、用途或编号" aria-label="搜索模板">
+          </div>
+          <div class="quick-grid">
+            <div class="quick-library">
+              <div id="q-filter"></div>
+              <div class="quick-list" id="q-list">正在读取本地模板…</div>
+              <button id="q-more" hidden>查看更多</button>
+            </div>
+            <section class="quick-desk">
+              <fieldset id="q-controls">
+                <div class="quick-head"><b id="q-name">已选风格</b><span id="q-code"></span></div>
+                <p id="q-desc"></p>
+                <input id="q-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+                <button id="q-drop">
+                  <span id="q-empty"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="7" width="29" height="27" rx="5"/><circle cx="13" cy="15" r="3"/><path d="m5 30 9-8 5 4 7-9 7 9M34 2v10M29 7h10"/></svg>
+                  <strong>上传一张照片</strong>点击、拖入或粘贴</span>
+                  <img id="q-original" hidden alt="已选原照">
+                </button>
+                <div class="quick-head" id="q-replace" hidden><button id="q-change">更换照片</button><button id="q-remove">移除</button></div>
+                <p id="q-guide"></p>
+                <div id="q-person"><label><input id="q-keep" type="checkbox" checked> 保留原姿势和穿搭</label></div>
+                <div class="wm-quick-box">
+                  <label class="wm-quick-toggle">
+                    <span><input id="q-wm-default" type="checkbox"> 生图后默认打开水印预览</span>
+                    <span class="q-work-badge">支持 3 种水印</span>
+                  </label>
+                  <div class="wm-quick-inputs" id="q-wm-opts">
+                    <input id="q-wm-text" type="text" maxlength="40" placeholder="自定义水印文案（留空用设置默认值）">
+                    <select id="q-wm-style" aria-label="水印样式">
+                      <option value="diagonal">斜向满屏</option>
+                      <option value="corner">角标落款</option>
+                      <option value="frame">胶片画框</option>
+                    </select>
+                  </div>
+                </div>
+                <details><summary>补充要求（选填）</summary><textarea maxlength="240" id="q-note" placeholder="例如，不要改变发型，光线柔和一点"></textarea></details>
+                <button id="q-generate" disabled>生成 1 张</button>
+                <p id="q-price"></p>
+              </fieldset>
+              <div id="q-progress" class="gen-progress-card" hidden></div>
+              <div id="q-status" role="status"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+      <section class="view" id="view-gallery">
+        <div class="quick-page"><div class="quick-top"><div><h1>我的成片</h1><p>一键出图和自由创作的最近 40 张作品</p></div><button id="q-new">＋ 新建作品</button></div>
+          <div class="quick-list" id="q-history"></div></div>
+      </section>
+      <dialog class="quick-result" id="q-modal">
+        <div class="rs-topbar">
+          <div class="rs-title-group">
+            <strong id="q-result-name">成片对比工作台</strong>
+            <span id="q-meta"></span>
+          </div>
+          <div class="rs-tabs" id="rs-tabs" role="tablist">
+            <button type="button" class="rs-tab active" data-rsmode="slider">⇄ 滑块对比</button>
+            <button type="button" class="rs-tab" data-rsmode="sbs">◫ 并排对比</button>
+            <button type="button" class="rs-tab" data-rsmode="loupe">🔍 细节放大</button>
+            <button type="button" class="rs-tab" data-rsmode="watermark">💧 水印预览</button>
+            <button type="button" class="rs-tab" data-rsmode="xhs">📕 小红书封面</button>
+          </div>
+          <button type="button" class="rs-close-btn" id="q-close">关闭 ✕</button>
+        </div>
+
+        <div class="rs-body">
+          <div class="rs-stage" id="rs-stage">
+            <img id="q-result" class="rs-single-img" alt="成片">
+          </div>
+          <div class="rs-wm-bar" id="rs-wm-bar" hidden>
+            <label>水印样式
+              <select id="rs-wm-style">
+                <option value="diagonal">斜向满屏防盗</option>
+                <option value="corner">右下角精致落款</option>
+                <option value="frame">底部胶片画框</option>
+              </select>
+            </label>
+            <label>水印文案
+              <input id="rs-wm-text" type="text" maxlength="48" placeholder="AI 视觉工坊 · 样片预览">
+            </label>
+            <label>透明度 <span id="rs-wm-op-val">32%</span>
+              <input id="rs-wm-opacity" type="range" min="10" max="80" value="32">
+            </label>
+            <button type="button" class="rs-btn-secondary" id="rs-wm-apply">刷新水印</button>
+          </div>
+        </div>
+
+        <div class="rs-footer">
+          <div class="rs-qa-strip">
+            <div class="rs-qa-pills" id="rs-qa-pills"></div>
+            <details id="q-review">
+              <summary id="q-verdict">画质与效果详情</summary>
+              <p id="q-effects"></p>
+              <ul id="q-tips"></ul>
+              <p id="q-advice"></p>
+              <button type="button" id="q-apply">将建议带入自由创作</button>
+            </details>
+          </div>
+          <div class="rs-actions">
+            <div class="rs-actions-group">
+              <button type="button" class="rs-btn-secondary" id="q-archive">归入订单</button>
+              <button type="button" class="rs-btn-secondary" id="q-compare">按住看原图</button>
+              <button type="button" class="rs-btn-secondary" id="q-reuse">再用这套</button>
+              <button type="button" class="rs-btn-secondary" id="q-refine">局部精修</button>
+            </div>
+            <div class="rs-actions-group">
+              <a class="rs-btn-secondary" id="rs-dl-compare" download="前后对比图.jpg">下载对比图</a>
+              <a class="rs-btn-watermark" id="rs-dl-wm" download="水印样片.jpg">下载水印版</a>
+              <a id="q-download" download="成片.png">下载无水印原片</a>
+            </div>
+          </div>
+        </div>
+      </dialog>
+      <section class="view" id="view-samples"></section>
+      <section class="view" id="view-orders">
         <div class="orders-layout">
           <div class="orders-list-panel">
             <div class="panel-header">
@@ -94,7 +230,7 @@
         <div class="page-header">
           <div>
             <h1>小红书爆款视觉模板库</h1>
-            <p class="muted">按 <strong>大类 → 小类</strong> 细分 52 套差异化预设（COS破壁、战损/仙侠法术、漫展救片、电影氛围特效、真实肤质人像、商业IP、电商商拍、餐饮空间），自带爆款标题钩子、特效标签与参考图搭配建议。</p>
+            <p class="muted">选择「自由创作」套用预设，上传主图即可生成。选择「开单」进入批量接单工作台。</p>
           </div>
           <div class="header-actions">
             <button class="btn" id="btn-copy-menu">📋 复制选片报价单</button>
@@ -118,16 +254,19 @@
       </section>
 
       <!-- 视图 3：可视化工作流管线 (ComfyUI JSON 蓝图 + 自动节点解析 + 绑定) -->
+      <section class="view" id="view-director"><div style="padding:32px"><h2>自由创作</h2>正在载入预设…</div></section>
+      <section class="view" id="view-series"></section>
       <section class="view" id="view-workflows">
         <div class="page-header">
           <div>
-            <h1>工作流管线（ComfyUI 蓝图 & 节点绑定）</h1>
+            <h1>ComfyUI 蓝图与节点绑定</h1>
             <p class="muted">
               透明区分两种执行路径：<strong>未填 RunningHub ID 时</strong>走「原图+参考图 → 生图 API → 本地光学收尾」；
               <strong>导入并绑定 ComfyUI API JSON 后</strong>即可切到 <code>runninghub</code> 真节点管线（支持自动识别 LoadImage / Prompt / Seed 节点 ID）。
             </p>
           </div>
           <div class="header-actions">
+            <button class="btn" id="open-pipe">打开自由创作管线</button>
             <button class="btn btn-primary" id="btn-import-wf">+ 导入 ComfyUI API JSON</button>
           </div>
         </div>
@@ -297,6 +436,10 @@
 
   <div class="toast-container" id="toast-container"></div>
 
-  <script type="module" src="/static/app.js?v=20261229b"></script>
+  <script type="module" src="/static/app.js?v=quick1"></script>
+  <script type="module" src="/static/quick.js"></script>
+  <script type="module" src="/static/director.js"></script>
+  <script type="module" src="/static/series.js"></script>
+  <script type="module" src="/static/production.js"></script>
 </body>
 </html>

@@ -1,0 +1,28 @@
+id: easy_n03
+code: N03
+name: 去黄还原肤色
+category: portrait
+category_label: 人像精修
+subcategory: easy_n
+subcategory_label: 自然修图
+description: 室内黄光，肤色中和。找中性物作白平衡依据，去掉脸部黄绿偏色，保留暖灯环境和人物本来肤色。
+ref_guide: 适合自拍、逆光、夜景或合照
+tags:
+- 自然修图
+- 室内黄光
+- 肤色中和
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#ba987d'
+accent_to: '#5d5052'
+prompt_template: 找中性物作白平衡依据，去掉脸部黄绿偏色，保留暖灯环境和人物本来肤色。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 983
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

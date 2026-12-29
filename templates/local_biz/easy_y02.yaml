@@ -1,0 +1,28 @@
+id: easy_y02
+code: Y02
+name: 炭火烤肉
+category: local_biz
+category_label: 餐饮门店
+subcategory: easy_y
+subcategory_label: 美食探店
+description: 暖色油光，焦香细节。强化原肉片焦化边缘和少量热气，压暗远处桌面，保留肉片数量、真实熟度与餐具。
+ref_guide: 适合餐盘、甜点、饮品实拍
+tags:
+- 美食探店
+- 暖色油光
+- 焦香细节
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#973e22'
+accent_to: '#54312a'
+prompt_template: 强化原肉片焦化边缘和少量热气，压暗远处桌面，保留肉片数量、真实熟度与餐具。仅美化原图菜品的光影和环境，不更换食材、不改变份量和摆盘。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 仅美化原图菜品的光影和环境，不更换食材、不改变份量和摆盘。
+sort_order: 1092
+finishing:
+  preset: food_amber
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

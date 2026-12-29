@@ -1,0 +1,28 @@
+id: easy_u05
+code: U05
+name: 雪地脚印
+category: portrait
+category_label: 人像精修
+subcategory: easy_u
+subcategory_label: 宠物
+description: 清冷雪景，毛色真实。室外薄雪地，背景远松树，几枚浅脚印，保持宠物原体型和毛色，雪面反光自然。
+ref_guide: 适合清晰猫犬或小动物照片
+tags:
+- 宠物
+- 清冷雪景
+- 毛色真实
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#aa734a'
+accent_to: '#635147'
+prompt_template: 室外薄雪地，背景远松树，几枚浅脚印，保持宠物原体型和毛色，雪面反光自然。只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+sort_order: 1055
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

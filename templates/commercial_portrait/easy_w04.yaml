@@ -1,0 +1,28 @@
+id: easy_w04
+code: W04
+name: 老城牵手
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_w
+subcategory_label: 情侣婚礼
+description: 复古街灯，散步纪实。旧城石街黄昏灯光下散步，双人保持原左右关系，行走中微笑回头，细微胶片颗粒。
+ref_guide: 适合双人合照，单人照保留单人
+tags:
+- 情侣婚礼
+- 复古街灯
+- 散步纪实
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#c29086'
+accent_to: '#654452'
+prompt_template: 旧城石街黄昏灯光下散步，双人保持原左右关系，行走中微笑回头，细微胶片颗粒。保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+sort_order: 1074
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

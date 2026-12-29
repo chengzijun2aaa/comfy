@@ -1,0 +1,51 @@
+id: viral_10_dopamine_summer
+code: H20
+name: 多巴胺撞色 · 夏日胶片元气
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 高明度清透多巴胺色彩、夏日晴空阳光折射，肤色通透明亮不发灰，元气满满的小红书爆款夏日出片模板。
+viral_hook: 多巴胺明快夏日胶片！告别灰暗废片，一秒变元气封面博主
+vfx_elements:
+- 多巴胺明快色调
+- 夏日晴空折射光
+- 通透明亮肤色
+- 清甜胶片质感
+difficulty: 入门直出
+ref_guide: 适合户外、彩色穿搭、笑容明媚的日常照
+tags:
+- 多巴胺
+- 夏日元气
+- 清透胶片
+- 小红书爆款
+- 亮色
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#ffd166'
+accent_to: '#ef476f'
+sort_order: 24
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Vibrant dopamine-color summer daylight portrait on crisp Japanese color negative film. Radiant
+  clear summer sunlight with bright cerulean sky and lively colorful urban or seaside accents softly blurred behind.
+  Fresh glowing clean skin tones, energetic joyful editorial color contrast, authentic sunlit hair highlights,
+  exact facial identity preserved.
+realism_suffix: Clean high-clarity summer editorial photography, luminous natural color, zero oversaturated neon
+  artifacts.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: soft_korean
+  grain: 0.01
+  contrast: 1.04
+  saturation: 1.1
+  warmth: 0.03
+  sharpen: 0.26
+  vignette: 0.02

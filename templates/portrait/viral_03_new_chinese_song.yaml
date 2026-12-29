@@ -1,0 +1,52 @@
+id: viral_03_new_chinese_song
+code: H13
+name: 新中式 · 宋制青瓷清冷美人
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 小红书爆火宋韵新中式美学！天青色宣纸调背景、竹影斜照素墙、温润玉肌与清雅东方气韵。
+viral_hook: 低饱和宋制天青美学 + 素墙竹影，新中式高级清冷感直接出圈
+vfx_elements:
+- 天青青瓷影调
+- 素墙斑驳竹影
+- 温润东方玉肌
+- 水墨留白构图
+difficulty: 进阶特效
+ref_guide: 盘发、马面裙、旗袍、立领新中式或素色穿搭均可
+tags:
+- 新中式
+- 宋制
+- 清冷美人
+- 竹影
+- 国风写真
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.015
+suggested_price_cny: 7.9
+accent_from: '#b7cfc5'
+accent_to: '#2b423c'
+sort_order: 17
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Refined Neo-Chinese Song Dynasty aesthetic editorial portrait. Soft misty celadon-gray plaster
+  wall backdrop with delicate dappled bamboo leaf shadows cast by diffused morning courtyard light. Serene poetic
+  Oriental elegance, porcelain-natural matte skin with real texture preserved, muted jade, ink-slate, and warm
+  ivory color harmony. Keep exact facial identity and refined silhouette.
+realism_suffix: Museum-grade modern Chinese editorial photography, poetic natural light, authentic silk/linen
+  fabric texture.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: soft_korean
+  grain: 0.014
+  contrast: 1.01
+  saturation: 0.88
+  warmth: -0.01
+  sharpen: 0.26
+  vignette: 0.06

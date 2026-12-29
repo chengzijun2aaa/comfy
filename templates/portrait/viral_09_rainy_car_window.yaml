@@ -1,0 +1,51 @@
+id: viral_09_rainy_car_window
+code: H19
+name: 清冷破碎感 · 雨夜车窗人像
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 雨滴挂满车窗玻璃，窗外城市红蓝霓虹散景映在侧脸，电影级清冷情绪特写，小红书高赞氛围感封神模板。
+viral_hook: 雨夜车窗 + 霓虹散景破碎感，每一帧都像文艺电影截图
+vfx_elements:
+- 雨滴车窗前景
+- 冷暖霓虹散景
+- 车内微弱情绪光
+- 电影特写景深
+difficulty: 进阶特效
+ref_guide: 侧颜或微低头半身照氛围感最强
+tags:
+- 雨夜车窗
+- 破碎感
+- 清冷氛围
+- 电影截图
+- 情绪人像
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.015
+suggested_price_cny: 7.9
+accent_from: '#6084a8'
+accent_to: '#101724'
+sort_order: 23
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Emotional cinematic portrait photographed inside a car at night during rain. Raindrops clinging
+  to the car window glass with soft glowing city streetlamp and crimson-teal traffic bokeh outside, gentle cool
+  blue-amber ambient reflections illuminating the subject's face. Poetic melancholic film still mood, shallow
+  50mm f/1.4 depth of field, authentic skin texture and exact facial identity preserved.
+realism_suffix: Authentic nocturnal cinema still photography, realistic glass reflections and water droplets,
+  fine film grain.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: cool_editorial
+  grain: 0.022
+  contrast: 1.09
+  saturation: 0.98
+  warmth: -0.04
+  sharpen: 0.24
+  vignette: 0.14

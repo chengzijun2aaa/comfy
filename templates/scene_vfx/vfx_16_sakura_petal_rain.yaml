@@ -1,0 +1,50 @@
+id: vfx_16_sakura_petal_rain
+code: V16
+name: 花海梦境 · 樱花漫天飘落
+category: scene_vfx
+category_label: 奇幻场景与电影特效
+subcategory: viral_vfx
+subcategory_label: 爆火情绪大片
+description: 满屏柔粉樱花林与前景飘落花瓣雨，春日柔和日光漫射，自带电影柔焦层次，春季爆火浪漫人像。
+viral_hook: 满屏飘落樱花瓣 + 春日柔光，一秒穿越京都樱花季
+vfx_elements:
+- 漫天樱花花瓣雨
+- 前中后景柔焦
+- 春日粉调日光
+- 发丝柔光透亮
+difficulty: 进阶特效
+ref_guide: 浅色裙装、制服、汉服或日常浅色穿搭效果极佳
+tags:
+- 樱花
+- 花瓣雨
+- 春日写真
+- 日系浪漫
+- 花海
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.015
+suggested_price_cny: 8.9
+accent_from: '#fbcfe8'
+accent_to: '#831843'
+sort_order: 16
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Dreamy Kyoto springtime cherry blossom portrait shot on 85mm f/1.4 lens. Abundant blooming pale-pink
+  sakura branches framing the scene with delicate softly blurred sakura petals drifting through the air in foreground
+  and background. Soft luminous spring daylight creating translucent skin glow and gentle hair rim light. Exact
+  facial identity preserved.
+realism_suffix: Authentic Japanese spring outdoor photography, natural petal motion blur, zero fake sticker petals.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: soft_korean
+  grain: 0.011
+  contrast: 1.01
+  saturation: 1.03
+  warmth: 0.02
+  sharpen: 0.24
+  vignette: 0.03

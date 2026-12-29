@@ -1,0 +1,28 @@
+id: easy_q02
+code: Q02
+name: 黑裙红丝绒
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: easy_q
+subcategory_label: 写真
+description: 复古晚宴，深红侧光。黑色简洁礼裙配酒红剧院帷幕，锁骨以上近景，一束侧光刻出颧骨和发丝，暗部有细节，嘴唇保持原形。
+ref_guide: 适合正脸或半身人像
+tags:
+- 写真
+- 复古晚宴
+- 深红侧光
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#aa7763'
+accent_to: '#50333a'
+prompt_template: 黑色简洁礼裙配酒红剧院帷幕，锁骨以上近景，一束侧光刻出颧骨和发丝，暗部有细节，嘴唇保持原形。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 1012
+finishing:
+  preset: soft_korean
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

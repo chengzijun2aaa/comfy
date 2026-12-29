@@ -1,0 +1,28 @@
+id: easy_f05
+code: F05
+name: 褪色公路片
+category: portrait
+category_label: 人像精修
+subcategory: easy_f
+subcategory_label: 胶片氛围
+description: 橙棕高光，青蓝远景。模拟日晒负片的暖棕高光和青蓝远景，暗部轻抬，画面边缘极轻暗角，不添加光漏贴纸。
+ref_guide: 适合原场景清晰的生活照
+tags:
+- 胶片氛围
+- 橙棕高光
+- 青蓝远景
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b37d52'
+accent_to: '#373535'
+prompt_template: 模拟日晒负片的暖棕高光和青蓝远景，暗部轻抬，画面边缘极轻暗角，不添加光漏贴纸。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 905
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.024
+  sharpen: 0.22

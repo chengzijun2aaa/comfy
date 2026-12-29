@@ -25,6 +25,9 @@ class JobQueueWorker:
         if self._running:
             return
         self._running = True
+        # Each ASGI lifespan owns its queue. Restore pending IDs from SQLite.
+        self._queue = asyncio.Queue()
+        self._enqueued.clear()
         settings = db.get_effective_settings()
         try:
             n = max(1, min(8, int(settings.get("max_concurrency") or config.max_concurrency)))
@@ -32,8 +35,10 @@ class JobQueueWorker:
             n = config.max_concurrency
         # Re-queue any unfinished jobs left over from previous process exit
         for job in db.list_active_jobs():
-            if job["status"] == "running":
-                db.update_job(job["id"], status="queued", progress=5)
+            if job["status"] == "running" and job["provider"] != "mock":
+                db.update_job(job["id"], status="failed", progress=0, error="服务中断，请确认云端任务状态后手动重试")
+                db.refresh_order_status(job["order_id"])
+                continue
             await self.enqueue(job["id"])
         for idx in range(n):
             self._workers.append(asyncio.create_task(self._worker_loop(idx)))
@@ -117,35 +122,28 @@ class JobQueueWorker:
             if ref_path.is_file():
                 extra_image_paths.append(ref_path)
 
-        max_tries = 2 if job["provider"] != "mock" else 1
-        last_err = ""
+        # A timeout can occur after billing. Only an operator may resubmit.
         result = None
-        for try_idx in range(max_tries):
-            try:
-                req = ProviderRequest(
-                    input_path=input_path,
-                    prompt=job["prompt_used"],
-                    template=spec,
-                    quality=quality,
-                    aspect_ratio=aspect_ratio,
-                    seed=int(job["seed"] or random.randint(1, 2_000_000_000)),
-                    settings=settings,
-                    extra_image_paths=extra_image_paths,
-                    on_progress=on_progress,
-                )
-                result = await provider.run(req)
-                break
-            except ProviderError as exc:
-                last_err = str(exc)
-                # Key/config errors should fail immediately without wasting retries
-                if any(k in last_err for k in ("未配置", "未绑定", "未知的调度引擎", "HTTP 400", "HTTP 401", "HTTP 403")):
-                    break
-                if try_idx + 1 < max_tries:
-                    await asyncio.sleep(1.5)
-            except Exception as exc:
-                last_err = f"上游调用异常: {exc}"
-                if try_idx + 1 < max_tries:
-                    await asyncio.sleep(1.5)
+        last_err = ""
+        try:
+            req = ProviderRequest(
+                input_path=input_path,
+                prompt=job["prompt_used"],
+                template=spec,
+                quality=quality,
+                aspect_ratio=aspect_ratio,
+                seed=int(job["seed"] or random.randint(1, 2_000_000_000)),
+                settings=settings,
+                extra_image_paths=extra_image_paths,
+                on_progress=on_progress,
+            )
+            result = await provider.run(req)
+        except Exception as exc:
+            reason = str(exc).lower()
+            if any(key in reason for key in ("authenticationerror", "http 401", "http 403", "未配置", "未绑定")):
+                last_err = "请检查模型密钥、通道权限和工作流绑定。未自动重试。"
+            else:
+                last_err = "请求失败，请核对云端任务记录、模型及网络。未自动重试。"
 
         if result is None:
             duration_ms = int((time.perf_counter() - started) * 1000)

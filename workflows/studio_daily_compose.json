@@ -1,0 +1,312 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "source.png"
+    },
+    "_meta": {
+      "title": "人脸近照"
+    }
+  },
+  "10": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "v1-5-pruned-emaonly.safetensors"
+    },
+    "_meta": {
+      "title": "云端 SD 1.5 底模"
+    }
+  },
+  "11": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "10",
+        1
+      ],
+      "text": "candid lifestyle photo, ambient daylight, natural skin, environmental details"
+    },
+    "_meta": {
+      "title": "正向提示"
+    }
+  },
+  "12": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "10",
+        1
+      ],
+      "text": "illustration, distorted anatomy, extra fingers, watermark, blurry, plastic skin, duplicate objects"
+    },
+    "_meta": {
+      "title": "负向约束"
+    }
+  },
+  "2": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "pose.png"
+    },
+    "_meta": {
+      "title": "姿势与机位参考"
+    }
+  },
+  "3": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "outfit.png"
+    },
+    "_meta": {
+      "title": "服装参考 · 无素材时权重为零"
+    }
+  },
+  "4": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "scene.png"
+    },
+    "_meta": {
+      "title": "环境参考 · 无素材时权重为零"
+    }
+  },
+  "20": {
+    "class_type": "IPAdapterUnifiedLoader",
+    "inputs": {
+      "model": [
+        "10",
+        0
+      ],
+      "preset": "PLUS FACE (portraits)"
+    },
+    "_meta": {
+      "title": "人脸参考模型"
+    }
+  },
+  "21": {
+    "class_type": "IPAdapter",
+    "inputs": {
+      "model": [
+        "20",
+        0
+      ],
+      "ipadapter": [
+        "20",
+        1
+      ],
+      "image": [
+        "1",
+        0
+      ],
+      "weight": 0.83,
+      "start_at": 0.0,
+      "end_at": 1.0,
+      "weight_type": "standard"
+    },
+    "_meta": {
+      "title": "面部相似度"
+    }
+  },
+  "22": {
+    "class_type": "IPAdapterUnifiedLoader",
+    "inputs": {
+      "model": [
+        "21",
+        0
+      ],
+      "preset": "PLUS (high strength)"
+    },
+    "_meta": {
+      "title": "服装与场景参考模型"
+    }
+  },
+  "23": {
+    "class_type": "IPAdapter",
+    "inputs": {
+      "model": [
+        "22",
+        0
+      ],
+      "ipadapter": [
+        "22",
+        1
+      ],
+      "image": [
+        "3",
+        0
+      ],
+      "weight": 0.52,
+      "start_at": 0.0,
+      "end_at": 0.82,
+      "weight_type": "standard"
+    },
+    "_meta": {
+      "title": "服装参考强度"
+    }
+  },
+  "24": {
+    "class_type": "IPAdapter",
+    "inputs": {
+      "model": [
+        "23",
+        0
+      ],
+      "ipadapter": [
+        "22",
+        1
+      ],
+      "image": [
+        "4",
+        0
+      ],
+      "weight": 0.35,
+      "start_at": 0.0,
+      "end_at": 0.7,
+      "weight_type": "style transfer"
+    },
+    "_meta": {
+      "title": "场景参考强度"
+    }
+  },
+  "25": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "2",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": 512,
+      "height": 768,
+      "crop": "center"
+    },
+    "_meta": {
+      "title": "姿势图适配画幅"
+    }
+  },
+  "26": {
+    "class_type": "DWPreprocessor",
+    "inputs": {
+      "image": [
+        "25",
+        0
+      ],
+      "detect_hand": "enable",
+      "detect_body": "enable",
+      "detect_face": "disable",
+      "resolution": 512,
+      "bbox_detector": "yolox_l.onnx",
+      "pose_estimator": "dw-ll_ucoco_384.onnx",
+      "scale_stick_for_xinsr_cn": "disable"
+    },
+    "_meta": {
+      "title": "提取身体与手部骨架"
+    }
+  },
+  "27": {
+    "class_type": "ControlNetLoader",
+    "inputs": {
+      "control_net_name": "control_v11p_sd15_openpose.pth"
+    },
+    "_meta": {
+      "title": "SD 1.5 OpenPose"
+    }
+  },
+  "28": {
+    "class_type": "ControlNetApplyAdvanced",
+    "inputs": {
+      "positive": [
+        "11",
+        0
+      ],
+      "negative": [
+        "12",
+        0
+      ],
+      "control_net": [
+        "27",
+        0
+      ],
+      "image": [
+        "26",
+        0
+      ],
+      "strength": 0.95,
+      "start_percent": 0.0,
+      "end_percent": 0.9
+    },
+    "_meta": {
+      "title": "锁定骨架布局"
+    }
+  },
+  "29": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 512,
+      "height": 768,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "指定画幅 · 单张"
+    }
+  },
+  "40": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "24",
+        0
+      ],
+      "positive": [
+        "28",
+        0
+      ],
+      "negative": [
+        "28",
+        1
+      ],
+      "latent_image": [
+        "29",
+        0
+      ],
+      "seed": 352906,
+      "steps": 26,
+      "cfg": 6.0,
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "denoise": 1.0
+    },
+    "_meta": {
+      "title": "固定种子 · 单次采样"
+    }
+  },
+  "41": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "40",
+        0
+      ],
+      "vae": [
+        "10",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "解码"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "41",
+        0
+      ],
+      "filename_prefix": "studio_daily_compose"
+    },
+    "_meta": {
+      "title": "成片"
+    }
+  }
+}

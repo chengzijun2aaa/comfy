@@ -1,0 +1,51 @@
+id: studio_03_white_editorial_bw
+code: S03
+name: 白棚高定情绪 · 黑白大刊感
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: white_studio
+subcategory_label: 白棚极简棚拍
+description: 纯白影棚里的黑白情绪肖像，精准雕塑级侧光与眼神高光，摒弃杂色只留高级骨相与故事感。
+viral_hook: VOGUE 风格白棚黑白肖像，高级感直接拉满，头像和朋友圈封神
+vfx_elements:
+- 白棚黑白影调
+- 雕塑级骨相光
+- 精细银盐颗粒
+- 大刊封面质感
+difficulty: 入门直出
+ref_guide: 适合特写、侧颜或有情绪张力的半身人像
+tags:
+- 白棚
+- 黑白写真
+- 高级感
+- VOGUE
+- 情绪肖像
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#e5e7eb'
+accent_to: '#374151'
+sort_order: 7
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: High-fashion monochrome black and white portrait inside a pure bright white cyclorama studio.
+  Crisp directional softbox lighting sculpting cheekbones and jawline with luminous white backdrop contrast, rich
+  deep charcoal blacks, silky midtone gradation, and piercing crisp eye catchlights. Fine Leica Monochrom silver-halide
+  photographic grain, authentic skin texture and hair strands, timeless Vogue editorial magazine cover presence.
+realism_suffix: True black and white monochrome tonal depth, crisp optical focus, fine organic grain, zero artificial
+  HDR.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: cool_editorial
+  grain: 0.02
+  contrast: 1.12
+  saturation: 0.0
+  warmth: 0.0
+  sharpen: 0.35
+  vignette: 0.04

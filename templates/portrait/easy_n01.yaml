@@ -1,0 +1,28 @@
+id: easy_n01
+code: N01
+name: 轻修不换脸
+category: portrait
+category_label: 人像精修
+subcategory: easy_n
+subcategory_label: 自然修图
+description: 只修小瑕疵，保留毛孔。仅淡化暂时性小痘和局部泛红，保留痣、斑点、原始脸型、法令纹和真实肌理，原光线不变。
+ref_guide: 适合自拍、逆光、夜景或合照
+tags:
+- 自然修图
+- 只修小瑕疵
+- 保留毛孔
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#ba987d'
+accent_to: '#5d5052'
+prompt_template: 仅淡化暂时性小痘和局部泛红，保留痣、斑点、原始脸型、法令纹和真实肌理，原光线不变。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 981
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

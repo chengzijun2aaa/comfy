@@ -1,0 +1,28 @@
+id: easy_q03
+code: Q03
+name: 蓝调珠光
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: easy_q
+subcategory_label: 写真
+description: 雾蓝背景，清冷轮廓。雾蓝无缝棚纸，肩线微侧，侧后方窄条柔光勾发梢，耳边一粒小珍珠，肤色保持中性。
+ref_guide: 适合正脸或半身人像
+tags:
+- 写真
+- 雾蓝背景
+- 清冷轮廓
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#aa7763'
+accent_to: '#50333a'
+prompt_template: 雾蓝无缝棚纸，肩线微侧，侧后方窄条柔光勾发梢，耳边一粒小珍珠，肤色保持中性。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 1013
+finishing:
+  preset: soft_korean
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

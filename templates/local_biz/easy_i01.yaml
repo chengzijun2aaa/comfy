@@ -1,0 +1,28 @@
+id: easy_i01
+code: I01
+name: 民宿白昼
+category: local_biz
+category_label: 餐饮门店
+subcategory: easy_i
+subcategory_label: 空间民宿
+description: 窗外不过曝，床品洁净。平衡窗外天空和室内曝光，恢复白色床品褶皱，墙面垂直，保留真实房间尺度。
+ref_guide: 适合室内、民宿或门店照片
+tags:
+- 空间民宿
+- 窗外不过曝
+- 床品洁净
+default_provider: openai_gpt
+default_aspect_ratio: '3:2'
+default_quality: medium
+accent_from: '#ac895e'
+accent_to: '#504234'
+prompt_template: 平衡窗外天空和室内曝光，恢复白色床品褶皱，墙面垂直，保留真实房间尺度。忠实保留建筑几何与原有设施，不扩建、不增加窗户家具，不改变户型。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 忠实保留建筑几何与原有设施，不扩建、不增加窗户家具，不改变户型。
+sort_order: 931
+finishing:
+  preset: crisp_interior
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

@@ -15,9 +15,64 @@ def _laplacian_sharpness(gray: Image.Image) -> float:
     """Fast CPU sharpness proxy using Pillow edge-detection variance."""
     small = gray.copy()
     small.thumbnail((512, 512), Image.Resampling.BILINEAR)
+    if min(small.size) < 3:
+        return 0.0
     edges = small.filter(ImageFilter.Kernel((3, 3), [-1, -1, -1, -1, 8, -1, -1, -1, -1], 1, 0))
+    # Pillow leaves a one-pixel border untouched. Exclude it from the variance.
+    edges = edges.crop((1, 1, small.width - 1, small.height - 1))
     stat = ImageStat.Stat(edges)
     return float(stat.var[0]) if stat.var else 0.0
+
+
+def measure_image(path: Path) -> dict:
+    with Image.open(path) as raw:
+        image = ImageOps.exif_transpose(raw).convert("RGB")
+    gray = image.convert("L")
+    hist = gray.histogram()
+    total = image.width * image.height
+    return {
+        "width": image.width, "height": image.height,
+        "sharpness": round(_laplacian_sharpness(gray), 1),
+        "brightness": round(ImageStat.Stat(gray).mean[0], 1),
+        "clipped_high_pct": round(100 * sum(hist[248:]) / total, 1),
+        "clipped_low_pct": round(100 * sum(hist[:8]) / total, 1),
+        "saturation_pct": round(ImageStat.Stat(image.convert("HSV").getchannel("S")).mean[0] / 2.55, 1),
+    }
+
+
+def photo_review(path: Path, original: Path | None = None) -> dict:
+    """Local, descriptive checks for creation. Never score subject identity or taste."""
+    m = measure_image(path)
+    before = measure_image(original) if original else None
+    tips, edits, effects = [], [], []
+    if max(m["width"], m["height"]) < 768:
+        tips.append("分辨率较低，建议换用大尺寸原图。")
+    if m["sharpness"] < 110:
+        tips.append("细节偏少，请放大检查主体是否清晰。")
+        edits.append("轻微增强主体纹理，避免锐化光晕和虚构细节")
+    elif before and m["sharpness"] < before["sharpness"] * .55:
+        tips.append("整体锐度明显下降，请检查主体细节和磨皮程度。")
+        edits.append("减少磨皮，保留原始纹理")
+    if m["clipped_high_pct"] > 12 or m["brightness"] > 205:
+        tips.append("亮部较多，检查白色区域是否丢失细节。")
+        edits.append("保护亮部层次，保留纯白背景")
+    if m["clipped_low_pct"] > 18 or m["brightness"] < 65:
+        tips.append("暗部较多，检查主体是否需要补光。")
+        edits.append("轻提主体暗部，保留环境明暗关系")
+    if m["saturation_pct"] > 56:
+        tips.append("颜色较浓，建议核对肤色或商品颜色。")
+        edits.append("适当降低过饱和色彩，保持主体本色")
+    if before:
+        for key, label, threshold, unit in (("brightness","平均亮度",8,""),
+                                             ("saturation_pct","平均饱和度",5," 个百分点")):
+            change = m[key] - before[key]
+            if abs(change) >= threshold:
+                effects.append(f"{label}{'提高' if change > 0 else '降低'} {abs(change):.1f}{unit}")
+        if abs(m["width"] / m["height"] - before["width"] / before["height"]) > .025:
+            effects.append("画幅有变化，请核对裁切")
+        if not effects:
+            effects.append("画幅、平均亮度和饱和度接近原图")
+    return {"metrics": m, "tips": tips, "effects": effects, "suggestion": "，".join(edits)}
 
 
 def evaluate_local_qa(original_path: Path, output_path: Path) -> Dict[str, Any]:
@@ -25,18 +80,12 @@ def evaluate_local_qa(original_path: Path, output_path: Path) -> Dict[str, Any]:
     flags: List[str] = []
     score = 92
 
-    with Image.open(output_path) as out_src:
-        out_img = ImageOps.exif_transpose(out_src).convert("RGB")
-        w, h = out_img.size
-        gray = out_img.convert("L")
-        hsv = out_img.convert("HSV")
-
-        sharpness = _laplacian_sharpness(gray)
-        hist = gray.histogram()
-        total_px = max(1, sum(hist))
-        clipped_high = sum(hist[248:]) / total_px
-        clipped_low = sum(hist[:8]) / total_px
-        sat_mean = ImageStat.Stat(hsv.split()[1]).mean[0] / 255.0
+    metrics = measure_image(output_path)
+    w, h = metrics["width"], metrics["height"]
+    sharpness = metrics["sharpness"]
+    clipped_high = metrics["clipped_high_pct"] / 100
+    clipped_low = metrics["clipped_low_pct"] / 100
+    sat_mean = metrics["saturation_pct"] / 100
 
     with Image.open(original_path) as orig_src:
         orig_gray = ImageOps.exif_transpose(orig_src).convert("L")
@@ -73,14 +122,7 @@ def evaluate_local_qa(original_path: Path, output_path: Path) -> Dict[str, Any]:
         "mode": "local_cpu",
         "flags": flags,
         "summary": summary,
-        "metrics": {
-            "width": w,
-            "height": h,
-            "sharpness": round(sharpness, 1),
-            "clipped_high_pct": round(clipped_high * 100, 1),
-            "clipped_low_pct": round(clipped_low * 100, 1),
-            "saturation_pct": round(sat_mean * 100, 1),
-        },
+        "metrics": metrics,
     }
 
 

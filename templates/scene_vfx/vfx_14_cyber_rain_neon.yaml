@@ -1,0 +1,51 @@
+id: vfx_14_cyber_rain_neon
+code: V14
+name: 赛博雨夜 · 霓虹电影大片
+category: scene_vfx
+category_label: 奇幻场景与电影特效
+subcategory: viral_vfx
+subcategory_label: 爆火情绪大片
+description: 银翼杀手同款赛博雨夜街头！青蓝与品红霓虹灯牌倒映在湿润路面，细密雨丝与立体侧逆光打造科幻大片。
+viral_hook: 银翼杀手级赛博霓虹雨夜，普通街拍秒变科幻电影主角
+vfx_elements:
+- 青红赛博霓虹
+- 湿润路面反光
+- 电影雨丝雾气
+- 立体双色轮廓光
+difficulty: 高定爆款
+ref_guide: 深色外套、风衣、皮衣或酷飒造型效果最佳
+tags:
+- 赛博朋克
+- 霓虹雨夜
+- 银翼杀手
+- 科幻大片
+- 夜景特效
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.016
+suggested_price_cny: 9.9
+accent_from: '#06b6d4'
+accent_to: '#701a75'
+sort_order: 14
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Cinematic cyberpunk rainy night street portrait inspired by Blade Runner 2049. Wet reflective
+  asphalt street and distant glowing cyan and magenta neon city lights in shallow anamorphic bokeh, fine atmospheric
+  rain mist and crisp dual-tone cyan/magenta rim lighting sculpting face and jacket. Authentic photorealistic
+  skin texture and exact facial identity preserved.
+realism_suffix: Anamorphic cinema lens realism, authentic wet fabric and raindrop reflections, zero cartoon CGI
+  look.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: cool_editorial
+  grain: 0.018
+  contrast: 1.1
+  saturation: 1.08
+  warmth: -0.04
+  sharpen: 0.28
+  vignette: 0.14

@@ -1,0 +1,28 @@
+id: easy_j03
+code: J03
+name: 黑白商务肖像
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_j
+subcategory_label: 职业形象
+description: 高反差，沉稳气质。石墨灰背景，深色西服，身体转十五度，单侧伦勃朗布光，黑白银盐层次，保留眼神光。
+ref_guide: 适合清晰正面单人照
+tags:
+- 职业形象
+- 高反差
+- 沉稳气质
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#486884'
+accent_to: '#202534'
+prompt_template: 石墨灰背景，深色西服，身体转十五度，单侧伦勃朗布光，黑白银盐层次，保留眼神光。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 943
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

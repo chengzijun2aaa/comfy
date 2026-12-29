@@ -1,0 +1,28 @@
+id: easy_u04
+code: U04
+name: 复古宠物油画感
+category: portrait
+category_label: 人像精修
+subcategory: easy_u
+subcategory_label: 宠物
+description: 暗绿背景，古典侧光。深绿布景和古典单侧柔光，写实动物肖像，低饱和油画配色，保持四肢比例，不拟人化。
+ref_guide: 适合清晰猫犬或小动物照片
+tags:
+- 宠物
+- 暗绿背景
+- 古典侧光
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#aa734a'
+accent_to: '#635147'
+prompt_template: 深绿布景和古典单侧柔光，写实动物肖像，低饱和油画配色，保持四肢比例，不拟人化。只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+sort_order: 1054
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

@@ -1,0 +1,28 @@
+id: easy_m02
+code: M02
+name: 城市机能风
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: easy_m
+subcategory_label: 男生写真
+description: 金属立面，街头低机位。深灰工装夹克，拉丝金属建筑转角，略低机位，单手插袋，硬直线条与天光反射。
+ref_guide: 适合男士头像、半身或日常照
+tags:
+- 男生写真
+- 金属立面
+- 街头低机位
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#626b74'
+accent_to: '#192637'
+prompt_template: 深灰工装夹克，拉丝金属建筑转角，略低机位，单手插袋，硬直线条与天光反射。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 972
+finishing:
+  preset: cool_editorial
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

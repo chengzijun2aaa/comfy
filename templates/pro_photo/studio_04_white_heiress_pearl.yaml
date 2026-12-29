@@ -1,0 +1,50 @@
+id: studio_04_white_heiress_pearl
+code: S04
+name: 白棚千金风 · 珍珠柔光棚拍
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: white_studio
+subcategory_label: 白棚极简棚拍
+description: 奶油纯白弧形白棚，柔焦珍珠光泽打光，凸显精致妆面、锁骨与丝绸/礼服肌理，名媛千金私房棚拍爆款。
+viral_hook: 自带打光板与珍珠柔焦的白棚千金感，一秒拍出画报级富贵清透
+vfx_elements:
+- 奶油白无影棚
+- 珍珠柔焦高光
+- 丝缎衣物质感
+- 精致锁骨光影
+difficulty: 入门直出
+ref_guide: 适合礼服、吊带、小香风或精致妆容半身/近景人像
+tags:
+- 白棚
+- 千金风
+- 名媛写真
+- 珍珠高光
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#fdf6ee'
+accent_to: '#c9b1a0'
+sort_order: 8
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Luxury pearlescent high-key creamy white cyclorama studio beauty portrait. Soft wraparound beauty-dish
+  lighting with gentle champagne-white highlights on cheekbones, collarbone, and jewelry, against an immaculate
+  warm-white seamless studio backdrop. Preserve exact facial identity, real skin micro-texture, glossy natural
+  lips, and crisp fabric embroidery or satin sheen. Refined old-money heiress studio editorial.
+realism_suffix: Luminous clean commercial beauty photography, subtle filmic highlight rolloff, zero plastic blur.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: soft_korean
+  grain: 0.009
+  contrast: 1.02
+  saturation: 1.01
+  warmth: 0.02
+  sharpen: 0.28
+  vignette: 0.02

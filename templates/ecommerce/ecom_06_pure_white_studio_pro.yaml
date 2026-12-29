@@ -1,0 +1,52 @@
+id: ecom_06_pure_white_studio_pro
+code: G07
+name: 纯白影棚 · 电商高定白底精修
+category: ecommerce
+category_label: 电商与商业静物
+subcategory: studio_ecom
+subcategory_label: 商业棚拍主图
+description: 淘宝/小红书/天猫旗舰店级纯白无影棚商品主图！严格锁定商品文字与包装细节，添加真实柔和底部接触阴影与高光质感。
+viral_hook: 手机随手拍商品一键变旗舰店纯白棚拍主图，LOGO 文字零畸变
+vfx_elements:
+- 纯净无影白棚
+- 真实底部接触阴影
+- 材质高光精修
+- LOGO严格锁定
+difficulty: 入门直出
+ref_guide: 上传商品实拍图，系统将严格保留原商品文字、轮廓和配色
+tags:
+- 白棚
+- 白底图
+- 电商主图
+- 商品精修
+- 纯白棚拍
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- seedream
+- runninghub
+default_quality: high
+default_aspect_ratio: '1:1'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 4.9
+accent_from: '#ffffff'
+accent_to: '#cbd5e1'
+sort_order: 6
+preserve_defaults: 严格保持原商品轮廓、尺寸比例、颜色材质、商标LOGO与包装文字一字不改，接触阴影自然可信。
+prompt_template: Ultra-clean commercial flagship e-commerce product photography in a pure seamless white cyclorama
+  studio. Preserve the EXACT original product shape, color, material, typography, label text, and logo 100% faithfully.
+  Place on an immaculate pure white surface with realistic soft natural contact shadow beneath the base and crisp
+  studio softbox reflections along edges.
+realism_suffix: Commercial studio macro product sharpness, clean pure white backdrop, zero floating cutout look,
+  zero altered text.
+negative_constraints: Do NOT alter product logo, typography, label text, or shape. Do NOT add watermarks or extra
+  props.
+finishing:
+  preset: clean_studio
+  grain: 0.004
+  contrast: 1.04
+  saturation: 1.01
+  warmth: 0.0
+  sharpen: 0.38
+  vignette: 0.0

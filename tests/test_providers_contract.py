@@ -64,7 +64,27 @@ class ProviderContractTests(unittest.TestCase):
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def _run_with_mock_http(self, provider_id: str, settings: dict, handler, use_ref=True):
+    def test_series_requests(self):
+        def response(method, url, kwargs):
+            if url.endswith("/images/generations"):
+                self.assertNotIn("image", kwargs["json"])
+                self.assertNotIn("files", kwargs)
+            else:
+                self.assertEqual(kwargs["files"][1][0], "mask")
+                with Image.open(io.BytesIO(kwargs["files"][1][1][1])) as mask:
+                    self.assertEqual(mask.getpixel((0,0))[3], 0)
+                    self.assertEqual(mask.getpixel((63,63))[3], 255)
+            return httpx.Response(200, json={"data":[{"b64_json":base64.b64encode(self.sample_png).decode()}]})
+
+        settings = {"openai_api_key":"test", "ark_api_key":"test"}
+        for provider in ("openai_gpt", "seedream"):
+            self._run_with_mock_http(provider, settings, response, use_ref=False, text_only=True)
+        mask = Image.new("L", (64,64))
+        mask.putpixel((0,0), 255)
+        mask.save(self.ref)
+        self._run_with_mock_http("openai_gpt", settings, response, use_ref=False, mask_path=self.ref)
+
+    def _run_with_mock_http(self, provider_id: str, settings: dict, handler, use_ref=True, **options):
         recorded = []
 
         def factory(**kwargs):
@@ -79,6 +99,7 @@ class ProviderContractTests(unittest.TestCase):
             seed=12345,
             settings=settings,
             extra_image_paths=[self.ref] if use_ref else [],
+            **options,
         )
         with patch("httpx.AsyncClient", side_effect=factory):
             res = asyncio.run(get_provider(provider_id).run(req))

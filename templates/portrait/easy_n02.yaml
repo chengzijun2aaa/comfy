@@ -1,0 +1,28 @@
+id: easy_n02
+code: N02
+name: 逆光救脸
+category: portrait
+category_label: 人像精修
+subcategory: easy_n
+subcategory_label: 自然修图
+description: 提亮暗脸，保住天空。只在原有阴影区补自然反射光，恢复瞳孔和发丝细节，不把窗外和天空拉白。
+ref_guide: 适合自拍、逆光、夜景或合照
+tags:
+- 自然修图
+- 提亮暗脸
+- 保住天空
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#ba987d'
+accent_to: '#5d5052'
+prompt_template: 只在原有阴影区补自然反射光，恢复瞳孔和发丝细节，不把窗外和天空拉白。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 982
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

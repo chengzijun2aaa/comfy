@@ -1,0 +1,28 @@
+id: easy_y03
+code: Y03
+name: 法式甜点
+category: local_biz
+category_label: 餐饮门店
+subcategory: easy_y
+subcategory_label: 美食探店
+description: 奶油细节，清新浅色。浅色石材桌面，侧逆光表现奶油褶皱和酥皮层次，细节不过曝，不增加水果配料。
+ref_guide: 适合餐盘、甜点、饮品实拍
+tags:
+- 美食探店
+- 奶油细节
+- 清新浅色
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#973e22'
+accent_to: '#54312a'
+prompt_template: 浅色石材桌面，侧逆光表现奶油褶皱和酥皮层次，细节不过曝，不增加水果配料。仅美化原图菜品的光影和环境，不更换食材、不改变份量和摆盘。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 仅美化原图菜品的光影和环境，不更换食材、不改变份量和摆盘。
+sort_order: 1093
+finishing:
+  preset: food_amber
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

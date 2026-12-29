@@ -44,18 +44,19 @@ class SeedreamArkProvider(RetouchProvider):
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         }
-        images = [image_to_data_url(req.input_path)]
+        images = [] if req.text_only else [image_to_data_url(req.input_path)]
         for ref_path in req.extra_image_paths:
             if ref_path.is_file():
                 images.append(image_to_data_url(ref_path))
         payload = {
             "model": model,
             "prompt": req.prompt,
-            "image": images,
             "response_format": "url",
             "size": size,
         }
 
+        if images:
+            payload["image"] = images
         if req.on_progress:
             await req.on_progress(25, "seedream_submit")
 

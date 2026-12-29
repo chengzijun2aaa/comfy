@@ -1,0 +1,28 @@
+id: easy_t05
+code: T05
+name: 江南水巷
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: easy_t
+subcategory_label: 旅行
+description: 白墙黛瓦，石桥倒影。青石拱桥旁斜侧倚栏，河面一只乌篷船做中景，梅雨天空漫射，白墙保持层次。
+ref_guide: 适合单人半身、全身或户外照
+tags:
+- 旅行
+- 白墙黛瓦
+- 石桥倒影
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#28768c'
+accent_to: '#122f54'
+prompt_template: 青石拱桥旁斜侧倚栏，河面一只乌篷船做中景，梅雨天空漫射，白墙保持层次。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 1045
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

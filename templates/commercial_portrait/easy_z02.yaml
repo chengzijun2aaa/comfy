@@ -1,0 +1,28 @@
+id: easy_z02
+code: Z02
+name: 毕业季草坪
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_z
+subcategory_label: 纪念日
+description: 校园绿树，纪念合照。大学校园草坪和教学楼远景，学士袍与帽穗自然垂下，人物肩并肩，保持原顺序与每张脸。
+ref_guide: 适合毕业、生日或节日合照
+tags:
+- 纪念日
+- 校园绿树
+- 纪念合照
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b76d73'
+accent_to: '#682840'
+prompt_template: 大学校园草坪和教学楼远景，学士袍与帽穗自然垂下，人物肩并肩，保持原顺序与每张脸。保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+sort_order: 1102
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

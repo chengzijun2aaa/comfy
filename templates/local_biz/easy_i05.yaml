@@ -1,0 +1,28 @@
+id: easy_i05
+code: I05
+name: 展厅极简
+category: local_biz
+category_label: 餐饮门店
+subcategory: easy_i
+subcategory_label: 空间民宿
+description: 干净墙面，灯光均匀。调整垂直线与天花板灯带曝光，保留墙上作品的内容和位置，木地板反射自然。
+ref_guide: 适合室内、民宿或门店照片
+tags:
+- 空间民宿
+- 干净墙面
+- 灯光均匀
+default_provider: openai_gpt
+default_aspect_ratio: '3:2'
+default_quality: medium
+accent_from: '#ac895e'
+accent_to: '#504234'
+prompt_template: 调整垂直线与天花板灯带曝光，保留墙上作品的内容和位置，木地板反射自然。忠实保留建筑几何与原有设施，不扩建、不增加窗户家具，不改变户型。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 忠实保留建筑几何与原有设施，不扩建、不增加窗户家具，不改变户型。
+sort_order: 935
+finishing:
+  preset: crisp_interior
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

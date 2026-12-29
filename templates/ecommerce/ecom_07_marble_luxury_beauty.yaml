@@ -1,0 +1,50 @@
+id: ecom_07_marble_luxury_beauty
+code: G08
+name: 极简大理石 · 轻奢美妆护肤主图
+category: ecommerce
+category_label: 电商与商业静物
+subcategory: studio_ecom
+subcategory_label: 商业棚拍主图
+description: 小红书高转化美妆/香水/护肤品爆款场景！高级白灰爵士白大理石台面、通透晨光折射与细微水滴倒影。
+viral_hook: 小红书种草爆款级大理石轻奢主图，客单价瞬间显贵 3 倍
+vfx_elements:
+- 爵士白大理石台面
+- 晨光通透折射
+- 玻璃瓶身光影
+- 高定轻奢构图
+difficulty: 进阶特效
+ref_guide: 适合护肤品、香水、饰品、香薰等高颜值静物
+tags:
+- 大理石
+- 美妆主图
+- 轻奢静物
+- 电商种草
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- seedream
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.015
+suggested_price_cny: 6.9
+accent_from: '#e2e8f0'
+accent_to: '#94a3b8'
+sort_order: 7
+preserve_defaults: 严格保持原商品轮廓、尺寸比例、颜色材质、商标LOGO与包装文字一字不改，接触阴影自然可信。
+prompt_template: Luxury beauty and skincare commercial still-life photograph. Place the exact original product
+  on a polished white Carrara marble pedestal with delicate natural gray veining, soft morning sunlight casting
+  crisp architectural caustics and gentle translucent shadow across a clean warm-white plaster wall. Keep product
+  geometry, material, brand logo, and label text 100% intact.
+realism_suffix: High-end cosmetic brand campaign photography, authentic optical caustics and specular highlights.
+negative_constraints: Do NOT alter product logo, typography, or proportions. Do NOT add watermarks.
+finishing:
+  preset: clean_studio
+  grain: 0.006
+  contrast: 1.04
+  saturation: 1.0
+  warmth: 0.01
+  sharpen: 0.36
+  vignette: 0.02

@@ -1,0 +1,28 @@
+id: easy_w06
+code: W06
+name: 纪念日烛光
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_w
+subcategory_label: 情侣婚礼
+description: 餐桌花束，柔暖夜景。餐桌前自然坐姿，烛光不挡面部，前景两三朵白花，远处城市散景，保留原有亲密距离。
+ref_guide: 适合双人合照，单人照保留单人
+tags:
+- 情侣婚礼
+- 餐桌花束
+- 柔暖夜景
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#c29086'
+accent_to: '#654452'
+prompt_template: 餐桌前自然坐姿，烛光不挡面部，前景两三朵白花，远处城市散景，保留原有亲密距离。保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+sort_order: 1076
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

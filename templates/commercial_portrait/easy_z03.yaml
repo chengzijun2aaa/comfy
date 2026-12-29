@@ -1,0 +1,28 @@
+id: easy_z03
+code: Z03
+name: 新年窗花
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_z
+subcategory_label: 纪念日
+description: 暖红窗纸，家人团聚。室内暖红剪纸窗花和柔焦小灯，原照中的家人都完整入镜，面部光比均衡，无新增文字。
+ref_guide: 适合毕业、生日或节日合照
+tags:
+- 纪念日
+- 暖红窗纸
+- 家人团聚
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b76d73'
+accent_to: '#682840'
+prompt_template: 室内暖红剪纸窗花和柔焦小灯，原照中的家人都完整入镜，面部光比均衡，无新增文字。保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+sort_order: 1103
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

@@ -27,6 +27,9 @@ class ProviderRequest:
     settings: Dict[str, str]
     extra_image_paths: List[Path] = field(default_factory=list)
     on_progress: Optional[ProgressCallback] = None
+    text_only: bool = False
+    mask_path: Optional[Path] = None
+    graph_images: Dict[str, Path] = field(default_factory=dict)
 
 
 @dataclass

@@ -1,0 +1,28 @@
+id: easy_d05
+code: D05
+name: 天桥晚高峰
+category: portrait
+category_label: 人像精修
+subcategory: easy_d
+subcategory_label: 日常街拍
+description: 风吹衣角，车灯光斑。城市过街天桥栏杆旁回望，蓝调天空，路面红白车流轻微拖影，人物眼睛和衣料清晰。
+ref_guide: 适合随手自拍、半身或全身照
+tags:
+- 日常街拍
+- 风吹衣角
+- 车灯光斑
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#af8151'
+accent_to: '#374844'
+prompt_template: 城市过街天桥栏杆旁回望，蓝调天空，路面红白车流轻微拖影，人物眼睛和衣料清晰。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 885
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

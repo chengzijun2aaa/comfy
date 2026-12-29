@@ -1,0 +1,50 @@
+id: cos_16_chinese_folklore_lantern
+code: C16
+name: 中式民俗 · 红灯笼纸伞氛围大片
+category: cosplay
+category_label: COS 二次元特效
+subcategory: cos_fantasy
+subcategory_label: 国风悬疑特效
+description: 全网爆火中式民俗悬疑美学！暗夜青雾古宅、猩红灯笼微光映照轮廓、电影级高级暗调，氛围感直接封神。
+viral_hook: 中式民俗怪谈电影感！猩红灯笼 + 青雾古巷，氛围感拉满
+vfx_elements:
+- 猩红灯笼暖光
+- 幽蓝古巷薄雾
+- 红黑电影级反差
+- 国风悬疑质感
+difficulty: 高定爆款
+ref_guide: 国风、古装、汉服、旗袍或暗色 COS 造型效果极佳
+tags:
+- 中式民俗
+- 红灯笼
+- 国风悬疑
+- 中式美学
+- COS爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.016
+suggested_price_cny: 9.9
+accent_from: '#dc2626'
+accent_to: '#18181b'
+sort_order: 16
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Atmospheric Chinese folklore gothic cinema portrait at night in an ancient misty wooden courtyard
+  alley. Glowing crimson traditional paper lanterns casting dramatic rich red-amber rim light through cool ink-blue
+  drifting night mist. High-fashion theatrical suspense mood, rich silk embroidery detail, exact facial identity
+  and authentic skin texture preserved.
+realism_suffix: Cinematic Chinese mystery film still, realistic lantern light falloff, fine analog shadow grain.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: cool_editorial
+  grain: 0.02
+  contrast: 1.12
+  saturation: 1.06
+  warmth: 0.02
+  sharpen: 0.26
+  vignette: 0.18

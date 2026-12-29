@@ -1,0 +1,28 @@
+id: easy_f04
+code: F04
+name: 千禧闪光
+category: portrait
+category_label: 人像精修
+subcategory: easy_f
+subcategory_label: 胶片氛围
+description: 直打闪光，派对抓拍。模拟便携相机正面闪光，背景自然压暗一档，轻微硬影与细颗粒，控制额头过曝光斑。
+ref_guide: 适合原场景清晰的生活照
+tags:
+- 胶片氛围
+- 直打闪光
+- 派对抓拍
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b37d52'
+accent_to: '#373535'
+prompt_template: 模拟便携相机正面闪光，背景自然压暗一档，轻微硬影与细颗粒，控制额头过曝光斑。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 904
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.024
+  sharpen: 0.22

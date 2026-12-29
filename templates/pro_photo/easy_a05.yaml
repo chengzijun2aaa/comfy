@@ -1,0 +1,28 @@
+id: easy_a05
+code: A05
+name: 敦煌沙丘
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: easy_a
+subcategory_label: 古风汉服
+description: 落日金砂，飞扬披帛。赭红与松石色丝织长衣，金色沙丘曲线，披帛顺风向后展开，太阳在侧后方，面部自然补光。
+ref_guide: 适合人物原照或已有古装照
+tags:
+- 古风汉服
+- 落日金砂
+- 飞扬披帛
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#9c524c'
+accent_to: '#45252f'
+prompt_template: 赭红与松石色丝织长衣，金色沙丘曲线，披帛顺风向后展开，太阳在侧后方，面部自然补光。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 855
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

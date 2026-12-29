@@ -1,0 +1,28 @@
+id: easy_z01
+code: Z01
+name: 生日烛光
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_z
+subcategory_label: 纪念日
+description: 小蛋糕，暖色夜晚。桌前的一只简洁奶油蛋糕与几支无数字蜡烛，暖光映脸，背景少量散焦彩灯，保留人物数量。
+ref_guide: 适合毕业、生日或节日合照
+tags:
+- 纪念日
+- 小蛋糕
+- 暖色夜晚
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b76d73'
+accent_to: '#682840'
+prompt_template: 桌前的一只简洁奶油蛋糕与几支无数字蜡烛，暖光映脸，背景少量散焦彩灯，保留人物数量。保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+sort_order: 1101
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

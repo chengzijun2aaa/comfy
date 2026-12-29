@@ -1,0 +1,28 @@
+id: easy_d01
+code: D01
+name: 便利店冰柜
+category: portrait
+category_label: 人像精修
+subcategory: easy_d
+subcategory_label: 日常街拍
+description: 冷白灯下，夜间抓拍。夜晚便利店冷饮柜前，肩膀侧向镜头，手停在柜门拉手，冷白荧光和门外暖灯形成反差，包装字虚焦。
+ref_guide: 适合随手自拍、半身或全身照
+tags:
+- 日常街拍
+- 冷白灯下
+- 夜间抓拍
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#af8151'
+accent_to: '#374844'
+prompt_template: 夜晚便利店冷饮柜前，肩膀侧向镜头，手停在柜门拉手，冷白荧光和门外暖灯形成反差，包装字虚焦。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 881
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

@@ -289,3 +289,104 @@ def inspect_image_size(path: Path) -> Tuple[int, int]:
     with Image.open(path) as src:
         im = ImageOps.exif_transpose(src)
         return im.size
+
+
+def render_watermarked_bytes(
+    clean_path: Path,
+    watermark_text: str,
+    style: str = "diagonal",
+    opacity: float = 0.32,
+    max_edge: int = 1600,
+) -> bytes:
+    """Render a watermarked JPEG image into memory with selectable studio styles."""
+    alpha_val = max(0.08, min(0.9, float(opacity)))
+    text = (watermark_text or "").strip() or "AI 视觉工坊 · 样片预览"
+
+    with Image.open(clean_path) as src:
+        img = ImageOps.exif_transpose(src).convert("RGBA")
+        if max(img.size) > max_edge:
+            img.thumbnail((max_edge, max_edge), Image.Resampling.LANCZOS)
+
+        w, h = img.size
+        if style == "frame":
+            bar_h = max(54, int(h * 0.085))
+            canvas = Image.new("RGBA", (w, h + bar_h), (14, 15, 20, 255))
+            canvas.paste(img, (0, 0))
+            draw = ImageDraw.Draw(canvas)
+            draw.line([(0, h), (w, h)], fill=(255, 255, 255, 36), width=1)
+            font_size = max(16, min(30, int(bar_h * 0.36)))
+            font = _load_font(font_size)
+            sub_font = _load_font(max(12, int(font_size * 0.72)))
+            draw.text((24, h + (bar_h - font_size) // 2 - 2), text, font=font, fill=(238, 242, 250, 240))
+            badge = f"{w} × {h}"
+            bbox = draw.textbbox((0, 0), badge, font=sub_font)
+            bw = bbox[2] - bbox[0]
+            draw.text((w - bw - 24, h + (bar_h - int(font_size * 0.72)) // 2), badge, font=sub_font, fill=(148, 158, 178, 210))
+            out = canvas.convert("RGB")
+        elif style == "corner":
+            overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(overlay)
+            font_size = max(15, min(32, int(w * 0.026)))
+            font = _load_font(font_size)
+            bbox = draw.textbbox((0, 0), text, font=font)
+            tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+            pad_x, pad_y = max(14, int(font_size * 0.75)), max(8, int(font_size * 0.42))
+            margin = max(16, int(min(w, h) * 0.028))
+            x1 = max(margin, w - tw - pad_x * 2 - margin)
+            y1 = max(margin, h - th - pad_y * 2 - margin)
+            x2 = min(w - margin, x1 + tw + pad_x * 2)
+            y2 = min(h - margin, y1 + th + pad_y * 2)
+            bg_alpha = int(min(220, max(70, alpha_val * 340)))
+            fg_alpha = int(min(255, max(120, alpha_val * 460)))
+            draw.rounded_rectangle([(x1, y1), (x2, y2)], radius=max(10, (y2 - y1) // 2), fill=(12, 14, 20, bg_alpha), outline=(255, 255, 255, min(140, bg_alpha // 2 + 25)), width=1)
+            draw.text((x1 + pad_x, y1 + pad_y - 1), text, font=font, fill=(246, 248, 255, fg_alpha))
+            out = Image.alpha_composite(img, overlay).convert("RGB")
+        else:
+            # diagonal full-frame anti-theft watermark + bottom signature bar
+            overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+            draw = ImageDraw.Draw(overlay)
+            font_size = max(18, min(42, int(w * 0.032)))
+            font = _load_font(font_size)
+            tile_w = max(260, int(len(text) * font_size * 0.95) + 120)
+            tile_h = max(150, int(font_size * 4.0))
+            stamp = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
+            sdraw = ImageDraw.Draw(stamp)
+            fill_alpha = int(max(24, min(210, alpha_val * 255)))
+            for y in range(0, h * 2, tile_h):
+                offset = (tile_w // 2) if ((y // tile_h) % 2 == 1) else 0
+                for x in range(-tile_w, w * 2, tile_w):
+                    sdraw.text((x + offset, y), text, font=font, fill=(255, 255, 255, fill_alpha))
+            rotated = stamp.rotate(24, resample=Image.Resampling.BICUBIC)
+            crop_x = (rotated.width - w) // 2
+            crop_y = (rotated.height - h) // 2
+            overlay.alpha_composite(rotated.crop((crop_x, crop_y, crop_x + w, crop_y + h)))
+
+            bar_h = max(30, int(font_size * 1.45))
+            draw.rectangle([(0, h - bar_h), (w, h)], fill=(10, 12, 18, 165))
+            small_font = _load_font(max(13, int(font_size * 0.56)))
+            draw.text((16, h - bar_h + max(4, (bar_h - int(font_size * 0.7)) // 2)), text, font=small_font, fill=(238, 242, 250, 238))
+            out = Image.alpha_composite(img, overlay).convert("RGB")
+
+        buf = io.BytesIO()
+        out.save(buf, format="JPEG", quality=90, optimize=True)
+        return buf.getvalue()
+
+
+def render_compare_bytes(
+    original_path: Path,
+    clean_path: Path,
+    mode: str = "side_by_side",
+    label_right: str = "成片",
+    headline: str = "",
+    code_label: str = "",
+) -> bytes:
+    """Render side-by-side comparison or 3:4 XHS cover card into JPEG bytes."""
+    from tempfile import TemporaryDirectory
+
+    with TemporaryDirectory() as tmp:
+        out_path = Path(tmp) / "compare.jpg"
+        if mode == "xhs_cover":
+            create_xhs_cover(original_path, clean_path, out_path, headline=headline, code_label=code_label)
+        else:
+            create_compare_sheet(original_path, clean_path, out_path, label_right=label_right, max_height=1100)
+        return out_path.read_bytes()

@@ -1,0 +1,53 @@
+id: studio_05_white_haima_id
+code: S05
+name: 白棚韩系形象照 · 海马体级精修
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: white_studio
+subcategory_label: 白棚极简棚拍
+description: 纯净无暇白棚形象照与最美证件照，均匀柔和环形主光消除泪沟法令纹阴影，保留本人辨识度，求职/简历/头像通用。
+viral_hook: 不用花 ¥299 去海马体，居家自拍 10 秒变纯净白棚最美形象照
+vfx_elements:
+- 纯净无瑕白底
+- 均匀环形柔光
+- 自然去油光修容
+- 高清晰发丝抠边
+difficulty: 入门直出
+ref_guide: 正脸免冠或微侧半身照最佳，光线尽量均匀
+tags:
+- 白棚
+- 海马体
+- 白底形象照
+- 最美证件照
+- 头像
+- 简历照
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#f8fafc'
+accent_to: '#94a3b8'
+sort_order: 9
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Premium Korean studio white-background headshot portrait in the signature clean style of top
+  portrait studios. Pure bright seamless white backdrop with zero gray blotches. Even flattering front clamshell
+  softbox lighting that softens harsh under-eye shadows while keeping authentic facial structure, natural pores,
+  neat hair strands, and clean crisp collar/outfit presentation. Confident warm micro-expression, exact identity
+  preserved.
+realism_suffix: Sharp 85mm studio portrait clarity, true skin tone, zero heavy airbrushing, zero identity drift.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: clean_studio
+  grain: 0.006
+  contrast: 1.02
+  saturation: 0.99
+  warmth: 0.01
+  sharpen: 0.3
+  vignette: 0.0

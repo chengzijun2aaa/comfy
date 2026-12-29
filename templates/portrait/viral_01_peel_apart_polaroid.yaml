@@ -1,0 +1,53 @@
+id: viral_01_peel_apart_polaroid
+code: H11
+name: 撕拉片 · 富士 FP-100C 复古直闪
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 全网断货王 ¥300 一张的富士撕拉片质感！微青绿暗部、机顶闪光灯直打立体阴影、细腻胶片颗粒与独特高光溢出。
+viral_hook: 不用花 ¥300 拍真撕拉片！100% 还原 FP-100C 复古直闪与胶片青调
+vfx_elements:
+- FP-100C撕拉片色调
+- 机顶直闪高反差
+- 复古化学颗粒
+- 青绿暗部层次
+difficulty: 入门直出
+ref_guide: 半身或近景人像效果最绝，夜晚或暗背景更有真撕拉片味
+tags:
+- 撕拉片
+- 拍立得
+- FP-100C
+- 闪光灯
+- 小红书爆款
+- 复古胶片
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#c6d6c8'
+accent_to: '#2b3d38'
+sort_order: 15
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Authentic vintage Fujifilm FP-100C peel-apart instant film portrait photographed with a direct
+  on-camera xenon flash. Signature subtle cyan-green shadow cast, creamy warm-ivory highlights on skin, crisp
+  direct flash falloff leaving moody darkened background, organic chemical emulsion grain, slightly softened vintage
+  lens micro-contrast. Keep exact same person, facial identity, expression, and real skin texture with subtle
+  glossy flash sheen.
+realism_suffix: Real analog peel-apart instant film print look, genuine optical flash shadow behind subject, no
+  fake white paper border unless requested, no text.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: warm_film
+  grain: 0.028
+  contrast: 1.08
+  saturation: 0.92
+  warmth: 0.02
+  sharpen: 0.18
+  vignette: 0.12

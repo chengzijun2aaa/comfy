@@ -1,0 +1,50 @@
+id: viral_02_peel_apart_warm_flash
+code: H12
+name: 撕拉片 · 暖调微醺闪光灯
+category: portrait
+category_label: 人像精修与胶片
+subcategory: viral_hot
+subcategory_label: 全网爆火风潮
+description: 暖琥珀调复古拍立得/撕拉片，夜晚派对或室内直闪氛围，肤色透亮带微醺暖光，满满千禧明星后台抓拍感。
+viral_hook: 明星后台同款暖调撕拉片直闪，氛围感和质感双双拿捏
+vfx_elements:
+- 暖调拍立得色温
+- 直闪眼神高光
+- 派对微醺暗角
+- 胶片质感颗粒
+difficulty: 入门直出
+ref_guide: 适合聚会、室内、妆容精致的半身抓拍
+tags:
+- 撕拉片
+- 暖调胶片
+- 直闪
+- 明星后台
+- 爆款人像
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#f0c48b'
+accent_to: '#472a24'
+sort_order: 16
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Warm vintage instant peel-apart film candid portrait with punchy direct camera flash in an intimate
+  dimly lit room. Rich golden-amber midtones, warm creamy skin highlights, deep velvety shadows, subtle halation
+  on specular accents, organic analog grain. Candid celebrity backstage 2000s film vibe while preserving exact
+  facial identity and natural skin pores.
+realism_suffix: Authentic analog flash photography, rich warm film chemistry, zero digital HDR look.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: warm_film
+  grain: 0.026
+  contrast: 1.07
+  saturation: 1.02
+  warmth: 0.06
+  sharpen: 0.2
+  vignette: 0.14

@@ -11,6 +11,10 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__
+from .series import router as series_router
+from .director import router as director_router
+from .quick import router as quick_router
+from .production import router as production_router
 from .config import PROVIDER_LABELS, SETTING_DEFS, WEB_DIR, config, mask_secret
 from .database import db, new_id
 from .exporter import build_order_export_zip
@@ -70,6 +74,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="AI Retouch Studio", version=__version__, lifespan=lifespan)
+app.include_router(series_router)
+app.include_router(director_router)
+app.include_router(quick_router)
+app.include_router(production_router)
 
 
 @app.middleware("http")
@@ -388,6 +396,8 @@ async def create_group(order_id: str, body: GroupCreate) -> dict:
 
 @app.put("/api/groups/{group_id}")
 async def update_group(group_id: str, body: GroupUpdate) -> dict:
+    if group_id.startswith("arc_"):
+        raise HTTPException(409, "已归档作品不可更换配方")
     if body.template_id and not templates.get(body.template_id):
         raise HTTPException(status_code=400, detail=f"模板不存在: {body.template_id}")
     fields = body.model_dump(exclude_unset=True)
@@ -412,6 +422,8 @@ async def upload_items(group_id: str, files: List[UploadFile] = File(...)) -> di
     group = db.get_group(group_id)
     if not group:
         raise HTTPException(status_code=404, detail="分组不存在")
+    if group_id.startswith("arc_"):
+        raise HTTPException(409, "请新建分组再上传原图")
     order_id = group["order_id"]
     created = []
     for upload in files:
@@ -500,6 +512,8 @@ async def run_order(order_id: str, body: RunOrderRequest) -> dict:
 
     target_groups = set(body.group_ids) if body.group_ids else None
     for group in order["groups"]:
+        if group["id"].startswith("arc_"):
+            continue
         if target_groups is not None and group["id"] not in target_groups:
             continue
         spec = templates.get(group["template_id"])
@@ -577,6 +591,10 @@ async def retry_job(job_id: str) -> dict:
     job = db.get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="任务不存在")
+    if job["group_id"].startswith("arc_"):
+        raise HTTPException(409,"归档件请从原配方返修")
+    if job["status"] in ("running","queued"):
+        raise HTTPException(409,"任务已在队列中")
     updated = db.update_job(
         job_id,
         status="queued",
@@ -595,6 +613,8 @@ async def review_job(job_id: str, body: ReviewUpdate) -> dict:
     job = db.get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="任务不存在")
+    if job["status"] != "succeeded":
+        raise HTTPException(409, "只能审核已完成的任务")
     updated = db.update_job(job_id, review_status=body.review_status)
     return {"job": updated}
 
@@ -604,7 +624,7 @@ async def approve_all(order_id: str) -> dict:
     jobs = db.list_jobs_for_order(order_id)
     count = 0
     for j in jobs:
-        if j["status"] == "succeeded" and j["review_status"] != "approved":
+        if j["status"] == "succeeded" and j["review_status"] == "pending":
             db.update_job(j["id"], review_status="approved")
             count += 1
     return {"approved": count}
@@ -616,6 +636,8 @@ async def run_pk_race(order_id: str, body: PkRaceRequest) -> dict:
     order = db.get_order_detail(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="订单不存在")
+    if body.group_id.startswith("arc_"):
+        raise HTTPException(409, "归档件请从原配方返修")
     group = next((g for g in order["groups"] if g["id"] == body.group_id), None)
     if not group:
         raise HTTPException(status_code=404, detail="分组不存在")
@@ -664,6 +686,8 @@ async def upgrade_job_to_hero(job_id: str) -> dict:
     job = db.get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="任务不存在")
+    if job["group_id"].startswith("arc_"):
+        raise HTTPException(409, "归档件请从原配方返修")
     group = db.get_group(job["group_id"])
     item = db.get_item(job["item_id"])
     spec = templates.get(job["template_id"])
@@ -756,7 +780,7 @@ async def export_order(order_id: str, body: ExportRequest) -> FileResponse:
             order_id=order_id,
             mode=body.mode,
             watermark_text=body.watermark_text,
-            include_manifest=body.include_manifest,
+            include_manifest=body.include_manifest if body.include_manifest is not None else body.mode == "full_bundle",
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

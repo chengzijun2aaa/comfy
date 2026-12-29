@@ -1,0 +1,51 @@
+id: studio_06_white_lookbook
+code: S06
+name: 白棚时尚 Lookbook · 全身穿搭大片
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: white_studio
+subcategory_label: 白棚极简棚拍
+description: 大空间弧形白棚全身穿搭拍摄，精准还原服装版型、褶皱与面料纹理，自然地面接触阴影，电商/博主 OOTD 必用。
+viral_hook: 把卧室/电梯 OOTD 一键搬进 200 平纯白无影棚，服装质感翻倍
+vfx_elements:
+- 200平无缝白棚
+- 精准服装版型还原
+- 自然脚底微影
+- 商业画册布光
+difficulty: 入门直出
+ref_guide: 全身或七分身穿搭照，系统将严格保留原服装款式和配色
+tags:
+- 白棚
+- Lookbook
+- OOTD
+- 全身穿搭
+- 商业棚拍
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '2:3'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 6.9
+accent_from: '#f1f5f9'
+accent_to: '#64748b'
+sort_order: 10
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: Full-body fashion Lookbook editorial photograph in a spacious pure white seamless cyclorama photography
+  studio. Clean bright white curved studio wall transitioning smoothly into white floor with authentic soft contact
+  shadow beneath shoes. Crisp studio strobe lighting highlighting exact garment silhouette, fabric folds, stitching,
+  and true colors of the original outfit. Keep exact same person, face, proportions, and clothing untouched.
+realism_suffix: High-resolution commercial fashion catalog photography, crisp optical sharpness, natural white
+  balance.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: clean_studio
+  grain: 0.009
+  contrast: 1.04
+  saturation: 1.0
+  warmth: 0.0
+  sharpen: 0.34
+  vignette: 0.0

@@ -1,0 +1,28 @@
+id: easy_u06
+code: U06
+name: 黑底轮廓光
+category: portrait
+category_label: 人像精修
+subcategory: easy_u
+subcategory_label: 宠物
+description: 影棚黑底，突出眼神。无缝黑色背景，双侧柔和轮廓光分离毛发与背景，强调原瞳色与耳尖，暗部保留层次。
+ref_guide: 适合清晰猫犬或小动物照片
+tags:
+- 宠物
+- 影棚黑底
+- 突出眼神
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#aa734a'
+accent_to: '#635147'
+prompt_template: 无缝黑色背景，双侧柔和轮廓光分离毛发与背景，强调原瞳色与耳尖，暗部保留层次。只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 只保留原宠物，严格保留品种、花纹分布、体型、毛色与瞳色，不添加人或其他动物。
+sort_order: 1056
+finishing:
+  preset: clean_studio
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

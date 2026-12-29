@@ -1,0 +1,28 @@
+id: easy_z05
+code: Z05
+name: 烟花跨年
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_z
+subcategory_label: 纪念日
+description: 夜空光点，人物清晰。远处江岸上空绽放小片金色烟花，人物面部被环境反射光轻轻照亮，避免烟花覆盖人脸。
+ref_guide: 适合毕业、生日或节日合照
+tags:
+- 纪念日
+- 夜空光点
+- 人物清晰
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b76d73'
+accent_to: '#682840'
+prompt_template: 远处江岸上空绽放小片金色烟花，人物面部被环境反射光轻轻照亮，避免烟花覆盖人脸。保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留原有人数、年龄、位置关系及每个人的五官，不新增人物。
+sort_order: 1105
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

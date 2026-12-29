@@ -1,0 +1,28 @@
+id: easy_f01
+code: F01
+name: 港风钨丝灯
+category: portrait
+category_label: 人像精修
+subcategory: easy_f
+subcategory_label: 胶片氛围
+description: 暖黄光晕，暗部偏青。保留原场景几何和人物动作，模拟老式钨丝灯暖黄高光、青绿暗部、细颗粒和轻柔高光晕染。
+ref_guide: 适合原场景清晰的生活照
+tags:
+- 胶片氛围
+- 暖黄光晕
+- 暗部偏青
+default_provider: openai_gpt
+default_aspect_ratio: '3:4'
+default_quality: medium
+accent_from: '#b37d52'
+accent_to: '#373535'
+prompt_template: 保留原场景几何和人物动作，模拟老式钨丝灯暖黄高光、青绿暗部、细颗粒和轻柔高光晕染。保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保持原照人物的五官比例、脸型、年龄、性别、发际线、表情特征和真实肤质，不添加其他人。
+sort_order: 901
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.024
+  sharpen: 0.22

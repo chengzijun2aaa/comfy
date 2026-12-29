@@ -81,6 +81,21 @@ class RunningHubProvider(RetouchProvider):
 
             # Step 2: 构造 nodeInfoList 参数注入
             node_info_list: List[Dict[str, Any]] = []
+            # Multi-input studio graphs use explicit node IDs, never infer slots by order.
+            uploaded = {req.input_path: uploaded_name}
+            for node_id, path in req.graph_images.items():
+                if path not in uploaded:
+                    resp = await client.post(
+                        upload_url, data=form,
+                        files={"file": (path.name, path.read_bytes(), guess_mime(path))},
+                    )
+                    resp.raise_for_status()
+                    payload = resp.json()
+                    name = (payload.get("data") or {}).get("fileName")
+                    if payload.get("code") != 0 or not name:
+                        raise ProviderError(f"节点 {node_id} 素材上传失败，未提交生成")
+                    uploaded[path] = name
+                node_info_list.append({"nodeId":node_id, "fieldName":"image", "fieldValue":uploaded[path]})
             for binding in req.template.runninghub.bindings:
                 if binding.source == "input_image":
                     val: Any = uploaded_name

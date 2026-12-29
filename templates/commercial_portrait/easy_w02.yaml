@@ -1,0 +1,28 @@
+id: easy_w02
+code: W02
+name: 民政风红底
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: easy_w
+subcategory_label: 情侣婚礼
+description: 正面并肩，喜庆红底。柔和纯红背景，白衬衣领口整洁，人物肩线自然靠近，正面平视微笑，均匀布光，无证件边框。
+ref_guide: 适合双人合照，单人照保留单人
+tags:
+- 情侣婚礼
+- 正面并肩
+- 喜庆红底
+default_provider: openai_gpt
+default_aspect_ratio: '4:5'
+default_quality: medium
+accent_from: '#c29086'
+accent_to: '#654452'
+prompt_template: 柔和纯红背景，白衬衣领口整洁，人物肩线自然靠近，正面平视微笑，均匀布光，无证件边框。保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+negative_constraints: 不要添加文字、拼图、边框或水印，避免畸变、过度锐化和塑料质感。
+preserve_defaults: 保留全部原有人物的面容、年龄、人数与相互位置，不新增伴侣或路人。
+sort_order: 1072
+finishing:
+  preset: warm_film
+  contrast: 1.03
+  saturation: 1
+  grain: 0.01
+  sharpen: 0.22

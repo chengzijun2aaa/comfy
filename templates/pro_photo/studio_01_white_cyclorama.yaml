@@ -1,0 +1,55 @@
+id: studio_01_white_cyclorama
+code: S01
+name: 纯白无影墙 · 高级白棚写真
+category: pro_photo
+category_label: 高级摄影精修
+subcategory: white_studio
+subcategory_label: 白棚极简棚拍
+description: 小红书最火纯白无影墙棚拍！通透高调蝴蝶光勾勒立体骨相，纯净白背景带自然柔和地脚微影，杂志级清冷高级感。
+viral_hook: 极简纯白无影墙 + 高级清冷感，随手拍变 ¥1999 商业白棚大片
+vfx_elements:
+- 纯白无影墙
+- 高调蝴蝶光
+- 柔和地脚阴影
+- 杂志通透肤质
+difficulty: 入门直出
+ref_guide: 半身或全身人像均可，居家杂乱背景也能一键换纯净白棚
+tags:
+- 白棚
+- 无影墙
+- 纯白棚拍
+- 极简写真
+- 杂志大片
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#eef2f7'
+accent_to: '#9aa5b8'
+sort_order: 5
+preserve_defaults: 严格保持本人五官骨相、脸型比例、年龄、发际线、真实皮肤毛孔与自然眼神光，绝不换脸。
+prompt_template: High-key minimalist white cyclorama studio portrait photography shot on Hasselblad X2D with 80mm
+  f/2.0 lens. Place the exact same subject cleanly against a seamless pure white infinity cove studio backdrop
+  with subtle soft natural falloff and gentle realistic floor/contact shadow. Lit by a large overhead Profoto
+  octabox butterfly key light with subtle white V-flat bounce fill creating luminous clean skin, crisp specular
+  catchlights in the eyes, and delicate hair separation. Keep 100% authentic skin texture, pores, natural clothing
+  drape, and exact facial identity. Editorial clean luxury fashion studio atmosphere.
+realism_suffix: Clean neutral white balance, authentic micro-contrast, true skin pores and fabric weave, zero
+  over-smoothing, zero plastic glow.
+negative_constraints: Do NOT alter facial identity, do NOT add watermarks, borders, collage grids, extra limbs,
+  distorted fingers, plastic smooth skin, or random text.
+finishing:
+  preset: clean_studio
+  grain: 0.008
+  contrast: 1.03
+  saturation: 0.98
+  warmth: 0.0
+  sharpen: 0.32
+  vignette: 0.0
