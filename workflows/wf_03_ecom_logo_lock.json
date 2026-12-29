@@ -1,0 +1,125 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "product_white_bg.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "商品原图 (白底/手机拍)"
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "brand_scene_ref.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "品牌场景/色调参考图"
+    }
+  },
+  "14": {
+    "class_type": "RMBGSubjectMask",
+    "inputs": {
+      "image": ["10", 0],
+      "model": "BiRefNet-Commercial"
+    },
+    "_meta": {
+      "title": "BiRefNet 商品精准抠图锁字"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Minimalist sunlit travertine commercial product shoot, realistic contact shadow and glass reflection",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "场景提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "garbled logo, warped text, wrong product color, floating cutout, harsh halo",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_fill_or_edit.safetensors"
+    },
+    "_meta": {
+      "title": "商业背景重绘底模"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["14", 0],
+      "seed": 33669911,
+      "steps": 24,
+      "cfg": 3.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.85
+    },
+    "_meta": {
+      "title": "背景台面与光影生成"
+    }
+  },
+  "27": {
+    "class_type": "ICLightRelight",
+    "inputs": {
+      "foreground": ["10", 0],
+      "reference": ["3", 0],
+      "positive": ["6", 0],
+      "lighting_mode": "Contact Shadow + Bounce"
+    },
+    "_meta": {
+      "title": "接触阴影与环境反光融合"
+    }
+  },
+  "35": {
+    "class_type": "LayerStyleAlphaBlend",
+    "inputs": {
+      "base_image": ["27", 0],
+      "overlay_image": ["10", 0],
+      "mask": ["14", 0],
+      "opacity": 0.96,
+      "feather_px": 2
+    },
+    "_meta": {
+      "title": "原图 Logo/文字 100% 回贴"
+    }
+  },
+  "42": {
+    "class_type": "SUPIRUpscale",
+    "inputs": {
+      "image": ["35", 0],
+      "scale": 2.0,
+      "sharpen_product_edges": true
+    },
+    "_meta": {
+      "title": "SUPIR 商拍级高清放大"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["42", 0],
+      "filename_prefix": "ecom_logo_locked"
+    },
+    "_meta": {
+      "title": "输出主图 (SaveImage)"
+    }
+  }
+}

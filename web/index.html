@@ -29,6 +29,11 @@
           <span>预设模板库</span>
           <span class="nav-badge" id="nav-tpl-count">52</span>
         </button>
+        <button class="nav-btn" data-view="workflows">
+          <span class="nav-icon">⬡</span>
+          <span>工作流管线</span>
+          <span class="nav-badge" id="nav-wf-count">4</span>
+        </button>
         <button class="nav-btn" data-view="settings">
           <span class="nav-icon">⚙</span>
           <span>引擎与设置</span>
@@ -108,7 +113,28 @@
         <div class="template-grid" id="template-grid"></div>
       </section>
 
-      <!-- 视图 3：引擎与设置（按引擎卡片独立分组） -->
+      <!-- 视图 3：可视化工作流管线 (ComfyUI JSON 蓝图 + 自动节点解析 + 绑定) -->
+      <section class="view" id="view-workflows">
+        <div class="page-header">
+          <div>
+            <h1>工作流管线（ComfyUI 蓝图 & 节点绑定）</h1>
+            <p class="muted">
+              透明区分两种执行路径：<strong>未填 RunningHub ID 时</strong>走「原图+参考图 → 生图 API → 本地光学收尾」；
+              <strong>导入并绑定 ComfyUI API JSON 后</strong>即可切到 <code>runninghub</code> 真节点管线（支持自动识别 LoadImage / Prompt / Seed 节点 ID）。
+            </p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-import-wf">+ 导入 ComfyUI API JSON</button>
+          </div>
+        </div>
+
+        <div class="wf-layout">
+          <div class="wf-list-panel" id="wf-list-panel"></div>
+          <div class="wf-detail-panel" id="wf-detail-panel"></div>
+        </div>
+      </section>
+
+      <!-- 视图 4：引擎与设置（按引擎卡片独立分组） -->
       <section class="view" id="view-settings">
         <div class="page-header">
           <div>

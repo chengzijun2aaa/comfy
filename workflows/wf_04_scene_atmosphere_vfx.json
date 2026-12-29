@@ -1,0 +1,112 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "scene_input.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "人物/场景原图"
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "atmosphere_ref.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "氛围参考图 (雪景/极光/雨夜)"
+    }
+  },
+  "16": {
+    "class_type": "DepthAnythingControl",
+    "inputs": {
+      "image": ["10", 0],
+      "strength": 0.78
+    },
+    "_meta": {
+      "title": "Depth 深度与透视锁定"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Cinematic snowfall, aurora ice lake, rainy neon puddle reflection, realistic depth particles",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "氛围特效提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "fake flat overlay stickers, mismatched lighting, deformed face, distorted buildings",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_or_edit_model.safetensors"
+    },
+    "_meta": {
+      "title": "场景特效底模"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["16", 0],
+      "seed": 55221199,
+      "steps": 26,
+      "cfg": 3.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.65
+    },
+    "_meta": {
+      "title": "天气粒子与环境重绘"
+    }
+  },
+  "28": {
+    "class_type": "ICLightRelight",
+    "inputs": {
+      "foreground": ["3", 0],
+      "reference": ["11", 0],
+      "positive": ["6", 0],
+      "lighting_mode": "Ambient Color Spill"
+    },
+    "_meta": {
+      "title": "环境色溢与轮廓融合"
+    }
+  },
+  "40": {
+    "class_type": "FilmLUTAndGrain",
+    "inputs": {
+      "image": ["28", 0],
+      "lut": "cine_mood_balanced",
+      "iso_grain": 0.02
+    },
+    "_meta": {
+      "title": "电影色彩科学与胶片颗粒"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["40", 0],
+      "filename_prefix": "scene_vfx"
+    },
+    "_meta": {
+      "title": "输出氛围大片 (SaveImage)"
+    }
+  }
+}

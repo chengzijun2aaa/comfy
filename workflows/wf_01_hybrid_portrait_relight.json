@@ -1,0 +1,136 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "portrait_input.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "原图输入 (LoadImage)"
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "light_ref.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "光影/背景参考图 (Optional)"
+    }
+  },
+  "12": {
+    "class_type": "FaceParsingMask",
+    "inputs": {
+      "image": ["10", 0],
+      "keep_regions": "eyes,iris,eyebrows,lips,moles"
+    },
+    "_meta": {
+      "title": "五官与眼神光保护蒙版"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Editorial studio relight, natural skin pores, balanced soft key light",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "正向提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "plastic skin, waxy blur, altered facial identity, distorted eyes",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_or_realistic_model.safetensors"
+    },
+    "_meta": {
+      "title": "底模加载器"
+    }
+  },
+  "25": {
+    "class_type": "ICLightRelight",
+    "inputs": {
+      "foreground": ["10", 0],
+      "reference": ["11", 0],
+      "positive": ["6", 0],
+      "lighting_mode": "Left Softbox / Ambient Wrap"
+    },
+    "_meta": {
+      "title": "IC-Light 物理重打光"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["25", 0],
+      "seed": 12345678,
+      "steps": 24,
+      "cfg": 3.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.42
+    },
+    "_meta": {
+      "title": "低重绘采样器 (保留骨相)"
+    }
+  },
+  "30": {
+    "class_type": "SRPOSkinDetailer",
+    "inputs": {
+      "image": ["3", 0],
+      "pore_strength": 0.35,
+      "remove_plastic_sheen": true
+    },
+    "_meta": {
+      "title": "SRPO 真实毛孔肌理重建"
+    }
+  },
+  "35": {
+    "class_type": "LayerStyleAlphaBlend",
+    "inputs": {
+      "base_image": ["30", 0],
+      "overlay_image": ["10", 0],
+      "mask": ["12", 0],
+      "opacity": 0.85,
+      "feather_px": 14
+    },
+    "_meta": {
+      "title": "原图五官/眼神光无损回贴"
+    }
+  },
+  "40": {
+    "class_type": "FilmLUTAndGrain",
+    "inputs": {
+      "image": ["35", 0],
+      "lut": "portra_400_soft",
+      "iso_grain": 0.018
+    },
+    "_meta": {
+      "title": "光学胶片调色与微颗粒"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["40", 0],
+      "filename_prefix": "portrait_relight"
+    },
+    "_meta": {
+      "title": "输出成片 (SaveImage)"
+    }
+  }
+}

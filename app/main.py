@@ -23,11 +23,14 @@ from .models import (
     RunOrderRequest,
     SettingsUpdate,
     TemplateRawUpdate,
+    WorkflowBindRequest,
+    WorkflowImportRequest,
 )
 from .postprocess import inspect_image_size
 from .providers import provider_status_list
 from .templates import templates
 from .worker import resolve_provider_for_group, worker
+from .workflows import WORKFLOWS_DIR, delete_workflow, get_workflow_detail, list_workflows, save_workflow_json
 
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
@@ -191,6 +194,67 @@ async def update_template(template_id: str, body: TemplateRawUpdate) -> dict:
 async def delete_template(template_id: str) -> dict:
     if not templates.delete(template_id):
         raise HTTPException(status_code=404, detail="模板不存在")
+    return {"deleted": True}
+
+
+@app.post("/api/templates/{template_id}/bind-workflow")
+async def bind_template_workflow(template_id: str, body: WorkflowBindRequest) -> dict:
+    try:
+        spec = templates.bind_workflow(
+            template_id=template_id,
+            workflow_ref=body.workflow_ref,
+            runninghub_workflow_id=body.runninghub_workflow_id,
+            bindings=[b.model_dump() for b in body.bindings],
+            set_as_default_provider=body.set_as_default_provider,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"template": spec.model_dump()}
+
+
+# ---------------- Workflows (ComfyUI JSON Blueprints & Node Graphs) ----------------
+@app.get("/api/workflows")
+async def api_list_workflows() -> dict:
+    wfs = list_workflows()
+    all_tpls = templates.list_all()
+    for wf in wfs:
+        matched = [t for t in all_tpls if t.workflow_ref == wf["id"]]
+        wf["linked_templates_count"] = len(matched)
+        wf["linked_template_codes"] = [f"{t.code} {t.name}" for t in matched[:8]]
+    return {"items": wfs}
+
+
+@app.get("/api/workflows/{wf_id}")
+async def api_get_workflow(wf_id: str) -> dict:
+    detail = get_workflow_detail(wf_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="工作流不存在")
+    return {"workflow": detail}
+
+
+@app.get("/api/workflows/{wf_id}/download")
+async def api_download_workflow(wf_id: str) -> FileResponse:
+    detail = get_workflow_detail(wf_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="工作流不存在")
+    target = (WORKFLOWS_DIR / detail["filename"]).resolve()
+    target.relative_to(WORKFLOWS_DIR.resolve())
+    return FileResponse(target, filename=detail["filename"], media_type="application/json")
+
+
+@app.post("/api/workflows/import")
+async def api_import_workflow(body: WorkflowImportRequest) -> dict:
+    try:
+        wf = save_workflow_json(body.id, body.raw_json)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"导入失败: {exc}")
+    return {"workflow": wf}
+
+
+@app.delete("/api/workflows/{wf_id}")
+async def api_delete_workflow(wf_id: str) -> dict:
+    if not delete_workflow(wf_id):
+        raise HTTPException(status_code=404, detail="工作流不存在")
     return {"deleted": True}
 
 

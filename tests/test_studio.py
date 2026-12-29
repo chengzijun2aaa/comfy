@@ -250,6 +250,47 @@ prompt_template: "Cinematic Xianxia mist"
             with self.assertRaises(ProviderError):
                 asyncio.run(provider.run(req))
 
+    def test_06_workflows_list_parse_import_and_bind(self) -> None:
+        r_list = self.client.get("/api/workflows")
+        self.assertEqual(r_list.status_code, 200)
+        wfs = r_list.json()["items"]
+        self.assertGreaterEqual(len(wfs), 4)
+        ids = {w["id"] for w in wfs}
+        self.assertIn("wf_01_hybrid_portrait_relight", ids)
+        self.assertIn("wf_02_cosplay_vfx_2stage", ids)
+        self.assertIn("wf_03_ecom_logo_lock", ids)
+        self.assertIn("wf_04_scene_atmosphere_vfx", ids)
+
+        # Verify COS blueprint auto-detected LoadImage x2, Prompt, Negative, Seed
+        cos_wf = next(w for w in wfs if w["id"] == "wf_02_cosplay_vfx_2stage")
+        self.assertGreaterEqual(cos_wf["node_count"], 10)
+        self.assertGreaterEqual(cos_wf["edge_count"], 10)
+        self.assertGreater(cos_wf["linked_templates_count"], 10)
+        binding_sources = {b["source"] for b in cos_wf["auto_bindings"]}
+        self.assertIn("input_image", binding_sources)
+        self.assertIn("ref_image", binding_sources)
+        self.assertIn("prompt", binding_sources)
+        self.assertIn("seed", binding_sources)
+
+        # Download JSON endpoint
+        r_dl = self.client.get("/api/workflows/wf_02_cosplay_vfx_2stage/download")
+        self.assertEqual(r_dl.status_code, 200)
+        self.assertIn("LoadImage", r_dl.text)
+
+        # Import custom ComfyUI API JSON, verify auto-parse, delete
+        import json
+        sample_graph = {
+            "1": {"class_type": "LoadImage", "inputs": {"image": "a.png"}},
+            "2": {"class_type": "CLIPTextEncode", "inputs": {"text": "test prompt"}},
+            "3": {"class_type": "KSampler", "inputs": {"seed": 42, "positive": ["2", 0]}},
+            "4": {"class_type": "SaveImage", "inputs": {"images": ["3", 0]}},
+        }
+        r_imp = self.client.post("/api/workflows/import", json={"id": "test_custom_wf", "raw_json": json.dumps(sample_graph)})
+        self.assertEqual(r_imp.status_code, 200, r_imp.text)
+        self.assertEqual(r_imp.json()["workflow"]["node_count"], 4)
+        self.assertEqual(len(r_imp.json()["workflow"]["auto_bindings"]), 3)
+        self.assertEqual(self.client.delete("/api/workflows/test_custom_wf").status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

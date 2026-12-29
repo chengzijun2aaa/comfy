@@ -5,6 +5,8 @@ const state = {
   activeOrder: null,
   templates: [],
   templateTree: [],
+  workflows: [],
+  activeWorkflowId: null,
   tplCategory: "all",
   tplSubcategory: "all",
   tplQuery: "",
@@ -166,7 +168,7 @@ function closeModal() {
 // ---------- 初始化 ----------
 async function boot() {
   bindStaticEvents();
-  await Promise.all([loadDashboard(), loadTemplates(), loadOrders()]);
+  await Promise.all([loadDashboard(), loadTemplates(), loadWorkflows(), loadOrders()]);
   if (state.orders.length > 0 && !state.activeOrderId) {
     await selectOrder(state.orders[0].id);
   }
@@ -193,6 +195,7 @@ function bindStaticEvents() {
     await copyText(res.text, "已复制小红书/微信选片报价单，可直接发给客户！");
   });
   $("#btn-new-template").addEventListener("click", () => showTemplateEditor(null));
+  $("#btn-import-wf").addEventListener("click", showImportWorkflowModal);
   $("#tpl-search").addEventListener("input", (e) => {
     state.tplQuery = e.target.value.trim().toLowerCase();
     renderTemplates();
@@ -235,6 +238,7 @@ function switchView(view) {
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   if (view === "settings") loadSettings();
+  if (view === "workflows") loadWorkflows();
   if (view === "templates") {
     renderCategoryBars();
     renderTemplates();
@@ -1065,8 +1069,9 @@ function renderTemplates() {
             <span>成本≈¥${estCny} / 建议¥${t.suggested_price_cny} (${margin}%)</span>
           </div>
           <div class="tpl-actions">
-            <button class="btn btn-sm btn-primary" style="flex:1" data-use-tpl="${esc(t.id)}">用此模板开单</button>
-            <button class="btn btn-sm" data-edit-tpl="${esc(t.id)}">编辑 YAML</button>
+            <button class="btn btn-sm btn-primary" style="flex:1" data-use-tpl="${esc(t.id)}">开单</button>
+            <button class="btn btn-sm" data-open-wf="${esc(t.workflow_ref || "")}">工作流</button>
+            <button class="btn btn-sm" data-edit-tpl="${esc(t.id)}">YAML</button>
           </div>
         </div>
       </div>`;
@@ -1078,6 +1083,12 @@ function renderTemplates() {
   });
   $$("[data-edit-tpl]", grid).forEach((btn) => {
     btn.addEventListener("click", () => showTemplateEditor(btn.dataset.editTpl));
+  });
+  $$("[data-open-wf]", grid).forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      if (btn.dataset.openWf) state.activeWorkflowId = btn.dataset.openWf;
+      switchView("workflows");
+    });
   });
   $$("[data-copy-hook]", grid).forEach((btn) => {
     btn.addEventListener("click", () => copyText(btn.dataset.copyHook, "已复制小红书爆款钩子文案"));
@@ -1140,6 +1151,265 @@ async function showTemplateEditor(templateId) {
       <textarea class="yaml-editor" id="m-yaml">${esc(content)}</textarea>
     `,
     footerButtons,
+  });
+}
+
+// ---------- 工作流管线 (可视化 ComfyUI 节点图 + 导入/绑定) ----------
+async function loadWorkflows() {
+  const data = await api("/api/workflows");
+  state.workflows = data.items || [];
+  $("#nav-wf-count").textContent = state.workflows.length;
+  if (!state.activeWorkflowId && state.workflows.length) {
+    state.activeWorkflowId = state.workflows[0].id;
+  } else if (state.activeWorkflowId && !state.workflows.some((w) => w.id === state.activeWorkflowId)) {
+    state.activeWorkflowId = state.workflows[0]?.id || null;
+  }
+  renderWorkflowsView();
+}
+
+function renderWorkflowsView() {
+  const listEl = $("#wf-list-panel");
+  const detailEl = $("#wf-detail-panel");
+  if (!state.workflows.length) {
+    listEl.innerHTML = `<div class="muted" style="padding:14px;">暂无工作流 JSON，请点击右上角导入。</div>`;
+    detailEl.innerHTML = "";
+    return;
+  }
+
+  listEl.innerHTML = state.workflows
+    .map(
+      (wf) => `
+      <div class="wf-card ${wf.id === state.activeWorkflowId ? "active" : ""}" data-wf-id="${esc(wf.id)}">
+        <div class="wf-card-title">${esc(wf.name)}</div>
+        <div class="muted" style="font-size:11.5px;margin-top:3px;">${esc(wf.category)}</div>
+        <div class="wf-card-meta">
+          <span>${wf.node_count} 节点 · ${wf.edge_count} 连线</span>
+          <span>关联 ${wf.linked_templates_count || 0} 套模板</span>
+        </div>
+      </div>`
+    )
+    .join("");
+  $$(".wf-card", listEl).forEach((el) => {
+    el.addEventListener("click", () => {
+      state.activeWorkflowId = el.dataset.wfId;
+      renderWorkflowsView();
+    });
+  });
+
+  const wf = state.workflows.find((w) => w.id === state.activeWorkflowId) || state.workflows[0];
+  if (!wf) return;
+
+  // Group nodes by topological column level for clean left-to-right ComfyUI graph layout
+  const colsMap = new Map();
+  for (const n of wf.nodes) {
+    const lv = n.level || 0;
+    if (!colsMap.has(lv)) colsMap.set(lv, []);
+    colsMap.get(lv).push(n);
+  }
+  const levels = Array.from(colsMap.keys()).sort((a, b) => a - b);
+  const colsHtml = levels
+    .map((lv) => {
+      const nodesHtml = colsMap
+        .get(lv)
+        .map((n) => {
+          const paramPairs = Object.entries(n.params || {})
+            .filter(([k]) => k !== "upload")
+            .slice(0, 3)
+            .map(([k, v]) => `<div><strong>${esc(k)}</strong>: ${esc(String(v).slice(0, 28))}</div>`)
+            .join("");
+          return `
+            <div class="wf-node role-${esc(n.role)}" data-node-id="${esc(n.id)}">
+              <div class="wf-node-head">
+                <span>${esc(n.title)}</span>
+                <span class="wf-node-id">#${esc(n.id)}</span>
+              </div>
+              <div class="wf-node-body">
+                <div class="wf-node-cls">${esc(n.class_type)}</div>
+                ${paramPairs}
+              </div>
+            </div>`;
+        })
+        .join("");
+      return `<div class="wf-col">${nodesHtml}</div>`;
+    })
+    .join("");
+
+  const bindingsRows = (wf.auto_bindings || [])
+    .map(
+      (b) => `<tr><td><code>#${esc(b.node_id)}</code></td><td><code>${esc(b.field_name)}</code></td><td><code>${esc(b.source)}</code></td></tr>`
+    )
+    .join("");
+
+  const tplOptions = buildGroupedTemplateOptions(state.templates.find((t) => t.workflow_ref === wf.id)?.id || "");
+
+  detailEl.innerHTML = `
+    <div class="wf-hero">
+      <div style="flex:1;min-width:260px;">
+        <h2>${esc(wf.name)}</h2>
+        <div class="muted" style="font-size:12.5px;">${esc(wf.summary)}</div>
+        <div class="tag-row" style="margin-top:8px;">
+          ${(wf.required_nodes || []).map((rn) => `<span class="vfx-chip">节点包: ${esc(rn)}</span>`).join("")}
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="btn btn-sm" href="/api/workflows/${esc(wf.id)}/download" download>↓ 下载 ComfyUI JSON</a>
+        ${wf.builtin ? "" : `<button class="btn btn-sm btn-danger" id="btn-del-wf">删除</button>`}
+      </div>
+    </div>
+
+    <div class="wf-runtime-note">
+      <strong>执行逻辑说明：</strong>当前展示的是 <code>workflows/${esc(wf.filename)}</code> 的真实节点拓扑。
+      因为你是 <strong>RX 6800（零本地 GPU）</strong>，本地不会直接运行这些 CUDA 节点；你可以把本 JSON 下载导入 <strong>RunningHub</strong> 搭好/替换真实节点，拿到 <code>workflow_id</code> 后在右下角一键绑定到任意模板即可云端真跑。
+    </div>
+
+    <div class="wf-graph-shell">
+      <div class="wf-canvas" id="wf-canvas">
+        <svg class="wf-edges-svg" id="wf-edges-svg"></svg>
+        ${colsHtml}
+      </div>
+    </div>
+
+    <div class="wf-bottom-grid">
+      <div class="card">
+        <h3>自动识别的 RunningHub 节点注入表</h3>
+        <table class="bind-table">
+          <thead><tr><th>节点 ID</th><th>字段</th><th>动态注入源</th></tr></thead>
+          <tbody>${bindingsRows || `<tr><td colspan="3" class="muted">未识别到 LoadImage/Prompt/Seed 节点</td></tr>`}</tbody>
+        </table>
+        <div class="muted" style="font-size:11.5px;margin-top:10px;">
+          已关联模板（${wf.linked_templates_count || 0} 套）：${esc((wf.linked_template_codes || []).join(" · "))}${wf.linked_templates_count > 8 ? " 等" : ""}
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>一键绑定到模板（切 RunningHub 云端真跑）</h3>
+        <div class="settings-stack">
+          <div class="field">
+            <label>选择目标模板</label>
+            <select id="wf-bind-tpl">${tplOptions}</select>
+          </div>
+          <div class="field">
+            <label>RunningHub Workflow ID</label>
+            <input id="wf-bind-rhid" placeholder="例如：1904136902449209346" />
+          </div>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer;">
+            <input type="checkbox" id="wf-bind-default" checked /> 同时把该模板默认引擎切为 <code>runninghub</code>
+          </label>
+          <button class="btn btn-primary btn-sm" id="btn-bind-wf">保存绑定到模板 YAML</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Draw smooth bezier wires between connected nodes
+  requestAnimationFrame(() => drawWorkflowEdges(wf.edges || []));
+
+  $("#btn-del-wf")?.addEventListener("click", async () => {
+    if (!confirm(`确定删除工作流 ${wf.id} 吗？`)) return;
+    await api(`/api/workflows/${wf.id}`, { method: "DELETE" });
+    state.activeWorkflowId = null;
+    await loadWorkflows();
+    toast("工作流已删除");
+  });
+
+  $("#btn-bind-wf")?.addEventListener("click", async () => {
+    const tid = $("#wf-bind-tpl").value;
+    const rhId = $("#wf-bind-rhid").value.trim();
+    if (!tid) return toast("请选择目标模板", "err");
+    await api(`/api/templates/${tid}/bind-workflow`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        workflow_ref: wf.id,
+        runninghub_workflow_id: rhId,
+        bindings: wf.auto_bindings || [],
+        set_as_default_provider: $("#wf-bind-default").checked,
+      }),
+    });
+    await Promise.all([loadTemplates(), loadWorkflows()]);
+    toast(`已将工作流绑定到模板 ${tid}`);
+  });
+}
+
+function drawWorkflowEdges(edges) {
+  const canvas = $("#wf-canvas");
+  const svg = $("#wf-edges-svg");
+  if (!canvas || !svg) return;
+  const cRect = canvas.getBoundingClientRect();
+  svg.setAttribute("viewBox", `0 0 ${canvas.scrollWidth} ${canvas.scrollHeight}`);
+  const paths = [];
+  for (const e of edges) {
+    const fromEl = canvas.querySelector(`[data-node-id="${CSS.escape(e.from)}"]`);
+    const toEl = canvas.querySelector(`[data-node-id="${CSS.escape(e.to)}"]`);
+    if (!fromEl || !toEl) continue;
+    const f = fromEl.getBoundingClientRect();
+    const t = toEl.getBoundingClientRect();
+    const x1 = f.right - cRect.left;
+    const y1 = f.top + f.height / 2 - cRect.top;
+    const x2 = t.left - cRect.left;
+    const y2 = t.top + t.height / 2 - cRect.top;
+    const dx = Math.max(28, Math.abs(x2 - x1) * 0.5);
+    paths.push(
+      `<path d="M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}" fill="none" stroke="rgba(120,165,245,0.52)" stroke-width="2" />`
+    );
+  }
+  svg.innerHTML = paths.join("");
+}
+
+function showImportWorkflowModal() {
+  openModal({
+    title: "导入 ComfyUI / RunningHub 工作流 (API JSON)",
+    wide: true,
+    bodyHtml: `
+      <div class="muted" style="font-size:12px;">
+        请在 ComfyUI / RunningHub 中选择 <strong>Save (API Format)</strong> 导出 JSON，上传文件或直接粘贴到下方。系统会自动解析节点连线并识别 <code>LoadImage</code> / <code>CLIPTextEncode</code> / <code>KSampler(seed)</code>。
+      </div>
+      <div class="modal-grid-2">
+        <div class="field">
+          <label>工作流 ID（英文/数字/下划线）*</label>
+          <input id="m-wf-id" placeholder="例如：my_rh_cosplay_v1" />
+        </div>
+        <div class="field">
+          <label>选择本地 .json 文件（可选）</label>
+          <input id="m-wf-file" type="file" accept=".json" />
+        </div>
+      </div>
+      <textarea class="yaml-editor" id="m-wf-json" placeholder='{"10": {"class_type": "LoadImage", "inputs": {"image": "input.png"}}}'></textarea>
+    `,
+    footerButtons: [
+      { label: "取消", onClick: closeModal },
+      {
+        label: "解析并导入工作流",
+        cls: "btn-primary",
+        onClick: async () => {
+          const id = $("#m-wf-id").value.trim();
+          const raw_json = $("#m-wf-json").value.trim();
+          if (!id || !raw_json) return toast("请填写工作流 ID 并提供 API JSON 内容", "err");
+          try {
+            const res = await api("/api/workflows/import", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id, raw_json }),
+            });
+            state.activeWorkflowId = res.workflow.id;
+            closeModal();
+            switchView("workflows");
+            await loadWorkflows();
+            toast(`已导入 ${res.workflow.node_count} 个节点，自动识别 ${res.workflow.auto_bindings.length} 个绑定`);
+          } catch (err) {
+            toast(err.message, "err");
+          }
+        },
+      },
+    ],
+  });
+  $("#m-wf-file").addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    $("#m-wf-json").value = await file.text();
+    if (!$("#m-wf-id").value.trim()) {
+      $("#m-wf-id").value = file.name.replace(/\.json$/i, "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48);
+    }
   });
 }
 

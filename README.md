@@ -33,6 +33,18 @@
 2. 浏览器打开 `http://127.0.0.1:8000`。
 3. 默认 `mock` 演示引擎零成本即可联调完整接单、参考图上传、滑块审图、水印预览与 ZIP 交付包。
 
+## 可视化 ComfyUI 工作流管线 (`工作流管线` 菜单)
+仓库内置 `workflows/` 目录下的 **4 套真实可导入 ComfyUI / RunningHub 的 API 格式蓝图 JSON**：
+- `wf_01_hybrid_portrait_relight.json`：人像写实重打光 + 毛孔回贴流（IC-Light + SRPO + 原图五官回贴）
+- `wf_02_cosplay_vfx_2stage.json`：COS 二阶段破壁特效流（原图+场景参考图 → 法术/场景 → 锁脸+假发美瞳精修 → SeedVR2 放大）
+- `wf_03_ecom_logo_lock.json`：电商商品 Logo 绝对锁定流（BiRefNet 抠图锁字 → 场景重绘 → LayerStyle 100% 回贴）
+- `wf_04_scene_atmosphere_vfx.json`：场景氛围造梦特效流（Depth 透视锁定 → 雪景/极光/暴雨霓虹/烟花 → 环境色溢）
+
+在后台 **「工作流管线」** 中可以直接：
+1. 查看每套工作流的 **左右流向节点拓扑与连线**（每套模板卡片上的「工作流」按钮可直达）
+2. 一键 **下载 ComfyUI JSON** 导入 RunningHub 搭建/替换节点
+3. 点击 **「+ 导入 ComfyUI API JSON」** 上传你从 RunningHub / ComfyUI 导出的 `Save (API Format)` 文件，后端自动识别 `LoadImage` / `CLIPTextEncode` / `KSampler(seed)` 节点 ID，填入 `workflow_id` 即可一键绑定到模板
+
 ## 多参考图融合（COS 换景 / 道具 / 穿搭核心能力）
 在任意分组中除了拖入多张客户原图，还可以点 **「+ 上传参考图」** 挂 1 张目标场景 / 仙侠云海 / 战损氛围 / 服装参考图：
 - 自动随任务传入 **OpenAI GPT Image (`image[]`)**、**FLUX fal.ai (`image_urls[]`)**、**Seedream Ark (`image[]`)**、**RunningHub (`ref_image` 节点绑定)**。

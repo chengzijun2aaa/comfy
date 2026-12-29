@@ -1,0 +1,147 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "cos_input.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "COS 原图/漫展场照"
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "scene_vfx_ref.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "目标场景/法阵参考图"
+    }
+  },
+  "14": {
+    "class_type": "RMBGSubjectMask",
+    "inputs": {
+      "image": ["10", 0],
+      "model": "BiRefNet-HR"
+    },
+    "_meta": {
+      "title": "高精度发丝与道具抠图"
+    }
+  },
+  "15": {
+    "class_type": "FaceParsingMask",
+    "inputs": {
+      "image": ["10", 0],
+      "keep_regions": "face,contact_lens,makeup,eyeliner"
+    },
+    "_meta": {
+      "title": "锁脸与美瞳花纹保护蒙版"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Live-action Xianxia or dark fantasy cosplay movie poster, volumetric god rays, embers, silky wig strands",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "正向提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "altered coser face, wrong wig color, smeared weapon, crowd, exhibition carpet, plastic anime skin",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_kontext_or_edit.safetensors"
+    },
+    "_meta": {
+      "title": "一阶段特效底模"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["14", 0],
+      "seed": 88442211,
+      "steps": 28,
+      "cfg": 3.5,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.72
+    },
+    "_meta": {
+      "title": "一阶段场景与法术特效生成"
+    }
+  },
+  "26": {
+    "class_type": "ICLightRelight",
+    "inputs": {
+      "foreground": ["3", 0],
+      "reference": ["11", 0],
+      "positive": ["6", 0],
+      "lighting_mode": "Rim Wrap / VFX Glow"
+    },
+    "_meta": {
+      "title": "二阶段环境光与法术色溢"
+    }
+  },
+  "32": {
+    "class_type": "WigHairAndEyeDetailer",
+    "inputs": {
+      "image": ["26", 0],
+      "mask": ["15", 0],
+      "tame_frizz": 0.65,
+      "eye_catchlight": 0.45
+    },
+    "_meta": {
+      "title": "假发丝丝发亮+美瞳精修"
+    }
+  },
+  "36": {
+    "class_type": "LayerStyleAlphaBlend",
+    "inputs": {
+      "base_image": ["32", 0],
+      "overlay_image": ["10", 0],
+      "mask": ["15", 0],
+      "opacity": 0.8,
+      "feather_px": 18
+    },
+    "_meta": {
+      "title": "原图锁脸与道具锐度回贴"
+    }
+  },
+  "42": {
+    "class_type": "SeedVR2Upscale",
+    "inputs": {
+      "image": ["36", 0],
+      "scale": 2.0,
+      "detail_preservation": "high"
+    },
+    "_meta": {
+      "title": "SeedVR2 高保真 2x 放大"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["42", 0],
+      "filename_prefix": "cosplay_vfx_master"
+    },
+    "_meta": {
+      "title": "输出正片 (SaveImage)"
+    }
+  }
+}

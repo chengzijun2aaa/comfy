@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import yaml
 
 from .config import TEMPLATES_DIR
-from .models import TemplateSpec
+from .models import RunningHubConfig, TemplateSpec
 
 SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,64}$")
 
@@ -40,6 +40,18 @@ FX_INTENSITY_INSTRUCTIONS = {
 }
 
 
+def default_workflow_ref_for(spec: TemplateSpec) -> str:
+    if spec.workflow_ref:
+        return spec.workflow_ref
+    if spec.id == "rh_02_cos_hair_vfx_pipeline" or spec.category == "cosplay":
+        return "wf_02_cosplay_vfx_2stage"
+    if spec.id == "rh_03_ecom_logo_lock" or spec.category in ("ecommerce", "local_biz", "food", "interior"):
+        return "wf_03_ecom_logo_lock"
+    if spec.category == "scene_vfx":
+        return "wf_04_scene_atmosphere_vfx"
+    return "wf_01_hybrid_portrait_relight"
+
+
 class TemplateRegistry:
     def __init__(self, directory: Path = TEMPLATES_DIR) -> None:
         self.directory = directory
@@ -63,6 +75,8 @@ class TemplateRegistry:
                 if not isinstance(data, dict):
                     continue
                 spec = TemplateSpec.model_validate(data)
+                if not spec.workflow_ref:
+                    spec.workflow_ref = default_workflow_ref_for(spec)
                 cache[spec.id] = spec
                 files[spec.id] = path
             self._cache = cache
@@ -199,6 +213,32 @@ class TemplateRegistry:
             self._cache[spec.id] = spec
             self._files[spec.id] = path
         return spec, path
+
+    def bind_workflow(
+        self,
+        template_id: str,
+        workflow_ref: str,
+        runninghub_workflow_id: str,
+        bindings: List[Dict[str, Any]],
+        set_as_default_provider: bool = False,
+    ) -> TemplateSpec:
+        raw = self.get_raw_yaml(template_id)
+        if raw is None:
+            raise ValueError(f"模板不存在: {template_id}")
+        data = yaml.safe_load(raw)
+        if not isinstance(data, dict):
+            raise ValueError("模板 YAML 格式异常")
+        if workflow_ref:
+            data["workflow_ref"] = workflow_ref
+        data["runninghub"] = {
+            "workflow_id": runninghub_workflow_id.strip(),
+            "bindings": bindings,
+        }
+        if set_as_default_provider:
+            data["default_provider"] = "runninghub"
+        new_yaml = yaml.safe_dump(data, allow_unicode=True, sort_keys=False, width=100)
+        spec, _ = self.save_raw_yaml(new_yaml, expected_id=template_id)
+        return spec
 
     def delete(self, template_id: str) -> bool:
         with self._lock:

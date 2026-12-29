@@ -62,6 +62,7 @@ class TemplateSpec(BaseModel):
     )
     preserve_defaults: str = "严格保留人物骨相五官、真实肤质纹理、服化道纹路与文字细节"
     finishing: FinishingProfile = Field(default_factory=FinishingProfile)
+    workflow_ref: str = ""
     runninghub: RunningHubConfig = Field(default_factory=RunningHubConfig)
     sort_order: int = 100
 
@@ -120,3 +121,15 @@ class RunOrderRequest(BaseModel):
 
 class TemplateRawUpdate(BaseModel):
     yaml_content: str
+
+
+class WorkflowImportRequest(BaseModel):
+    id: str = Field(..., pattern=r"^[a-zA-Z0-9_-]{2,64}$")
+    raw_json: str
+
+
+class WorkflowBindRequest(BaseModel):
+    workflow_ref: str = ""
+    runninghub_workflow_id: str = ""
+    bindings: List[RunningHubNodeBinding] = Field(default_factory=list)
+    set_as_default_provider: bool = False
