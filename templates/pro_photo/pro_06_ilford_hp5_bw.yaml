@@ -1,39 +1,54 @@
 id: pro_06_ilford_hp5_bw
-code: "R06"
-name: "黑白银盐 · 经典中画幅艺术肖像"
+code: R06
+name: 黑白银盐 · 经典中画幅艺术肖像
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: studio_master
-subcategory_label: "顶级棚拍质感"
-description: "模拟 Ilford HP5 / 银盐暗房手工冲印，极致立体光影层次、真实皮肤微颗粒与眼神冲击力。"
-viral_hook: "高级摄影师压箱底的黑白色阶，一秒把普通照片拉到展览级"
-vfx_elements: ["银盐黑白阶调", "细腻真实颗粒", "立体轮廓光", "眼神高光锐度"]
-difficulty: "入门直出"
-ref_guide: "无需参考图，极适合情感写真、人物故事、艺术主页封面"
-tags: ["黑白", "银盐", "高级感", "艺术肖像"]
+subcategory_label: 顶级棚拍质感
+description: 模拟 Ilford HP5 / 银盐暗房手工冲印，极致立体光影层次、真实皮肤微颗粒与眼神冲击力。
+viral_hook: 高级摄影师压箱底的黑白色阶，一秒把普通照片拉到展览级
+vfx_elements:
+- 银盐黑白阶调
+- 细腻真实颗粒
+- 立体轮廓光
+- 眼神高光锐度
+difficulty: 入门直出
+ref_guide: 无需参考图，极适合情感写真、人物故事、艺术主页封面
+tags:
+- 黑白
+- 银盐
+- 高级感
+- 艺术肖像
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
-default_quality: medium
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
-est_cost_usd: 0.053
-suggested_price_cny: 39
-accent_from: "#3f3f42"
-accent_to: "#111113"
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#3f3f42'
+accent_to: '#111113'
 sort_order: 6
-preserve_defaults: "严格保持本人五官表情、发丝与原衣物材质纹理"
-prompt_template: >
-  Retouch and convert this exact photograph into a timeless museum-quality black-and-white fine-art portrait printed from
-  Ilford HP5 Plus medium-format negative film (shot on Hasselblad 500C/M, 80mm Planar).
-  Keep the EXACT same person, expression, pose, hairstyle, and exact original clothing untouched.
-  Use refined soft directional side lighting against a gently tonal mid-gray seamless backdrop, sculpting rich silver-gelatin
-  midtones, velvety deep blacks (never crushed), luminous clean highlights on cheekbones, sharp natural eyes, and authentic
-  tactile knit fabric and skin pore detail with subtle classic silver-halide grain.
-realism_suffix: >
-  Authentic monochrome darkroom print realism, natural continuous gray tonal scale, zero harsh digital HDR crunch,
-  zero plastic smoothing, no borders, no text, no date stamps.
-negative_constraints: >
-  Keep strictly monochrome black and white. Do NOT alter face identity or outfit, do NOT add props/effects/scenery/text.
+preserve_defaults: 严格保持本人五官表情、发丝与原衣物材质纹理
+prompt_template: 'Retouch and convert this exact photograph into a timeless museum-quality black-and-white
+  fine-art portrait printed from Ilford HP5 Plus medium-format negative film (shot on Hasselblad 500C/M,
+  80mm Planar). Keep the EXACT same person, expression, pose, hairstyle, and exact original clothing untouched.
+  Use refined soft directional side lighting against a gently tonal mid-gray seamless backdrop, sculpting
+  rich silver-gelatin midtones, velvety deep blacks (never crushed), luminous clean highlights on cheekbones,
+  sharp natural eyes, and authentic tactile knit fabric and skin pore detail with subtle classic silver-halide
+  grain.
+
+  '
+realism_suffix: 'Authentic monochrome darkroom print realism, natural continuous gray tonal scale, zero
+  harsh digital HDR crunch, zero plastic smoothing, no borders, no text, no date stamps.
+
+  '
+negative_constraints: 'Keep strictly monochrome black and white. Do NOT alter face identity or outfit,
+  do NOT add props/effects/scenery/text.
+
+  '
 finishing:
   preset: clean_studio
   grain: 0.02

@@ -1,38 +1,54 @@
 id: korean_05_convenience_store_night
-code: "K05"
-name: "首尔街角 · 便利店夜色橱窗甜酷"
+code: K05
+name: 首尔街角 · 便利店夜色橱窗甜酷
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: korean_sweet
-subcategory_label: "韩系甜妹街拍"
-description: "干净通透的日韩便利店夜晚玻璃橱窗白光映面，街角柔和景深，少女日常甜酷氛围爆表。"
-viral_hook: "楼下便利店也能拍出日韩青春电影感？清冷甜酷夜拍神器"
-vfx_elements: ["橱窗柔和面光", "蓝调街夜背景", "清透水润妆面", "细腻夜景颗粒"]
-difficulty: "进阶特效"
-ref_guide: "无需参考图，日常私服/针织/卫衣效果极自然"
-tags: ["便利店", "日韩夜拍", "甜酷", "氛围感"]
+subcategory_label: 韩系甜妹街拍
+description: 干净通透的日韩便利店夜晚玻璃橱窗白光映面，街角柔和景深，少女日常甜酷氛围爆表。
+viral_hook: 楼下便利店也能拍出日韩青春电影感？清冷甜酷夜拍神器
+vfx_elements:
+- 橱窗柔和面光
+- 蓝调街夜背景
+- 清透水润妆面
+- 细腻夜景颗粒
+difficulty: 进阶特效
+ref_guide: 无需参考图，日常私服/针织/卫衣效果极自然
+tags:
+- 便利店
+- 日韩夜拍
+- 甜酷
+- 氛围感
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
+recommended_providers:
+- openai_gpt
+- flux_fal
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
 est_cost_usd: 0.014
-suggested_price_cny: 39
-accent_from: "#324961"
-accent_to: "#121821"
+suggested_price_cny: 8.8
+accent_from: '#324961'
+accent_to: '#121821'
 sort_order: 13
-preserve_defaults: "严格保持本人五官辨识度、发型与原穿搭，保留真实皮肤质感"
-prompt_template: >
-  Place this EXACT same young East Asian woman—strictly preserving her real facial identity and original outfit—standing casually
-  outside a bright clean glass convenience store window on a quiet Seoul residential street at dusk/night.
-  Clean soft cool-white storefront light gently illuminates her face and hair edge naturally, contrasting softly against the calm
-  deep indigo evening street and muted distant city lights bokeh. Subtle fresh Korean sweet-cool makeup (clean translucent skin
-  with fine pores, light pink cheek flush, glossy soft rose lips, delicate crisp lashes). Candid 35mm filmic night portrait,
+preserve_defaults: 严格保持本人五官辨识度、发型与原穿搭，保留真实皮肤质感
+prompt_template: 'Place this EXACT same young East Asian woman—strictly preserving her real facial identity
+  and original outfit—standing casually outside a bright clean glass convenience store window on a quiet
+  Seoul residential street at dusk/night. Clean soft cool-white storefront light gently illuminates her
+  face and hair edge naturally, contrasting softly against the calm deep indigo evening street and muted
+  distant city lights bokeh. Subtle fresh Korean sweet-cool makeup (clean translucent skin with fine pores,
+  light pink cheek flush, glossy soft rose lips, delicate crisp lashes). Candid 35mm filmic night portrait,
   natural subtle ISO grain, zero unreadable garbled shop logos, zero plastic gloss.
-realism_suffix: >
-  Authentic candid Seoul night street snapshot, realistic mixed storefront illumination, subtle fine night film grain, real skin texture.
-negative_constraints: >
-  Do NOT alter face or outfit, do NOT add cyberpunk neon overload or fake logos/text/date stamps, do NOT smooth out skin pores.
+
+  '
+realism_suffix: 'Authentic candid Seoul night street snapshot, realistic mixed storefront illumination,
+  subtle fine night film grain, real skin texture.
+
+  '
+negative_constraints: 'Do NOT alter face or outfit, do NOT add cyberpunk neon overload or fake logos/text/date
+  stamps, do NOT smooth out skin pores.
+
+  '
 finishing:
   preset: cool_editorial
   grain: 0.016

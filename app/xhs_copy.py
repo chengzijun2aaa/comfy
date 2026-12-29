@@ -87,27 +87,34 @@ def estimate_order_quote(
     retry_factor: float = 1.25,
     rush_multiplier: float = 1.0,
     discount_rate: float = 1.0,
+    flat_cost_cny: float = 0.0,
 ) -> Dict[str, Any]:
-    """Transparent unit economics calculator so operators never underprice."""
-    q_mult = {"low": 0.45, "medium": 1.0, "high": 2.1}.get(quality, 1.0)
-    per_try_cny = unit_cost_usd * q_mult * usd_to_cny
-    gpu_post_cny = 0.08  # Rough RunningHub/cloud overhead margin per shot
+    """Transparent unit economics calculator supporting flat per-image pricing."""
+    if flat_cost_cny > 0:
+        per_try_cny = flat_cost_cny
+        gpu_post_cny = 0.0
+    else:
+        q_mult = {"low": 0.45, "medium": 1.0, "high": 2.1}.get(quality, 1.0)
+        per_try_cny = unit_cost_usd * q_mult * usd_to_cny
+        gpu_post_cny = 0.05
     total_calls = max(1, image_count) * max(1, variants) * retry_factor
     hard_cost_cny = round(total_calls * per_try_cny + image_count * gpu_post_cny, 2)
-    break_even_cny = round(hard_cost_cny * 1.15, 2)
-    raw_quote = image_count * suggested_unit_price_cny * rush_multiplier * discount_rate
-    # Keep minimum healthy profit floor
-    recommended_quote_cny = round(max(raw_quote, break_even_cny * 3.0), 0)
+    break_even_cny = round(hard_cost_cny * 1.2, 2)
+    # Apply gentle bundle discount automatically for 5+ and 9+ images
+    bundle_mult = 0.85 if image_count >= 9 else (0.90 if image_count >= 5 else 1.0)
+    raw_quote = image_count * suggested_unit_price_cny * bundle_mult * rush_multiplier * discount_rate
+    recommended_quote_cny = round(max(raw_quote, break_even_cny * 3.0), 1)
     profit_cny = round(recommended_quote_cny - hard_cost_cny, 2)
     margin_pct = round((profit_cny / recommended_quote_cny) * 100, 1) if recommended_quote_cny > 0 else 0.0
+    bundle_note = "（已享九宫格 85 折）" if image_count >= 9 else ("（已享 5 张套餐 9 折）" if image_count >= 5 else "")
 
     quote_msg = (
         f"【修图方案报价参考】\n"
         f"• 数量：{image_count} 张原图（含每图 {variants} 版候选挑片，质量档位 {quality}）\n"
-        f"• 标准流程：原图锁主体 → 场景/特效/光影融合 → 真实光学质感收尾 → 水印预览确认 → 无水印高清终稿\n"
-        f"• 预计报价：¥{int(recommended_quote_cny)}（折合 ¥{round(recommended_quote_cny / max(1, image_count), 1)}/张）"
-        + ("（含加急）" if rush_multiplier > 1.0 else "")
-        + "\n• 修改边界：含 2 次小微调，确认满意后交付无水印高清图。"
+        f"• 标准流程：保留五官/原穿搭/真毛孔 → 实景与光影融合 → 光学调色收尾 → 水印预览确认 → 无水印原图\n"
+        f"• 预计报价：¥{recommended_quote_cny:g}（折合 ¥{round(recommended_quote_cny / max(1, image_count), 1):g}/张）{bundle_note}"
+        + (" · 加急" if rush_multiplier > 1.0 else "")
+        + "\n• 修改边界：含 2 次小微调，确认满意后交付高清无水印图。"
     )
     return {
         "hard_cost_cny": hard_cost_cny,

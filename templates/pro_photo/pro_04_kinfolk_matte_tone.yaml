@@ -1,40 +1,54 @@
 id: pro_04_kinfolk_matte_tone
-code: "R04"
-name: "时尚杂志内页 · 暖棕哑光质感"
+code: R04
+name: 时尚杂志内页 · 暖棕哑光质感
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: natural_editorial
-subcategory_label: "自然光杂志精修"
-description: "类似《Kinfolk》《Monocle》内页人物肖像：克制低饱和暖灰棕调、哑光肤感、柔润暗部与真实衣料质感。"
-viral_hook: "为什么高级感总显贵？克制低饱和暖灰棕+哑光真皮肤质感"
-vfx_elements: ["Kinfolk低饱和", "哑光真实肤感", "柔润暗部层次", "细微画册颗粒"]
-difficulty: "进阶特效"
-ref_guide: "无需参考图，极适合博主主页、品牌主理人、艺术人像"
-tags: ["杂志内页", "高级灰", "低饱和", "显贵"]
+subcategory_label: 自然光杂志精修
+description: 类似《Kinfolk》《Monocle》内页人物肖像：克制低饱和暖灰棕调、哑光肤感、柔润暗部与真实衣料质感。
+viral_hook: 为什么高级感总显贵？克制低饱和暖灰棕+哑光真皮肤质感
+vfx_elements:
+- Kinfolk低饱和
+- 哑光真实肤感
+- 柔润暗部层次
+- 细微画册颗粒
+difficulty: 进阶特效
+ref_guide: 无需参考图，极适合博主主页、品牌主理人、艺术人像
+tags:
+- 杂志内页
+- 高级灰
+- 低饱和
+- 显贵
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
+recommended_providers:
+- openai_gpt
+- flux_fal
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
-est_cost_usd: 0.08
-suggested_price_cny: 49
-accent_from: "#5a4e42"
-accent_to: "#1b1815"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 7.9
+accent_from: '#5a4e42'
+accent_to: '#1b1815'
 sort_order: 4
-preserve_defaults: "严格保持本人五官气质、原衣服与自然肤质肌理不变"
-prompt_template: >
-  Color-grade and subtly retouch this exact portrait to resemble an editorial feature inside Kinfolk or Gentlewoman magazine,
-  photographed on medium-format film (Mamiya RZ67, 110mm f/2.8) under soft diffused overcast window light.
-  Keep the EXACT same person, expression, hairstyle, and exact original clothing untouched.
-  Deepen shadow richness gently, mute loud saturation into refined earthy taupe, warm sand, and matte charcoal tones,
-  lift blacks slightly for an analog print feel, and keep skin natural, velvety-matte, and rich in fine authentic pore texture.
-  Plain matte warm-greige plaster wall backdrop with restrained natural vignette and crisp tactile knit texture.
-realism_suffix: >
-  Printed editorial magazine photography realism, subtle medium-format film grain, calm restrained dynamic range,
-  zero glossy AI highlight sheen, zero synthetic lighting effects.
-negative_constraints: >
-  Do NOT swap clothing or location, do NOT add sun shafts/dust/snow/flare/magic, do NOT smooth away skin pores,
-  do NOT add text, logos, frames, or date stamps.
+preserve_defaults: 严格保持本人五官气质、原衣服与自然肤质肌理不变
+prompt_template: 'Color-grade and subtly retouch this exact portrait to resemble an editorial feature
+  inside Kinfolk or Gentlewoman magazine, photographed on medium-format film (Mamiya RZ67, 110mm f/2.8)
+  under soft diffused overcast window light. Keep the EXACT same person, expression, hairstyle, and exact
+  original clothing untouched. Deepen shadow richness gently, mute loud saturation into refined earthy
+  taupe, warm sand, and matte charcoal tones, lift blacks slightly for an analog print feel, and keep
+  skin natural, velvety-matte, and rich in fine authentic pore texture. Plain matte warm-greige plaster
+  wall backdrop with restrained natural vignette and crisp tactile knit texture.
+
+  '
+realism_suffix: 'Printed editorial magazine photography realism, subtle medium-format film grain, calm
+  restrained dynamic range, zero glossy AI highlight sheen, zero synthetic lighting effects.
+
+  '
+negative_constraints: 'Do NOT swap clothing or location, do NOT add sun shafts/dust/snow/flare/magic,
+  do NOT smooth away skin pores, do NOT add text, logos, frames, or date stamps.
+
+  '
 finishing:
   preset: warm_film
   grain: 0.017

@@ -1,42 +1,59 @@
 id: pro_01_hasselblad_studio
-code: "R01"
-name: "哈苏中画幅 · 商业影棚自然精修"
+code: R01
+name: 哈苏中画幅 · 商业影棚自然精修
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: studio_master
-subcategory_label: "顶级棚拍质感"
-description: "严格保留本人五官、原穿搭与真实皮肤毛孔，模拟哈苏 X2D + Profoto 大柔光箱 + Capture One 干净商业精修。"
-viral_hook: "放大 300% 看得到毛孔和织物绒毛，这才是 ¥2000/组 商业精修感"
-vfx_elements: ["Profoto柔光箱", "自然肤质精修", "真实针织肌理", "无缝灰棚背景"]
-difficulty: "入门直出"
-ref_guide: "无需参考图，普通室内白墙/居家半身照即可出商业影棚级精修"
-tags: ["哈苏", "去塑料感", "保留毛孔", "真实精修"]
+subcategory_label: 顶级棚拍质感
+description: 严格保留本人五官、原穿搭与真实皮肤毛孔，模拟哈苏 X2D + Profoto 大柔光箱 + Capture One 干净商业精修。
+viral_hook: 放大 300% 看得到毛孔和织物绒毛，这才是 ¥2000/组 商业精修感
+vfx_elements:
+- Profoto柔光箱
+- 自然肤质精修
+- 真实针织肌理
+- 无缝灰棚背景
+difficulty: 入门直出
+ref_guide: 无需参考图，普通室内白墙/居家半身照即可出商业影棚级精修
+tags:
+- 哈苏
+- 去塑料感
+- 保留毛孔
+- 真实精修
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal", "runninghub"]
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
-est_cost_usd: 0.08
-suggested_price_cny: 49
-accent_from: "#42464f"
-accent_to: "#17191d"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#42464f'
+accent_to: '#17191d'
 sort_order: 1
-preserve_defaults: "严格保持本人五官骨相、发型刘海、原衣服款式颜色、真实皮肤毛孔与自然眼神光，绝不换脸换装"
-prompt_template: >
-  Perform subtle, museum-grade commercial portrait retouching on this exact photograph as if it were shot on a
-  Hasselblad X2D 100C medium-format camera with an 80mm f/1.9 lens, lit by a large feathered Profoto softbox octabox,
-  and hand-retouched using frequency separation in Capture One and Photoshop.
-  Keep the EXACT same person, facial identity, expression, hairstyle, and exact original clothing untouched.
-  Clean up only minor temporary skin blemishes, stray unruly hairs, and uneven oily glare while preserving 100% authentic
-  skin pores, fine peach fuzz, subtle natural under-eye contours, realistic knit fabric fibers, and genuine organic catchlights.
-  Refine the existing plain studio wall into a clean, seamless neutral warm-gray photographic backdrop with subtle natural light falloff—
-  ZERO fantasy elements, ZERO dramatic fake glow, ZERO CGI haze.
-realism_suffix: >
-  Raw authentic editorial photography finish, balanced neutral color science, natural matte skin tones, subtle true micro-contrast,
-  no plastic smoothing, no overly blurred bokeh, no HDR halo, no artificial lens flare, no text or date stamp.
-negative_constraints: >
-  Do NOT change outfit, do NOT swap into costume, do NOT add snow/sparks/particles/neon/fantasy backgrounds, do NOT alter facial structure,
-  do NOT add artificial studio glow or fake skin shine, do NOT add watermarks, borders, or date stamps.
+preserve_defaults: 严格保持本人五官骨相、发型刘海、原衣服款式颜色、真实皮肤毛孔与自然眼神光，绝不换脸换装
+prompt_template: 'Perform subtle, museum-grade commercial portrait retouching on this exact photograph
+  as if it were shot on a Hasselblad X2D 100C medium-format camera with an 80mm f/1.9 lens, lit by a large
+  feathered Profoto softbox octabox, and hand-retouched using frequency separation in Capture One and
+  Photoshop. Keep the EXACT same person, facial identity, expression, hairstyle, and exact original clothing
+  untouched. Clean up only minor temporary skin blemishes, stray unruly hairs, and uneven oily glare while
+  preserving 100% authentic skin pores, fine peach fuzz, subtle natural under-eye contours, realistic
+  knit fabric fibers, and genuine organic catchlights. Refine the existing plain studio wall into a clean,
+  seamless neutral warm-gray photographic backdrop with subtle natural light falloff— ZERO fantasy elements,
+  ZERO dramatic fake glow, ZERO CGI haze.
+
+  '
+realism_suffix: 'Raw authentic editorial photography finish, balanced neutral color science, natural matte
+  skin tones, subtle true micro-contrast, no plastic smoothing, no overly blurred bokeh, no HDR halo,
+  no artificial lens flare, no text or date stamp.
+
+  '
+negative_constraints: 'Do NOT change outfit, do NOT swap into costume, do NOT add snow/sparks/particles/neon/fantasy
+  backgrounds, do NOT alter facial structure, do NOT add artificial studio glow or fake skin shine, do
+  NOT add watermarks, borders, or date stamps.
+
+  '
 finishing:
   preset: clean_studio
   grain: 0.011

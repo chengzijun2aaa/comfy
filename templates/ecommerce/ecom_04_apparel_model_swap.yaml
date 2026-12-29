@@ -27,8 +27,8 @@ recommended_providers:
 default_quality: medium
 default_aspect_ratio: '3:4'
 default_fx_intensity: 标准出片
-est_cost_usd: 0.038
-suggested_price_cny: 49
+est_cost_usd: 0.014
+suggested_price_cny: 14.9
 accent_from: '#4b4656'
 accent_to: '#19171e'
 sort_order: 40

@@ -24,11 +24,11 @@ recommended_providers:
 - openai_gpt
 - flux_fal
 - seedream
-default_quality: medium
+default_quality: high
 default_aspect_ratio: '3:4'
 default_fx_intensity: 标准出片
-est_cost_usd: 0.053
-suggested_price_cny: 35
+est_cost_usd: 0.014
+suggested_price_cny: 8.8
 accent_from: '#805434'
 accent_to: '#241812'
 sort_order: 90

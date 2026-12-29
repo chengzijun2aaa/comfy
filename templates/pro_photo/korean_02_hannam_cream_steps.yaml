@@ -1,45 +1,60 @@
 id: korean_02_hannam_cream_steps
-code: "K02"
-name: "汉南洞 · 奶油石阶元气甜妹街拍"
+code: K02
+name: 汉南洞 · 奶油石阶元气甜妹街拍
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: korean_sweet
-subcategory_label: "韩系甜妹街拍"
-description: "明快通透的奶油米白石材买手店街景 + 树影斑驳早春阳光 + 清纯减龄韩系淡妆，小红书点赞收藏率最高的甜妹配方。"
-viral_hook: "被问爆的首尔汉南洞奶油风街拍，其实原图就是家里白墙拍的"
-vfx_elements: ["汉南洞奶油石墙", "斑驳树影阳光", "减龄纯欲妆感", "清透奶油色调"]
-difficulty: "高定爆款"
-ref_guide: "无需参考图，白墙/日常穿搭直出韩国杂志级清新甜妹街拍"
-tags: ["汉南洞", "奶油风", "甜妹", "小红书热门"]
+subcategory_label: 韩系甜妹街拍
+description: 明快通透的奶油米白石材买手店街景 + 树影斑驳早春阳光 + 清纯减龄韩系淡妆，小红书点赞收藏率最高的甜妹配方。
+viral_hook: 被问爆的首尔汉南洞奶油风街拍，其实原图就是家里白墙拍的
+vfx_elements:
+- 汉南洞奶油石墙
+- 斑驳树影阳光
+- 减龄纯欲妆感
+- 清透奶油色调
+difficulty: 高定爆款
+ref_guide: 无需参考图，白墙/日常穿搭直出韩国杂志级清新甜妹街拍
+tags:
+- 汉南洞
+- 奶油风
+- 甜妹
+- 小红书热门
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
+recommended_providers:
+- openai_gpt
+- flux_fal
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
 est_cost_usd: 0.014
-suggested_price_cny: 39
-accent_from: "#7e7264"
-accent_to: "#27221d"
+suggested_price_cny: 8.8
+accent_from: '#7e7264'
+accent_to: '#27221d'
 sort_order: 10
-preserve_defaults: "严格保持本人五官骨相、自然甜笑与原米色针织开衫不变，绝不换脸换装"
-prompt_template: >
-  Re-photograph this EXACT same young East Asian woman—strictly preserving her real facial identity, gentle smile,
-  and exact cream ribbed knit cardigan over a white tee—standing casually along sunlit cream-limestone boutique steps
-  in Seoul's Hannam-dong neighborhood on a crisp clear spring afternoon.
-  Add ultra-natural, fresh Korean "clean-girl sweet" makeup: even luminous complexion preserving fine real skin pores,
-  hint of apricot-pink blush, natural feathered brows, crisp dainty lashes, sheer glossy coral-pink balm lips, and softly
-  airy tousled dark hair catching bright natural sunlight along the crown and strands.
-  Replace the blank wall completely with authentic Hannam-dong architecture: textured pale beige limestone facade,
-  clean black iron handrail, glass boutique storefront reflecting soft blue sky and street trees, fresh green foliage casting
-  delicate organic leaf shadows, and creamy sunlit street bokeh.
-  Captured on Sony A7RV / Leica Q3 (50mm f/1.8) with bright airy high-key natural daylight, clean pastel cream-and-sage tones,
-  zero over-smoothing, zero plastic sheen, 100% genuine candid Seoul fashion blogger photograph.
-realism_suffix: >
-  Authentic high-key Korean lifestyle street photography, delicate honest skin texture, natural knit texture,
-  airy soft highlights, subtle fine optical grain, zero fake filter look, zero garbled storefront text.
-negative_constraints: >
-  Do NOT morph her face into a generic AI doll, do NOT change her knit cardigan, do NOT over-whiten or blur skin pores,
-  do NOT add fake sparkle stickers, borders, text, or date stamps.
+preserve_defaults: 严格保持本人五官骨相、自然甜笑与原米色针织开衫不变，绝不换脸换装
+prompt_template: 'Re-photograph this EXACT same young East Asian woman—strictly preserving her real facial
+  identity, gentle smile, and exact cream ribbed knit cardigan over a white tee—standing casually along
+  sunlit cream-limestone boutique steps in Seoul''s Hannam-dong neighborhood on a crisp clear spring afternoon.
+  Add ultra-natural, fresh Korean "clean-girl sweet" makeup: even luminous complexion preserving fine
+  real skin pores, hint of apricot-pink blush, natural feathered brows, crisp dainty lashes, sheer glossy
+  coral-pink balm lips, and softly airy tousled dark hair catching bright natural sunlight along the crown
+  and strands. Replace the blank wall completely with authentic Hannam-dong architecture: textured pale
+  beige limestone facade, clean black iron handrail, glass boutique storefront reflecting soft blue sky
+  and street trees, fresh green foliage casting delicate organic leaf shadows, and creamy sunlit street
+  bokeh. Captured on Sony A7RV / Leica Q3 (50mm f/1.8) with bright airy high-key natural daylight, clean
+  pastel cream-and-sage tones, zero over-smoothing, zero plastic sheen, 100% genuine candid Seoul fashion
+  blogger photograph.
+
+  '
+realism_suffix: 'Authentic high-key Korean lifestyle street photography, delicate honest skin texture,
+  natural knit texture, airy soft highlights, subtle fine optical grain, zero fake filter look, zero garbled
+  storefront text.
+
+  '
+negative_constraints: 'Do NOT morph her face into a generic AI doll, do NOT change her knit cardigan,
+  do NOT over-whiten or blur skin pores, do NOT add fake sparkle stickers, borders, text, or date stamps.
+
+  '
 finishing:
   preset: soft_korean
   grain: 0.01

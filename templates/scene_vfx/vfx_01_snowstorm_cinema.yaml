@@ -27,8 +27,8 @@ recommended_providers:
 default_quality: medium
 default_aspect_ratio: '3:4'
 default_fx_intensity: 电影强化
-est_cost_usd: 0.053
-suggested_price_cny: 45
+est_cost_usd: 0.014
+suggested_price_cny: 7.9
 accent_from: '#3e566e'
 accent_to: '#161e26'
 sort_order: 10

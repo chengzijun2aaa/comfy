@@ -1,43 +1,59 @@
 id: pro_07_heritage_sunlit_apartment
-code: "R07"
-name: "实景大片 · 法式老洋房午后窗景"
+code: R07
+name: 实景大片 · 法式老洋房午后窗景
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: real_location
-subcategory_label: "实景氛围大片"
-description: "彻底告别干瘪白灰墙！将人物无缝置入真实老洋房/巴黎公寓的午后纱帘、人字拼木地板与法式线条空间，100% 真实相机光影。"
-viral_hook: "别在白墙傻拍了！一张原图直接搬进 ¥3000/小时 法式老洋房摄影基地"
-vfx_elements: ["法式石膏线条", "白纱窗帘逆光", "午后实景光影", "85mm真实空间景深"]
-difficulty: "高定爆款"
-ref_guide: "无需参考图，白墙/卧室照直出真实约拍基地质感"
-tags: ["老洋房", "法式", "实景置换", "小红书爆款"]
+subcategory_label: 实景氛围大片
+description: 彻底告别干瘪白灰墙！将人物无缝置入真实老洋房/巴黎公寓的午后纱帘、人字拼木地板与法式线条空间，100% 真实相机光影。
+viral_hook: 别在白墙傻拍了！一张原图直接搬进 ¥3000/小时 法式老洋房摄影基地
+vfx_elements:
+- 法式石膏线条
+- 白纱窗帘逆光
+- 午后实景光影
+- 85mm真实空间景深
+difficulty: 高定爆款
+ref_guide: 无需参考图，白墙/卧室照直出真实约拍基地质感
+tags:
+- 老洋房
+- 法式
+- 实景置换
+- 小红书爆款
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
+recommended_providers:
+- openai_gpt
+- flux_fal
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
 est_cost_usd: 0.014
-suggested_price_cny: 49
-accent_from: "#6e6253"
-accent_to: "#201c17"
+suggested_price_cny: 9.9
+accent_from: '#6e6253'
+accent_to: '#201c17'
 sort_order: 7
-preserve_defaults: "严格保持本人五官骨相、自然微笑神态与原米色针织开衫款式颜色，绝不换脸"
-prompt_template: >
-  Place this EXACT person—preserving her exact facial identity, gentle eyes, wispy dark bangs, and exact cream ribbed knit cardigan
-  over a white tee—naturally into a real, lived-in sunlit Shanghai/Parisian heritage apartment editorial photoshoot.
-  Replace the plain boring wall completely with an authentic, architecturally rich interior: tall French double windows draped in
-  gently billowing sheer ivory linen curtains, warm afternoon sunlight streaming diagonally across muted plaster wainscoting and
-  cream crown moldings, a hint of dark oak herringbone furniture, a vintage ceramic vase with subtle olive branches softly out of focus
-  in the background, and a natural woven chair edge nearby.
-  Relax the lighting into rich editorial contrast: warm luminous window key light sculpting her cheekbone and cardigan knit fibers,
-  soft open natural shadow side, subtle warm bounce fill, real optical depth of field (Canon R5 / Hasselblad X2D, 85mm f/2.0).
-  ZERO fantasy, ZERO CGI sheen, 100% indistinguishable from a real ¥5,000 magazine location shoot.
-realism_suffix: >
-  Authentic high-end location photography, true continuous dynamic range, visible skin pores and natural hair flyaways,
-  real architectural perspective and natural color bleed, whisper-fine film grain, zero plastic smoothing, zero fake HDR halo.
-negative_constraints: >
-  Do NOT leave a flat empty blank wall, do NOT change her outfit into costumes, do NOT alter her facial identity,
-  do NOT add snow/sparks/fantasy magic/neon/date stamps/text/watermarks.
+preserve_defaults: 严格保持本人五官骨相、自然微笑神态与原米色针织开衫款式颜色，绝不换脸
+prompt_template: 'Place this EXACT person—preserving her exact facial identity, gentle eyes, wispy dark
+  bangs, and exact cream ribbed knit cardigan over a white tee—naturally into a real, lived-in sunlit
+  Shanghai/Parisian heritage apartment editorial photoshoot. Replace the plain boring wall completely
+  with an authentic, architecturally rich interior: tall French double windows draped in gently billowing
+  sheer ivory linen curtains, warm afternoon sunlight streaming diagonally across muted plaster wainscoting
+  and cream crown moldings, a hint of dark oak herringbone furniture, a vintage ceramic vase with subtle
+  olive branches softly out of focus in the background, and a natural woven chair edge nearby. Relax the
+  lighting into rich editorial contrast: warm luminous window key light sculpting her cheekbone and cardigan
+  knit fibers, soft open natural shadow side, subtle warm bounce fill, real optical depth of field (Canon
+  R5 / Hasselblad X2D, 85mm f/2.0). ZERO fantasy, ZERO CGI sheen, 100% indistinguishable from a real ¥5,000
+  magazine location shoot.
+
+  '
+realism_suffix: 'Authentic high-end location photography, true continuous dynamic range, visible skin
+  pores and natural hair flyaways, real architectural perspective and natural color bleed, whisper-fine
+  film grain, zero plastic smoothing, zero fake HDR halo.
+
+  '
+negative_constraints: 'Do NOT leave a flat empty blank wall, do NOT change her outfit into costumes, do
+  NOT alter her facial identity, do NOT add snow/sparks/fantasy magic/neon/date stamps/text/watermarks.
+
+  '
 finishing:
   preset: warm_film
   grain: 0.013

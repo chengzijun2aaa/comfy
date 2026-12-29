@@ -783,7 +783,7 @@ function showNewOrderModal(presetTemplateId = null, presetProfileId = null) {
   const profId = typeof presetProfileId === "string" && presetProfileId ? presetProfileId : null;
   const prof = profId ? state.profiles.find((p) => p.id === profId) : null;
   const tpl = tplId ? tplById(tplId) : (prof?.preferred_template_id ? tplById(prof.preferred_template_id) : null);
-  const defaultQuote = Math.round((tpl ? tpl.suggested_price_cny * 5 : 299) * (prof?.discount_rate || 1.0));
+  const defaultQuote = tpl ? Math.round(tpl.suggested_price_cny * 5 * 0.9 * (prof?.discount_rate || 1.0)) : 39;
   const profOpts = [
     `<option value="">不绑定档案（临时散客）</option>`,
     ...state.profiles.map((p) => `<option value="${esc(p.id)}" ${p.id === profId ? "selected" : ""}>[${p.kind === "cos_char" ? "COS角色" : p.kind === "brand" ? "品牌" : "客户"}] ${esc(p.name)}</option>`),
@@ -1694,8 +1694,8 @@ async function runPricingCalc() {
     <div class="calc-kpis">
       <div class="kpi-box"><div class="kpi-label">预计硬成本 (含重试)</div><div class="kpi-value text-amber">¥${res.hard_cost_cny.toFixed(2)}</div></div>
       <div class="kpi-box"><div class="kpi-label">保本底价</div><div class="kpi-value">¥${res.break_even_cny.toFixed(2)}</div></div>
-      <div class="kpi-box"><div class="kpi-label">建议对外报价</div><div class="kpi-value text-green">¥${res.recommended_quote_cny.toFixed(0)}</div></div>
-      <div class="kpi-box"><div class="kpi-label">预计净毛利</div><div class="kpi-value text-green">¥${res.profit_cny.toFixed(0)} (${res.margin_pct}%)</div></div>
+      <div class="kpi-box"><div class="kpi-label">建议对外报价</div><div class="kpi-value text-green">¥${Number(res.recommended_quote_cny).toFixed(1).replace(/\.0$/, "")}</div></div>
+      <div class="kpi-box"><div class="kpi-label">预计净毛利</div><div class="kpi-value text-green">¥${Number(res.profit_cny).toFixed(1).replace(/\.0$/, "")} (${res.margin_pct}%)</div></div>
     </div>
     <pre class="calc-quote-pre" id="calc-quote-pre">${esc(res.quote_message)}</pre>
     <button class="btn btn-sm" id="btn-copy-quote">📋 一键复制报价话术发客户</button>

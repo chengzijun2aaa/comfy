@@ -1,39 +1,53 @@
 id: pro_05_real_film_street
-code: "R05"
-name: "高级纪实 · 柔和日光清冷灰棚"
+code: R05
+name: 高级纪实 · 柔和日光清冷灰棚
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: natural_editorial
-subcategory_label: "自然光杂志精修"
-description: "冷暖平衡、极干净的高级灰绿质感，适合清冷文艺、建筑感/极简穿搭与设计师肖像精修。"
-viral_hook: "零廉价滤镜感！像极了美术馆自然天窗下随手按的那一张"
-vfx_elements: ["美术馆天窗光", "清冷中性灰调", "极致真实衣料", "柔和景深衰减"]
-difficulty: "入门直出"
-ref_guide: "无需参考图，白/灰/米/黑极简穿搭出片极稳"
-tags: ["清冷", "极简", "美术馆光", "高级灰"]
+subcategory_label: 自然光杂志精修
+description: 冷暖平衡、极干净的高级灰绿质感，适合清冷文艺、建筑感/极简穿搭与设计师肖像精修。
+viral_hook: 零廉价滤镜感！像极了美术馆自然天窗下随手按的那一张
+vfx_elements:
+- 美术馆天窗光
+- 清冷中性灰调
+- 极致真实衣料
+- 柔和景深衰减
+difficulty: 入门直出
+ref_guide: 无需参考图，白/灰/米/黑极简穿搭出片极稳
+tags:
+- 清冷
+- 极简
+- 美术馆光
+- 高级灰
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
-default_quality: medium
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
-est_cost_usd: 0.053
-suggested_price_cny: 39
-accent_from: "#454e52"
-accent_to: "#16191b"
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#454e52'
+accent_to: '#16191b'
 sort_order: 5
-preserve_defaults: "严格保持本人五官骨相、原头发与原穿搭细节不变"
-prompt_template: >
-  Retouch this exact portrait to evoke a serene contemporary gallery portrait shot under soft overhead museum skylight on a
-  Fujifilm GFX 100S (80mm f/1.7). Keep the EXACT same person, expression, pose, hairstyle, and exact original clothing.
-  Refine lighting into clean, balanced cool-neutral directional skylight with airy, unhurried tonal transitions against a
-  smooth muted slate-gray matte wall. Preserve completely authentic skin texture, individual eyelashes, fine knit yarn relief,
-  and calm understated neutral colors—polished commercial retouching that stays 100% faithful and believable.
-realism_suffix: >
-  Contemporary fine-art commercial photography, crystal-clean optics, delicate fine grain, balanced natural shadows,
-  zero artificial glow, zero beauty-filter smoothing.
-negative_constraints: >
-  Do NOT change outfit or add scenery/effects, do NOT create cartoon saturation or dramatic orange-blue grading,
-  do NOT add text or date stamps.
+preserve_defaults: 严格保持本人五官骨相、原头发与原穿搭细节不变
+prompt_template: 'Retouch this exact portrait to evoke a serene contemporary gallery portrait shot under
+  soft overhead museum skylight on a Fujifilm GFX 100S (80mm f/1.7). Keep the EXACT same person, expression,
+  pose, hairstyle, and exact original clothing. Refine lighting into clean, balanced cool-neutral directional
+  skylight with airy, unhurried tonal transitions against a smooth muted slate-gray matte wall. Preserve
+  completely authentic skin texture, individual eyelashes, fine knit yarn relief, and calm understated
+  neutral colors—polished commercial retouching that stays 100% faithful and believable.
+
+  '
+realism_suffix: 'Contemporary fine-art commercial photography, crystal-clean optics, delicate fine grain,
+  balanced natural shadows, zero artificial glow, zero beauty-filter smoothing.
+
+  '
+negative_constraints: 'Do NOT change outfit or add scenery/effects, do NOT create cartoon saturation or
+  dramatic orange-blue grading, do NOT add text or date stamps.
+
+  '
 finishing:
   preset: cool_editorial
   grain: 0.012

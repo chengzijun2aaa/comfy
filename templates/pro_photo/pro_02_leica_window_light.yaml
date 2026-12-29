@@ -1,41 +1,56 @@
 id: pro_02_leica_window_light
-code: "R02"
-name: "徕卡 M11 · 窗边自然侧光肖像"
+code: R02
+name: 徕卡 M11 · 窗边自然侧光肖像
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: natural_editorial
-subcategory_label: "自然光杂志精修"
-description: "保持原场景真实克制感，将平淡白光升级为真实百叶窗/落地窗自然柔和侧光，肤色高级温润通透。"
-viral_hook: "别再用假滤镜了，真正的氛围感就是干净的一束真实自然窗光"
-vfx_elements: ["自然窗侧光", "柔和阴影过渡", "徕卡色彩科学", "原生发丝高光"]
-difficulty: "入门直出"
-ref_guide: "无需参考图，白墙/客厅/卧室原图直出高级摄影师私房光感"
-tags: ["徕卡", "自然光", "真实感", "耐看"]
+subcategory_label: 自然光杂志精修
+description: 保持原场景真实克制感，将平淡白光升级为真实百叶窗/落地窗自然柔和侧光，肤色高级温润通透。
+viral_hook: 别再用假滤镜了，真正的氛围感就是干净的一束真实自然窗光
+vfx_elements:
+- 自然窗侧光
+- 柔和阴影过渡
+- 徕卡色彩科学
+- 原生发丝高光
+difficulty: 入门直出
+ref_guide: 无需参考图，白墙/客厅/卧室原图直出高级摄影师私房光感
+tags:
+- 徕卡
+- 自然光
+- 真实感
+- 耐看
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
+recommended_providers:
+- openai_gpt
+- flux_fal
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
-est_cost_usd: 0.08
-suggested_price_cny: 49
-accent_from: "#5c5349"
-accent_to: "#1e1b17"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.014
+suggested_price_cny: 5.9
+accent_from: '#5c5349'
+accent_to: '#1e1b17'
 sort_order: 2
-preserve_defaults: "严格保持本人五官神态、原头发造型、原衣服材质与真实皮肤细节不变"
-prompt_template: >
-  Retouch and gently relight this exact photograph to look like an authentic candid editorial portrait shot on a
-  Leica M11 with a Summilux-M 50mm f/1.4 ASPH lens next to a tall apartment window.
-  Keep the EXACT same person, expression, pose, hairstyle, and exact original clothing.
-  Replace flat indoor lighting with refined soft directional natural daylight coming from the side window, creating gentle
-  sculpted shadow modeling across the face and soft realistic light falloff across the existing matte plaster wall.
-  Apply ultra-restrained frequency-separation skin retouching preserving fine pores, subtle freckles, natural lip lines,
-  and authentic knitted yarn texture. Rich neutral-warm Leica tonal curve with clean natural shadows.
-realism_suffix: >
-  Genuine unforced camera photograph, natural optical roll-off, whisper-subtle sensor grain, true skin translucency,
-  zero AI smoothness, zero fake bokeh overload, zero orange-teal filter look.
-negative_constraints: >
-  Do NOT change clothing, do NOT replace location with fantasy/outdoor/scenic backdrops, do NOT add particles/snow/sparks/light beams,
-  do NOT add artificial makeup or alter face identity, do NOT add date stamps or text.
+preserve_defaults: 严格保持本人五官神态、原头发造型、原衣服材质与真实皮肤细节不变
+prompt_template: 'Retouch and gently relight this exact photograph to look like an authentic candid editorial
+  portrait shot on a Leica M11 with a Summilux-M 50mm f/1.4 ASPH lens next to a tall apartment window.
+  Keep the EXACT same person, expression, pose, hairstyle, and exact original clothing. Replace flat indoor
+  lighting with refined soft directional natural daylight coming from the side window, creating gentle
+  sculpted shadow modeling across the face and soft realistic light falloff across the existing matte
+  plaster wall. Apply ultra-restrained frequency-separation skin retouching preserving fine pores, subtle
+  freckles, natural lip lines, and authentic knitted yarn texture. Rich neutral-warm Leica tonal curve
+  with clean natural shadows.
+
+  '
+realism_suffix: 'Genuine unforced camera photograph, natural optical roll-off, whisper-subtle sensor grain,
+  true skin translucency, zero AI smoothness, zero fake bokeh overload, zero orange-teal filter look.
+
+  '
+negative_constraints: 'Do NOT change clothing, do NOT replace location with fantasy/outdoor/scenic backdrops,
+  do NOT add particles/snow/sparks/light beams, do NOT add artificial makeup or alter face identity, do
+  NOT add date stamps or text.
+
+  '
 finishing:
   preset: warm_film
   grain: 0.014

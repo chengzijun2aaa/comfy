@@ -23,11 +23,11 @@ default_provider: openai_gpt
 recommended_providers:
 - openai_gpt
 - flux_fal
-default_quality: medium
+default_quality: high
 default_aspect_ratio: '4:3'
 default_fx_intensity: 克制真实
-est_cost_usd: 0.053
-suggested_price_cny: 49
+est_cost_usd: 0.014
+suggested_price_cny: 9.9
 accent_from: '#455259'
 accent_to: '#181d20'
 sort_order: 30

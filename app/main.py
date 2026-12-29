@@ -310,6 +310,10 @@ async def api_pricing_estimate(body: PricingEstimateRequest) -> dict:
         rate = float(settings.get("usd_to_cny") or config.usd_to_cny)
     except ValueError:
         rate = config.usd_to_cny
+    try:
+        flat_cny = float(settings.get("openai_flat_cost_cny") or 0.0)
+    except ValueError:
+        flat_cny = 0.0
     res = estimate_order_quote(
         image_count=body.image_count,
         unit_cost_usd=spec.est_cost_usd,
@@ -320,6 +324,7 @@ async def api_pricing_estimate(body: PricingEstimateRequest) -> dict:
         retry_factor=body.retry_factor,
         rush_multiplier=body.rush_multiplier,
         discount_rate=body.discount_rate,
+        flat_cost_cny=flat_cny,
     )
     return {"template": {"id": spec.id, "code": spec.code, "name": spec.name}, **res}
 

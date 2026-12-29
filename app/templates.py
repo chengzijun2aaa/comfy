@@ -168,7 +168,14 @@ class TemplateRegistry:
 
     def render_menu_text(self) -> str:
         """Generate ready-to-send Xiaohongshu / WeChat preset menu text."""
-        lines = ["【小红书爆款视觉工坊 · 模板选片菜单】", "报编号即可开单（保留本人五官/真实毛孔/服饰道具细节，拒绝假面 AI）：", ""]
+        lines = [
+            "【小红书爆款精修工坊 · 选片菜单 & 套餐价】",
+            "保留本人五官 / 真毛孔 / 原穿搭，零 AI 假面，先发水印图满意再交高清原图：",
+            "★ 体验钩子：¥3.9 / 1 张（任选编号试质感）",
+            "★ 日常/甜妹爆款包：¥29.9 / 5 张 · ¥49.9 / 9 张（朋友圈九宫格）",
+            "★ 实景大片/COS高定包：¥39.9 / 4 张 · ¥79 / 9 张",
+            "",
+        ]
         for cat in self.category_tree():
             lines.append(f"■ {cat['label']}（{cat['count']} 款）")
             for sub in cat["subcategories"]:
@@ -176,9 +183,9 @@ class TemplateRegistry:
                 lines.append(f"  ▸ {sub['label']}")
                 for t in sub_items:
                     vfx = f" [{'/'.join(t.vfx_elements[:3])}]" if t.vfx_elements else ""
-                    lines.append(f"    {t.code} {t.name}{vfx} — ¥{int(t.suggested_price_cny)}/张")
+                    lines.append(f"    {t.code} {t.name}{vfx} — ¥{t.suggested_price_cny:g}/张")
             lines.append("")
-        lines.append("注：可附 1 张场景/穿搭/氛围参考图定制融合；多张套装或 B 端包月享阶梯价。")
+        lines.append("注：可附 1 张参考图定制场景；包月或电商整店批量可再享 7-8 折。")
         return "\n".join(lines)
 
     def get(self, template_id: str) -> Optional[TemplateSpec]:

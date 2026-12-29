@@ -1,46 +1,62 @@
 id: korean_01_seongsu_cafe_street
-code: "K01"
-name: "首尔圣水洞 · 红砖咖啡街甜妹妆造"
+code: K01
+name: 首尔圣水洞 · 红砖咖啡街甜妹妆造
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: korean_sweet
-subcategory_label: "韩系甜妹街拍"
-description: "小红书爆单王！清透韩系淡妆（柔粉腮红+太阳花睫毛+水润浅粉唇，保留真毛孔）+ 真实首尔圣水洞红砖咖啡街自然日光街拍。"
-viral_hook: "不用飞首尔！白墙原图一秒出圣水洞 10w+ 赞韩系甜妹街拍"
-vfx_elements: ["韩系清透淡妆", "圣水洞红砖街", "绿植咖啡门头", "富士X100VI通透感"]
-difficulty: "高定爆款"
-ref_guide: "无需参考图，白墙/自拍原图即可出真实韩国街头闺蜜抓拍感"
-tags: ["韩系", "甜妹", "圣水洞", "爆款引流"]
+subcategory_label: 韩系甜妹街拍
+description: 小红书爆单王！清透韩系淡妆（柔粉腮红+太阳花睫毛+水润浅粉唇，保留真毛孔）+ 真实首尔圣水洞红砖咖啡街自然日光街拍。
+viral_hook: 不用飞首尔！白墙原图一秒出圣水洞 10w+ 赞韩系甜妹街拍
+vfx_elements:
+- 韩系清透淡妆
+- 圣水洞红砖街
+- 绿植咖啡门头
+- 富士X100VI通透感
+difficulty: 高定爆款
+ref_guide: 无需参考图，白墙/自拍原图即可出真实韩国街头闺蜜抓拍感
+tags:
+- 韩系
+- 甜妹
+- 圣水洞
+- 爆款引流
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
+recommended_providers:
+- openai_gpt
+- flux_fal
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
 est_cost_usd: 0.014
-suggested_price_cny: 39
-accent_from: "#8a5c52"
-accent_to: "#2b1d1a"
+suggested_price_cny: 8.8
+accent_from: '#8a5c52'
+accent_to: '#2b1d1a'
 sort_order: 9
-preserve_defaults: "严格保持本人五官骨相与脸型辨识度、保留原米色针织开衫款式颜色、保留真实皮肤毛孔与自然微笑"
-prompt_template: >
-  Transform this portrait of the EXACT same young East Asian woman—strictly preserving her facial identity, eyes, smile,
-  and exact cream ribbed knit cardigan over a white tee—into an effortlessly viral candid street-style photograph taken
-  in Seoul's Seongsu-dong café alley on a bright mild morning.
-  Elevate her beauty look with ULTRA-SUBTLE, realistic everyday Korean sweet-girl makeup: clean translucent skin keeping
-  real pores (zero wax blur), soft peach-pink blush swept lightly across cheekbones, delicate natural curled lashes and
-  tiny subtle under-eye brightening, softly hydrated sheer rose-pink lips, and freshly brushed silky airy wispy bangs.
-  Replace the blank wall completely with an authentic sunlit Seoul red-brick boutique café exterior: minimalist warm cream
-  awning, potted olive and rosemary plants, pale stone sidewalk, gentle green street tree shadow dappled across the wall
-  behind her, softly defocused pedestrians/parked bicycle far down the lane.
-  Shot candidly by a skilled friend on a Fujifilm X100VI (35mm equivalent, f/2.2): crisp bright natural daylight,
-  slight warm sunlit hair halo, airy clean highlights, gentle neutral film colors—ZERO fake HDR, ZERO plastic beauty-app look,
-  100% genuine Xiaohongshu viral Seoul café snapshot.
-realism_suffix: >
-  Authentic candid Korean street-snap realism, luminous yet tactile real skin texture with subtle pores, crisp knit fibers,
-  soft optical depth of field, whisper-fine film grain, zero AI waxiness, zero date stamps or readable fake shop signs.
-negative_constraints: >
-  Do NOT alter her facial bone structure or turn her into a generic influencer face, do NOT change her cream cardigan into costumes,
-  do NOT add heavy fake makeup or anime filters, do NOT leave a blank indoor wall, do NOT add garbled Korean/English text or watermarks.
+preserve_defaults: 严格保持本人五官骨相与脸型辨识度、保留原米色针织开衫款式颜色、保留真实皮肤毛孔与自然微笑
+prompt_template: 'Transform this portrait of the EXACT same young East Asian woman—strictly preserving
+  her facial identity, eyes, smile, and exact cream ribbed knit cardigan over a white tee—into an effortlessly
+  viral candid street-style photograph taken in Seoul''s Seongsu-dong café alley on a bright mild morning.
+  Elevate her beauty look with ULTRA-SUBTLE, realistic everyday Korean sweet-girl makeup: clean translucent
+  skin keeping real pores (zero wax blur), soft peach-pink blush swept lightly across cheekbones, delicate
+  natural curled lashes and tiny subtle under-eye brightening, softly hydrated sheer rose-pink lips, and
+  freshly brushed silky airy wispy bangs. Replace the blank wall completely with an authentic sunlit Seoul
+  red-brick boutique café exterior: minimalist warm cream awning, potted olive and rosemary plants, pale
+  stone sidewalk, gentle green street tree shadow dappled across the wall behind her, softly defocused
+  pedestrians/parked bicycle far down the lane. Shot candidly by a skilled friend on a Fujifilm X100VI
+  (35mm equivalent, f/2.2): crisp bright natural daylight, slight warm sunlit hair halo, airy clean highlights,
+  gentle neutral film colors—ZERO fake HDR, ZERO plastic beauty-app look, 100% genuine Xiaohongshu viral
+  Seoul café snapshot.
+
+  '
+realism_suffix: 'Authentic candid Korean street-snap realism, luminous yet tactile real skin texture with
+  subtle pores, crisp knit fibers, soft optical depth of field, whisper-fine film grain, zero AI waxiness,
+  zero date stamps or readable fake shop signs.
+
+  '
+negative_constraints: 'Do NOT alter her facial bone structure or turn her into a generic influencer face,
+  do NOT change her cream cardigan into costumes, do NOT add heavy fake makeup or anime filters, do NOT
+  leave a blank indoor wall, do NOT add garbled Korean/English text or watermarks.
+
+  '
 finishing:
   preset: soft_korean
   grain: 0.011

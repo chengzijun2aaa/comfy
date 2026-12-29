@@ -1,38 +1,54 @@
 id: korean_03_yeonnam_bakery
-code: "K03"
-name: "延南洞 · 奶油面包店门口少女街拍"
+code: K03
+name: 延南洞 · 奶油面包店门口少女街拍
 category: pro_photo
-category_label: "高级摄影精修"
+category_label: 高级摄影精修
 subcategory: korean_sweet
-subcategory_label: "韩系甜妹街拍"
-description: "木框玻璃橱窗 + 暖黄面包店氛围 + 户外柔和午后日光，打造治愈甜美韩剧女主街头感。"
-viral_hook: "韩剧女主同款延南洞面包店抓拍，原图直出清甜治愈感"
-vfx_elements: ["木框玻璃橱窗", "暖调面包店散景", "韩系软萌淡妆", "午后自然柔光"]
-difficulty: "进阶特效"
-ref_guide: "无需参考图，白墙/居家半身照直接变韩剧街拍"
-tags: ["延南洞", "面包店", "治愈系", "甜妹"]
+subcategory_label: 韩系甜妹街拍
+description: 木框玻璃橱窗 + 暖黄面包店氛围 + 户外柔和午后日光，打造治愈甜美韩剧女主街头感。
+viral_hook: 韩剧女主同款延南洞面包店抓拍，原图直出清甜治愈感
+vfx_elements:
+- 木框玻璃橱窗
+- 暖调面包店散景
+- 韩系软萌淡妆
+- 午后自然柔光
+difficulty: 进阶特效
+ref_guide: 无需参考图，白墙/居家半身照直接变韩剧街拍
+tags:
+- 延南洞
+- 面包店
+- 治愈系
+- 甜妹
 default_provider: openai_gpt
-recommended_providers: ["openai_gpt", "flux_fal"]
+recommended_providers:
+- openai_gpt
+- flux_fal
 default_quality: high
-default_aspect_ratio: "3:4"
-default_fx_intensity: "克制真实"
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
 est_cost_usd: 0.014
-suggested_price_cny: 39
-accent_from: "#7a6650"
-accent_to: "#241d17"
+suggested_price_cny: 8.8
+accent_from: '#7a6650'
+accent_to: '#241d17'
 sort_order: 11
-preserve_defaults: "严格保持本人五官辨识度、发型与原衣服材质颜色不变"
-prompt_template: >
-  Place this EXACT same young East Asian woman—strictly preserving her real facial identity and original outfit—standing naturally
-  outside a cozy wooden-framed artisan bakery window in Seoul's Yeonnam-dong on a pleasant golden-soft afternoon.
-  Subtle realistic Korean everyday sweet makeup: luminous natural skin keeping fine pores, soft rosy cheek tint, delicate curled lashes,
-  sheer rosy-peach lip gloss, softly airy hair strands. Warm blurred bakery interior glows softly behind the clean glass window
-  with delicate potted plants and sunlit street trees outside. Shot on Fujifilm X100VI, 35mm f/2, crisp candid daylight realism,
-  zero readable fake text, zero plastic skin.
-realism_suffix: >
-  Authentic candid Korean street photography, natural filmic warmth, honest skin micro-texture, subtle fine grain, zero AI waxiness.
-negative_constraints: >
-  Do NOT alter facial identity or outfit, do NOT add garbled shop signage text, borders, sparkles, or date stamps.
+preserve_defaults: 严格保持本人五官辨识度、发型与原衣服材质颜色不变
+prompt_template: 'Place this EXACT same young East Asian woman—strictly preserving her real facial identity
+  and original outfit—standing naturally outside a cozy wooden-framed artisan bakery window in Seoul''s
+  Yeonnam-dong on a pleasant golden-soft afternoon. Subtle realistic Korean everyday sweet makeup: luminous
+  natural skin keeping fine pores, soft rosy cheek tint, delicate curled lashes, sheer rosy-peach lip
+  gloss, softly airy hair strands. Warm blurred bakery interior glows softly behind the clean glass window
+  with delicate potted plants and sunlit street trees outside. Shot on Fujifilm X100VI, 35mm f/2, crisp
+  candid daylight realism, zero readable fake text, zero plastic skin.
+
+  '
+realism_suffix: 'Authentic candid Korean street photography, natural filmic warmth, honest skin micro-texture,
+  subtle fine grain, zero AI waxiness.
+
+  '
+negative_constraints: 'Do NOT alter facial identity or outfit, do NOT add garbled shop signage text, borders,
+  sparkles, or date stamps.
+
+  '
 finishing:
   preset: warm_film
   grain: 0.012
