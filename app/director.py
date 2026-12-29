@@ -689,12 +689,15 @@ async def render_one(p:Plan, *, intermediate=False):
             _set_progress("calling_provider", "正在云端模型推理渲染中…", 42, active=True)
             result=await provider.run(req)
         except Exception as exc:
+            import re
+            raw_err = re.sub(r"sk-[A-Za-z0-9_-]{8,}", "sk-***", f"{type(exc).__name__}: {exc}")
+            print(f"[director] provider error ({p.engine}): {raw_err}", flush=True)
             reason = str(exc).lower()
             if any(flag in reason for flag in ("authenticationerror","key status is not active","http 401","http 403")):
-                raise HTTPException(502, "模型通道鉴权失败，请核对密钥状态、模型权限和服务商通道。未自动重试。") from exc
+                raise HTTPException(502, f"模型通道鉴权失败，请核对密钥状态、模型权限和服务商通道。未自动重试。（{raw_err[:180]}）") from exc
             if "http 429" in reason:
-                raise HTTPException(502, "模型通道限流或额度不足，请核对账户。未自动重试。") from exc
-            raise HTTPException(502,"生成请求未完成，请检查云端任务记录、工作流 ID 或模型权限。未自动重试或切换引擎。") from exc
+                raise HTTPException(502, f"模型通道限流或额度不足，请核对账户。未自动重试。（{raw_err[:180]}）") from exc
+            raise HTTPException(502, f"生成请求未完成，请检查云端任务记录、工作流 ID 或模型权限。未自动重试或切换引擎。（{raw_err[:220]}）") from exc
     _set_progress("finishing", "正在进行边缘融合与画质收尾…", 84, active=True)
     return await run_in_threadpool(finish,p,draft,mask,result.image_bytes,result.model,result.remote_task_id,result.cost_usd,
                                    "stage" if intermediate else "directed")
