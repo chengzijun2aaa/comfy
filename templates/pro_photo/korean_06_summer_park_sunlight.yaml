@@ -1,0 +1,43 @@
+id: korean_06_summer_park_sunlight
+code: "K06"
+name: "初夏公园 · 林荫草坪氧气甜妹"
+category: pro_photo
+category_label: "高级摄影精修"
+subcategory: korean_sweet
+subcategory_label: "韩系甜妹街拍"
+description: "首尔森林/公园大草坪 + 通透嫩绿枝叶光斑 + 日韩清爽元气淡妆，最讨喜的治愈系甜妹头像/主页图。"
+viral_hook: "头像/小红书封面直接换这张！初夏氧气绿光斑甜妹谁能顶得住"
+vfx_elements: ["嫩绿树影光斑", "通透奶油逆光", "元气果汁淡妆", "空气感发丝"]
+difficulty: "入门直出"
+ref_guide: "无需参考图，白/米/浅色穿搭绝配"
+tags: ["初夏", "森林公园", "氧气感", "头像神器"]
+default_provider: openai_gpt
+recommended_providers: ["openai_gpt", "flux_fal"]
+default_quality: high
+default_aspect_ratio: "3:4"
+default_fx_intensity: "克制真实"
+est_cost_usd: 0.014
+suggested_price_cny: 35
+accent_from: "#4c6e50"
+accent_to: "#1a261c"
+sort_order: 14
+preserve_defaults: "严格保持本人五官骨相与原穿搭不变，肤色通透自然不发绿"
+prompt_template: >
+  Place this EXACT same young East Asian woman—strictly preserving her real facial identity and original outfit—standing along
+  a sunlit lawn path in Seoul Forest Park under lush fresh early-summer green trees.
+  Soft bright dappled sunlight filters through leaves creating gentle golden-green bokeh behind while clean open shade flatters
+  her face with ZERO green color cast. Subtle Korean fresh juice-tint sweet makeup (bright luminous skin retaining fine real pores,
+  soft peach blush, dainty curled lashes, hydrated sheer pink lips, soft sunlit hair edge glow). Shot on Canon R5 85mm f/1.8,
+  natural airy Japanese-Korean portrait color science, 100% genuine outdoor photography.
+realism_suffix: >
+  Authentic bright outdoor park portrait realism, honest skin texture, crisp airy hair strands, subtle grain, zero beauty-app blur.
+negative_constraints: >
+  Do NOT alter face identity or outfit, do NOT create green skin cast or fake glowing sun flare, do NOT add text or date stamps.
+finishing:
+  preset: soft_korean
+  grain: 0.01
+  contrast: 1.02
+  saturation: 1.02
+  warmth: 0.02
+  sharpen: 0.28
+  vignette: 0.02

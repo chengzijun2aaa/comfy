@@ -1,0 +1,43 @@
+id: korean_04_jeju_coastal_breeze
+code: "K04"
+name: "济州岛 · 蓝海石墙微风甜妹大片"
+category: pro_photo
+category_label: "高级摄影精修"
+subcategory: korean_sweet
+subcategory_label: "韩系甜妹街拍"
+description: "济州岛火山石矮墙 + 清澈蔚蓝海平面 + 微风吹拂发丝的氧气感甜妹度假照，小红书夏季爆款。"
+viral_hook: "不用买机票去济州岛！一张原图吹到海风清透蓝天甜妹大片"
+vfx_elements: ["蔚蓝海平面", "济州石墙小路", "微风发丝感", "氧气清透蓝调"]
+difficulty: "高定爆款"
+ref_guide: "无需参考图，白/米/蓝系日常穿搭出片最绝"
+tags: ["济州岛", "海边", "氧气感", "清透"]
+default_provider: openai_gpt
+recommended_providers: ["openai_gpt", "flux_fal"]
+default_quality: high
+default_aspect_ratio: "3:4"
+default_fx_intensity: "克制真实"
+est_cost_usd: 0.014
+suggested_price_cny: 45
+accent_from: "#41738f"
+accent_to: "#162630"
+sort_order: 12
+preserve_defaults: "严格保持本人五官骨相与原穿搭不变，真实阳光不过度惨白"
+prompt_template: >
+  Place this EXACT same young East Asian woman—strictly preserving her real facial identity and original outfit—on a sunlit
+  coastal lane on Jeju Island overlooking crisp turquoise-blue ocean water and pale morning clouds, beside a textured dark volcanic
+  stone low wall and swaying wild coastal grass.
+  Subtle realistic Korean clean-sweet makeup (luminous tactile skin with real pores, hint of coral blush, delicate curled lashes,
+  fresh tinted lip balm) and gentle sea breeze softly lifting a few realistic loose hair strands. Bright clean airy daylight,
+  Fujifilm Classic Chrome natural blue-and-cream coastal tones, crisp 50mm f/2 optical realism, zero fake HDR or plastic blur.
+realism_suffix: >
+  Genuine outdoor coastal lifestyle portrait, authentic breezy hair motion, real skin pores, crisp fabric weave, subtle fine grain.
+negative_constraints: >
+  Do NOT alter face identity or outfit, do NOT oversaturate neon blue sea, do NOT add sparkles, text, or date stamps.
+finishing:
+  preset: clean_studio
+  grain: 0.011
+  contrast: 1.03
+  saturation: 1.02
+  warmth: 0.0
+  sharpen: 0.3
+  vignette: 0.02
