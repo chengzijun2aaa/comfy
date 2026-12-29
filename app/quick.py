@@ -3,7 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 
 from . import director, series
@@ -83,6 +83,32 @@ def catalog():
             "groups":{**GROUPS,"C":"COS","V":"场景特效"},"featured":FEATURED,"engine":engine}
 
 
+RETOUCH_LEVELS = {
+    "none": "",
+    "natural": "人像自然提气色精修：柔和去除面部暗沉发黄与多余油光，肤色均匀透亮显白净，自然淡化黑眼圈、痘印与深法令纹，保留真实皮肤毛孔与本人辨识度，杜绝塑料磨皮。",
+    "polished": "人像精致上镜精修：提亮肤色去黄气呈现清透好气色，适度收紧下颌线与脸颊轮廓、自然淡化双下巴，轻度优化体态显瘦挺拔，提升发顶蓬松度（高颅顶）并加清透伪素颜淡妆，在保持一眼认出是本人的前提下显著提升上镜颜值，杜绝假面网红脸。",
+    "glam": "商业杂志级高定上镜精修：打造白皙通透奶油好肤质、明显紧致瘦脸与清晰下颌线、体态显瘦拉长比例、修饰副乳与斜方肌、精致清透眼妆唇妆与立体高光，大幅提升整体美感与气场，同时保留本人核心五官神韵，绝不换脸或塑料磨皮。",
+}
+RETOUCH_TAGS = {
+    "brighten": "去除面部暗黄与菜色，肤色匀净提亮、清透白净有血色",
+    "slim_face": "适度瘦脸收紧下颌线与脸颊轮廓，自然淡化双下巴（避免锥子脸畸变）",
+    "slim_body": "轻度显瘦优化身形比例，自然收腰、瘦手臂与修饰斜方肌，体态舒展挺拔",
+    "clean_skin": "细腻去除痘印、斑点、红血丝与油光，自然淡化黑眼圈、泪沟和法令纹",
+    "makeup": "增添高级清透伪素颜淡妆、自然提气色唇色与灵动眼神光",
+    "hair_volume": "适度提升发顶蓬松度（高颅顶显脸小），抚平毛躁碎发",
+}
+
+
+def build_retouch_prompt(level: str, tags: list[str]) -> str:
+    parts = []
+    if level in RETOUCH_LEVELS and RETOUCH_LEVELS[level]:
+        parts.append(RETOUCH_LEVELS[level])
+    tag_texts = [RETOUCH_TAGS[k] for k in dict.fromkeys(tags) if k in RETOUCH_TAGS]
+    if tag_texts:
+        parts.append("重点精修项：" + "；".join(tag_texts) + "。")
+    return "".join(parts)
+
+
 class QuickRun(BaseModel):
     model_config=ConfigDict(extra="forbid")
     template_id: str
@@ -90,6 +116,8 @@ class QuickRun(BaseModel):
     engine: Literal["openai_gpt","seedream"]
     keep_pose: bool = True
     extra: series.Text = ""
+    retouch_level: Literal["none","natural","polished","glam"] = "natural"
+    retouch_tags: list[Literal["brighten","slim_face","slim_body","clean_skin","makeup","hair_volume"]] = Field(default_factory=list, max_length=6)
 
 
 def product_mask(source):
@@ -128,7 +156,11 @@ def make_plan(req):
     k=group(t)
     person=k not in ("I","G","Y","U")
     if person:
-        rules="以原照为唯一人物参考，保留人数、五官比例、年龄、发际线、肤色与身份特征。只出现原有真人，镜中反射不要变成第二个人。"
+        retouch_text=build_retouch_prompt(req.retouch_level,req.retouch_tags)
+        if retouch_text:
+            rules="以原照为唯一人物参考，保留人数、本人核心五官神韵与身份辨识度（一眼认出是本人，不换脸），只出现原有真人，镜中反射不要变成第二个人。"+retouch_text
+        else:
+            rules="以原照为唯一人物参考，保留人数、五官比例、年龄、发际线、肤色与身份特征。只出现原有真人，镜中反射不要变成第二个人。"
         pose=("优先保留原照姿态、表情、头部角度和原穿搭，忽略模板中冲突的姿势与服装要求。"
               if req.keep_pose else "依模板安排自然动作与服装，避免遮脸，手指完整。")
     else:

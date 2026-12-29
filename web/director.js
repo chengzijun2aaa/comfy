@@ -71,6 +71,27 @@ ${flowPanel}
   <label class="dc-prompt" for="dc-notes">补充要求 <small>选填</small></label>
   <textarea id="dc-notes" maxlength="500" rows="3" placeholder="例如，换成白色连衣裙，背景是日落时的海边"></textarea>
   <div id="dc-keep">${Object.entries(keepOptions).map(([k,v])=>`<label><input id="dc-keep-${k}" type="checkbox">保留${v}</label>`).join('')}</div>
+  <div class="retouch-box" id="dc-retouch-box" style="margin-top:12px">
+    <div class="retouch-head">
+      <span>✦ 人像精修与颜值微调</span>
+      <small>不换脸 · 告别黄脸显胖</small>
+    </div>
+    <div class="retouch-levels" id="dc-retouch-levels">
+      <button type="button" class="retouch-level-btn" data-level="none" aria-pressed="false">原生态</button>
+      <button type="button" class="retouch-level-btn" data-level="natural" aria-pressed="true">自然提气色</button>
+      <button type="button" class="retouch-level-btn" data-level="polished" aria-pressed="false">精致上镜</button>
+      <button type="button" class="retouch-level-btn" data-level="glam" aria-pressed="false">精修拉满</button>
+    </div>
+    <div class="retouch-tags" id="dc-retouch-tags">
+      <button type="button" class="retouch-tag-btn" data-tag="brighten" aria-pressed="true">✨ 去黄提亮</button>
+      <button type="button" class="retouch-tag-btn" data-tag="clean_skin" aria-pressed="true">💧 去瑕淡纹</button>
+      <button type="button" class="retouch-tag-btn" data-tag="slim_face" aria-pressed="false">💎 微瘦脸/下颌线</button>
+      <button type="button" class="retouch-tag-btn" data-tag="slim_body" aria-pressed="false">🌿 显瘦/体态优化</button>
+      <button type="button" class="retouch-tag-btn" data-tag="makeup" aria-pressed="false">💄 清透淡妆</button>
+      <button type="button" class="retouch-tag-btn" data-tag="hair_volume" aria-pressed="false">☁️ 高颅顶顺发</button>
+    </div>
+    <p class="retouch-hint" id="dc-retouch-hint">自然提气色：去除暗黄油光、淡化黑眼圈与法令纹，保留真实肤质与本人辨识度。</p>
+  </div>
   </div>
   <details id="dc-advanced">
     <summary>${icon('M3 6h4m4 0h10M3 18h10m4 0h4M7 4h4v4H7zm6 12h4v4h-4z')}高级设置<span id="dc-summary"></span></summary>
@@ -149,6 +170,52 @@ $('extraToggle').onclick=()=>{
   const toggle=$('extraToggle')
   toggle.setAttribute('aria-expanded',toggle.getAttribute('aria-expanded')!=='true')
 }
+let dcRetouchLevel='natural'
+const dcRetouchTags=new Set(['brighten','clean_skin'])
+const DC_RETOUCH_PRESETS={
+  none:{tags:[],text:'',hint:'原生态：完全保留原图肤色、脸型与体型，仅融合场景光线。'},
+  natural:{tags:['brighten','clean_skin'],text:'自然提气色精修：柔和去除面部暗沉发黄与油光，肤色均匀透亮，淡化黑眼圈与法令纹，保留真实毛孔与本人辨识度。',hint:'自然提气色：去除暗黄油光、淡化黑眼圈与法令纹，保留真实肤质与本人辨识度。'},
+  polished:{tags:['brighten','clean_skin','slim_face','slim_body','hair_volume'],text:'精致上镜精修：去黄提亮好气色，适度瘦脸收紧下颌线、淡化双下巴，轻度显瘦优化体态与高颅顶，保留本人辨识度不换脸。',hint:'精致上镜：去黄提亮 + 微瘦脸收下颌 + 体态显瘦 + 高颅顶，一眼认出本人但明显更好看。'},
+  glam:{tags:['brighten','clean_skin','slim_face','slim_body','makeup','hair_volume'],text:'商业杂志级高定上镜精修：透亮奶油好肤质、明显瘦脸收下颌、体态显瘦拉长比例、清透精致妆容，最大化颜值同时保留本人核心神韵。',hint:'精修拉满：杂志级透亮好气色 + 明显瘦脸显瘦 + 清透精致妆容，最大化上镜颜值。'},
+}
+const DC_RETOUCH_TAG_TEXT={
+  brighten:'去黄提亮肤色均匀透亮',
+  clean_skin:'去痘印红血丝并淡化黑眼圈法令纹',
+  slim_face:'适度瘦脸收紧下颌线淡化双下巴',
+  slim_body:'轻度显瘦优化腰肩体态',
+  makeup:'清透伪素颜淡妆与提气色唇色',
+  hair_volume:'适度蓬松高颅顶抚平毛躁碎发',
+}
+function syncDcRetouch(){
+  $('retouch-levels')?.querySelectorAll('[data-level]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.level===dcRetouchLevel)))
+  $('retouch-tags')?.querySelectorAll('[data-tag]').forEach(b=>b.setAttribute('aria-pressed',String(dcRetouchTags.has(b.dataset.tag))))
+  if($('retouch-hint'))$('retouch-hint').textContent=DC_RETOUCH_PRESETS[dcRetouchLevel]?.hint||''
+}
+function buildDcRetouchText(){
+  if(flow==='product')return ''
+  const parts=[]
+  if(DC_RETOUCH_PRESETS[dcRetouchLevel]?.text)parts.push(DC_RETOUCH_PRESETS[dcRetouchLevel].text)
+  const tags=[...dcRetouchTags].map(k=>DC_RETOUCH_TAG_TEXT[k]).filter(Boolean)
+  if(tags.length)parts.push('重点：'+tags.join('、')+'。')
+  return parts.join('')
+}
+$('retouch-levels')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-level]')
+  if(!b||pending)return
+  dcRetouchLevel=b.dataset.level
+  dcRetouchTags.clear()
+  for(const t of DC_RETOUCH_PRESETS[dcRetouchLevel]?.tags||[])dcRetouchTags.add(t)
+  syncDcRetouch()
+})
+$('retouch-tags')?.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tag]')
+  if(!b||pending)return
+  const t=b.dataset.tag
+  if(dcRetouchTags.has(t))dcRetouchTags.delete(t);else dcRetouchTags.add(t)
+  if(dcRetouchLevel==='none'&&dcRetouchTags.size)dcRetouchLevel='natural'
+  syncDcRetouch()
+})
+syncDcRetouch()
 let data,flow='portrait',mode='auto',refs={},pending=false,eraser=false,dirty=false,undo=[],review
 const human=()=>mode==='compose'&&flow!=='product'
 const product=()=>mode==='compose'&&flow==='product'
@@ -210,6 +277,7 @@ function update(){
   $('refHint').hidden=!human()
   $('refHint').textContent='不上传姿势图时，沿用主图姿势。'
   $('keep').hidden=mode!=='auto'||flow==='product'||t?.code==='E04'
+  if($('retouch-box'))$('retouch-box').hidden=flow==='product'
   for(const [k,v] of Object.entries({pose:refs.pose_image,outfit:refs.outfit_image,background:refs.scene_image})){
     const input=$('keep-'+k)
     input.disabled=!!v
@@ -473,6 +541,7 @@ function readPlan(){
   if(mode!=='edit')p.scene_image=refs.scene_image
   if(!$('keep').hidden)p.keep=Object.keys(keepOptions).filter(k=>$('keep-'+k).checked&&!$('keep-'+k).disabled)
   if(flow==='product')p.outfit=''
+  p.retouch=buildDcRetouchText()
   if(!runningHub())p.workflow_id=''
   return p
 }

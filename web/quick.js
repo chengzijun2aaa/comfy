@@ -18,6 +18,46 @@ const button=(label,fn,cls='')=>{
   return b
 }
 let data,selected,source,category='推荐',limit=24,busy=false,lastResult,catalogRequest
+let retouchLevel='natural'
+const retouchTags=new Set(['brighten','clean_skin'])
+const RETOUCH_PRESET_TAGS={
+  none:[],
+  natural:['brighten','clean_skin'],
+  polished:['brighten','clean_skin','slim_face','slim_body','hair_volume'],
+  glam:['brighten','clean_skin','slim_face','slim_body','makeup','hair_volume'],
+}
+const RETOUCH_HINTS={
+  none:'原生态：完全保留原图肤色、脸型与体型，仅融合场景光线。',
+  natural:'自然提气色：去除暗黄油光、淡化黑眼圈与法令纹，保留真实肤质与本人辨识度。',
+  polished:'精致上镜：去黄提亮 + 微瘦脸收下颌 + 体态显瘦 + 高颅顶，一眼认出本人但明显更好看。',
+  glam:'精修拉满：杂志级透亮好气色 + 明显瘦脸显瘦 + 清透精致妆容，最大化上镜颜值。',
+}
+function syncRetouchUI(){
+  $('retouch-levels')?.querySelectorAll('[data-level]').forEach(btn=>{
+    btn.setAttribute('aria-pressed',String(btn.dataset.level===retouchLevel))
+  })
+  $('retouch-tags')?.querySelectorAll('[data-tag]').forEach(btn=>{
+    btn.setAttribute('aria-pressed',String(retouchTags.has(btn.dataset.tag)))
+  })
+  if($('retouch-hint'))$('retouch-hint').textContent=RETOUCH_HINTS[retouchLevel]||''
+}
+$('retouch-levels')?.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-level]')
+  if(!btn||busy)return
+  retouchLevel=btn.dataset.level
+  retouchTags.clear()
+  for(const t of RETOUCH_PRESET_TAGS[retouchLevel]||[])retouchTags.add(t)
+  syncRetouchUI()
+})
+$('retouch-tags')?.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-tag]')
+  if(!btn||busy)return
+  const tag=btn.dataset.tag
+  if(retouchTags.has(tag))retouchTags.delete(tag);else retouchTags.add(tag)
+  if(retouchLevel==='none'&&retouchTags.size)retouchLevel='natural'
+  syncRetouchUI()
+})
+syncRetouchUI()
 const byId=id=>data.items.find(t=>t.id===id)
 const isHuman=t=>!['G','Y','I','U'].includes(t.group)
 const engine=()=>({openai_gpt:'GPT Image',seedream:'Seedream'})[data?.engine]
@@ -154,7 +194,15 @@ const progressTracker=createProgressTracker($('progress'))
 $('generate').onclick=()=>work(async()=>{
   if(!data.engine){nav('settings');return}
   if(!source||!selected)return
-  const req={source,template_id:selected.id,engine:data.engine,keep_pose:isHuman(selected)&&$('keep').checked,extra:$('note').value.trim()}
+  const req={
+    source,
+    template_id:selected.id,
+    engine:data.engine,
+    keep_pose:isHuman(selected)&&$('keep').checked,
+    extra:$('note').value.trim(),
+    retouch_level:isHuman(selected)?retouchLevel:'none',
+    retouch_tags:isHuman(selected)?[...retouchTags]:[]
+  }
   if(!confirm('使用 '+engine()+' 生成 1 张「'+selected.name+'」？将发送当前照片和风格要求，可能产生费用。'))return
   status('')
   progressTracker.start({

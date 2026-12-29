@@ -64,6 +64,14 @@ class StudioEndToEndTests(unittest.TestCase):
             self.assertFalse(p.pose_image)
             if t["group"] in ("U","G","Y","I"):
                 self.assertNotIn("成年女性写真",p.prompt())
+        portrait_tpl=next(t for t in items if t["code"]=="S01")
+        p_polished=make_plan(QuickRun(source=source,template_id=portrait_tpl["id"],engine="openai_gpt",
+                                      retouch_level="polished",retouch_tags=["brighten","slim_face","slim_body"]))
+        self.assertIn("去黄",p_polished.prompt())
+        self.assertIn("瘦脸",p_polished.prompt())
+        self.assertIn("显瘦",p_polished.prompt())
+        p_raw=make_plan(QuickRun(source=source,template_id=portrait_tpl["id"],engine="openai_gpt",retouch_level="none"))
+        self.assertNotIn("重点精修项",p_raw.prompt())
 
     def test_quick_single_source(self):
         provider=get_provider("openai_gpt")

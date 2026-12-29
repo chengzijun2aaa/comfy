@@ -128,6 +128,7 @@ class Plan(BaseModel):
     quick: bool = False
     keep: list[Literal["face","pose","outfit","background"]] = Field(default_factory=list, max_length=4)
     mix: Mix | None = None
+    retouch: series.Text = ""
 
     @model_validator(mode="after")
     def validate_auto(self):
@@ -182,6 +183,8 @@ class Plan(BaseModel):
                 parts.append("如主图中存在，请保留主图的"+"、".join(kept)+"。")
             if self.negative:
                 parts.append("避免内容："+self.negative)
+            if self.retouch:
+                parts.append("人像精修要求："+self.retouch)
             if self.notes:
                 parts.append("本次要求："+self.notes)
             parts.append("优先遵循本次要求，其次遵循指定参考图和保留选项，最后参考预设。")
@@ -586,7 +589,7 @@ def reuse(p,settings):
         if item["action"]!="directed":
             continue
         result=series.read(item["id"])
-        if result.get("pipeline") or {"quick":False,"keep":[],"mix":None,**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
+        if result.get("pipeline") or {"quick":False,"keep":[],"mix":None,"retouch":"",**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
             continue
         if p.engine=="openai_gpt" and result.get("model")!=settings.get("openai_image_model"):
             continue

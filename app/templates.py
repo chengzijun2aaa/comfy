@@ -59,7 +59,29 @@ class TemplateRegistry:
         self._lock = threading.RLock()
         self._cache: Dict[str, TemplateSpec] = {}
         self._files: Dict[str, Path] = {}
+        self._signature: Tuple[int, int] = (0, 0)
         self.reload()
+
+    def _compute_signature(self) -> Tuple[int, int]:
+        if not self.directory.exists():
+            return (0, 0)
+        count = 0
+        max_mtime = 0
+        for p in self.directory.rglob("*.y*ml"):
+            if p.suffix.lower() in (".yaml", ".yml"):
+                count += 1
+                try:
+                    mt = p.stat().st_mtime_ns
+                    if mt > max_mtime:
+                        max_mtime = mt
+                except OSError:
+                    continue
+        return (count, max_mtime)
+
+    def _ensure_fresh(self) -> None:
+        sig = self._compute_signature()
+        if sig != self._signature:
+            self.reload()
 
     def reload(self) -> List[TemplateSpec]:
         with self._lock:
@@ -70,7 +92,14 @@ class TemplateRegistry:
                 list(self.directory.rglob("*.yaml")) + list(self.directory.rglob("*.yml")),
                 key=lambda p: str(p),
             )
+            max_mtime = 0
             for path in yaml_files:
+                try:
+                    mt = path.stat().st_mtime_ns
+                    if mt > max_mtime:
+                        max_mtime = mt
+                except OSError:
+                    pass
                 raw = path.read_text(encoding="utf-8")
                 data = yaml.safe_load(raw)
                 if not isinstance(data, dict):
@@ -82,7 +111,8 @@ class TemplateRegistry:
                 files[spec.id] = path
             self._cache = cache
             self._files = files
-            return self.list_all()
+            self._signature = (len(yaml_files), max_mtime)
+            return list(self._cache.values())
 
     def list_all(
         self,
@@ -91,6 +121,7 @@ class TemplateRegistry:
         q: Optional[str] = None,
     ) -> List[TemplateSpec]:
         with self._lock:
+            self._ensure_fresh()
             items = list(self._cache.values())
         if category and category != "all":
             items = [t for t in items if t.category == category]
