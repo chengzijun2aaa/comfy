@@ -19,7 +19,7 @@ tags:
 - 氛围感
 - 冬日爆款
 - 换景
-default_provider: openai_gpt
+default_provider: runninghub
 recommended_providers:
 - openai_gpt
 - flux_fal
@@ -45,3 +45,27 @@ finishing:
   warmth: -0.04
   sharpen: 0.36
   vignette: 0.11
+workflow_ref: wf_01_hybrid_portrait_relight
+runninghub:
+  workflow_id: ''
+  bindings:
+  - node_id: '10'
+    field_name: image
+    source: input_image
+    literal_value: null
+  - node_id: '11'
+    field_name: image
+    source: ref_image
+    literal_value: null
+  - node_id: '6'
+    field_name: text
+    source: prompt
+    literal_value: null
+  - node_id: '7'
+    field_name: text
+    source: negative_prompt
+    literal_value: null
+  - node_id: '3'
+    field_name: seed
+    source: seed
+    literal_value: null

@@ -77,6 +77,18 @@ SETTING_DEFS: Dict[str, Dict[str, object]] = {
         "secret": False,
         "label": "预览水印文字",
     },
+    "enable_vision_qa": {
+        "env": "STUDIO_ENABLE_VISION_QA",
+        "default": "false",
+        "secret": False,
+        "label": "开启 VLM 视觉毒舌质检 (true/false)",
+    },
+    "vision_qa_model": {
+        "env": "STUDIO_VISION_QA_MODEL",
+        "default": "gpt-4.1-mini",
+        "secret": False,
+        "label": "视觉质检模型 ID (需 OpenAI Key)",
+    },
     "openai_api_key": {
         "env": "OPENAI_API_KEY",
         "default": "",

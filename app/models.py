@@ -70,6 +70,7 @@ class TemplateSpec(BaseModel):
 class OrderCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=120)
     customer: str = Field(default="", max_length=120)
+    profile_id: Optional[str] = None
     quoted_price_cny: float = Field(default=0.0, ge=0.0)
     notes: str = Field(default="", max_length=2000)
 
@@ -107,9 +108,50 @@ class SettingsUpdate(BaseModel):
 
 
 class ExportRequest(BaseModel):
-    mode: Literal["approved_clean", "all_clean", "watermarked_preview", "compare_sheets", "full_bundle"] = "approved_clean"
+    mode: Literal["approved_clean", "all_clean", "watermarked_preview", "compare_sheets", "full_bundle", "xhs_kit"] = "approved_clean"
     watermark_text: Optional[str] = None
     include_manifest: bool = True
+
+
+class ProfileCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+    kind: Literal["client", "cos_char", "brand"] = "cos_char"
+    preserve_notes: str = Field(default="", max_length=800)
+    extra_prompt: str = Field(default="", max_length=800)
+    preferred_provider: str = Field(default="")
+    preferred_template_id: str = Field(default="")
+    watermark_text: str = Field(default="", max_length=120)
+    discount_rate: float = Field(default=1.0, ge=0.5, le=1.5)
+    notes: str = Field(default="", max_length=1000)
+
+
+class ProfileUpdate(BaseModel):
+    name: Optional[str] = None
+    kind: Optional[Literal["client", "cos_char", "brand"]] = None
+    preserve_notes: Optional[str] = None
+    extra_prompt: Optional[str] = None
+    preferred_provider: Optional[str] = None
+    preferred_template_id: Optional[str] = None
+    watermark_text: Optional[str] = None
+    discount_rate: Optional[float] = Field(default=None, ge=0.5, le=1.5)
+    notes: Optional[str] = None
+
+
+class PkRaceRequest(BaseModel):
+    group_id: str
+    providers: List[str] = Field(..., min_length=1, max_length=5)
+    item_ids: Optional[List[str]] = None
+    quality: Optional[Literal["low", "medium", "high"]] = None
+
+
+class PricingEstimateRequest(BaseModel):
+    template_id: str
+    image_count: int = Field(default=6, ge=1, le=500)
+    quality: Literal["low", "medium", "high"] = "medium"
+    variants: int = Field(default=2, ge=1, le=5)
+    retry_factor: float = Field(default=1.25, ge=1.0, le=3.0)
+    rush_multiplier: float = Field(default=1.0, ge=1.0, le=2.5)
+    discount_rate: float = Field(default=1.0, ge=0.5, le=1.2)
 
 
 class RunOrderRequest(BaseModel):

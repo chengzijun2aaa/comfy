@@ -291,6 +291,104 @@ prompt_template: "Cinematic Xianxia mist"
         self.assertEqual(len(r_imp.json()["workflow"]["auto_bindings"]), 3)
         self.assertEqual(self.client.delete("/api/workflows/test_custom_wf").status_code, 200)
 
+    def test_07_profiles_pk_upgrade_qa_xhs_kit_and_pricing(self) -> None:
+        # 1. Profile CRUD
+        r_prof = self.client.post(
+            "/api/profiles",
+            json={
+                "name": "测试COS博主_芙宁娜",
+                "kind": "cos_char",
+                "preserve_notes": "右眼泪痣与蓝色双瞳美瞳",
+                "preferred_provider": "mock",
+                "preferred_template_id": "cos_07_ice_crystal_magic",
+                "watermark_text": "仅供测试博主预览",
+                "discount_rate": 0.9,
+            },
+        )
+        self.assertEqual(r_prof.status_code, 200, r_prof.text)
+        pid = r_prof.json()["profile"]["id"]
+        self.assertTrue(any(p["id"] == pid for p in self.client.get("/api/profiles").json()["items"]))
+
+        # 2. Pricing estimator
+        r_est = self.client.post(
+            "/api/pricing/estimate",
+            json={
+                "template_id": "cos_07_ice_crystal_magic",
+                "image_count": 6,
+                "quality": "medium",
+                "variants": 2,
+                "rush_multiplier": 1.3,
+                "discount_rate": 0.9,
+            },
+        )
+        self.assertEqual(r_est.status_code, 200, r_est.text)
+        est = r_est.json()
+        self.assertGreater(est["recommended_quote_cny"], est["hard_cost_cny"])
+        self.assertIn("修图方案报价参考", est["quote_message"])
+
+        # 3. Order bound to profile + group + image
+        oid = self.client.post(
+            "/api/orders",
+            json={"name": "PK与宣发单", "customer": "测试博主", "profile_id": pid, "quoted_price_cny": 299},
+        ).json()["order"]["id"]
+        gid = self.client.post(
+            f"/api/orders/{oid}/groups",
+            json={"name": "冰晶法术组", "template_id": "cos_07_ice_crystal_magic", "preserve_notes": "右眼泪痣"},
+        ).json()["group"]["id"]
+        self.client.post(
+            f"/api/groups/{gid}/items",
+            files=[("files", ("furina.png", _make_sample_png((110, 145, 195), (480, 640)), "image/png"))],
+        )
+
+        # 4. Multi-engine PK race (2 mock runs racing side-by-side)
+        r_pk = self.client.post(f"/api/orders/{oid}/pk", json={"group_id": gid, "providers": ["mock", "mock"], "quality": "low"})
+        self.assertEqual(r_pk.status_code, 200)
+        self.assertEqual(r_pk.json()["enqueued"], 2)
+
+        detail = None
+        for _ in range(40):
+            time.sleep(0.25)
+            detail = self.client.get(f"/api/orders/{oid}").json()["order"]
+            if detail["status"] == "completed":
+                break
+        self.assertEqual(detail["status"], "completed")
+        jobs = detail["groups"][0]["items"][0]["jobs"]
+        self.assertEqual(len(jobs), 2)
+        # Verify Auto-QA ran automatically
+        self.assertGreaterEqual(jobs[0]["qa_score"], 20)
+        self.assertTrue(jobs[0]["qa_summary"])
+
+        # 5. Draft → Hero upgrade
+        r_up = self.client.post(f"/api/jobs/{jobs[0]['id']}/upgrade")
+        self.assertEqual(r_up.status_code, 200)
+        self.assertEqual(r_up.json()["job"]["is_hero"], 1)
+        for _ in range(40):
+            time.sleep(0.25)
+            detail = self.client.get(f"/api/orders/{oid}").json()["order"]
+            if detail["status"] == "completed" and len(detail["groups"][0]["items"][0]["jobs"]) == 3:
+                break
+        self.assertEqual(detail["status"], "completed")
+
+        # 6. XHS Content Kit + 3:4 Cover + ZIP export
+        r_kit = self.client.get(f"/api/orders/{oid}/xhs-kit")
+        self.assertEqual(r_kit.status_code, 200)
+        kit = r_kit.json()
+        self.assertEqual(len(kit["titles"]), 5)
+        self.assertTrue(kit["sample_cover_url"])
+        r_cov = self.client.get(kit["sample_cover_url"])
+        self.assertEqual(r_cov.status_code, 200)
+        with Image.open(io.BytesIO(r_cov.content)) as cov_im:
+            self.assertEqual(cov_im.size, (1080, 1440))
+
+        r_zip = self.client.post(f"/api/orders/{oid}/export", json={"mode": "xhs_kit"})
+        self.assertEqual(r_zip.status_code, 200)
+        with zipfile.ZipFile(io.BytesIO(r_zip.content), "r") as zf:
+            names = zf.namelist()
+            self.assertIn("小红书发布文案.txt", names)
+            self.assertTrue(any(n.startswith("小红书3x4封面/") for n in names))
+
+        self.assertEqual(self.client.delete(f"/api/profiles/{pid}").status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()

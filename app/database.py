@@ -93,6 +93,20 @@ CREATE TABLE IF NOT EXISTS jobs (
     FOREIGN KEY(item_id) REFERENCES items(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS profiles (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT DEFAULT 'cos_char',
+    preserve_notes TEXT DEFAULT '',
+    extra_prompt TEXT DEFAULT '',
+    preferred_provider TEXT DEFAULT '',
+    preferred_template_id TEXT DEFAULT '',
+    watermark_text TEXT DEFAULT '',
+    discount_rate REAL DEFAULT 1.0,
+    notes TEXT DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -142,6 +156,21 @@ class Database:
                 if col_name not in existing_cols:
                     conn.execute(f"ALTER TABLE groups ADD COLUMN {col_name} {col_def}")
 
+            order_cols = {row["name"] for row in conn.execute("PRAGMA table_info(orders)").fetchall()}
+            if "profile_id" not in order_cols:
+                conn.execute("ALTER TABLE orders ADD COLUMN profile_id TEXT DEFAULT ''")
+
+            job_cols = {row["name"] for row in conn.execute("PRAGMA table_info(jobs)").fetchall()}
+            for col_name, col_def in (
+                ("qa_score", "INTEGER DEFAULT -1"),
+                ("qa_summary", "TEXT DEFAULT ''"),
+                ("is_hero", "INTEGER DEFAULT 0"),
+                ("quality_override", "TEXT DEFAULT ''"),
+                ("fx_override", "TEXT DEFAULT ''"),
+            ):
+                if col_name not in job_cols:
+                    conn.execute(f"ALTER TABLE jobs ADD COLUMN {col_name} {col_def}")
+
     def get_effective_settings(self) -> Dict[str, str]:
         with self._lock, self.connect() as conn:
             rows = conn.execute("SELECT key, value FROM settings").fetchall()
@@ -179,15 +208,74 @@ class Database:
         with self._lock, self.connect() as conn:
             conn.execute("DELETE FROM settings WHERE key=?", (key,))
 
+    # ---------------- Profiles (客户 / 角色 / 品牌档案) ----------------
+    def create_profile(self, data: Dict[str, Any]) -> Dict[str, Any]:
+        pid = new_id("prf")
+        ts = now_iso()
+        with self._lock, self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO profiles(
+                    id, name, kind, preserve_notes, extra_prompt, preferred_provider,
+                    preferred_template_id, watermark_text, discount_rate, notes, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    pid, data["name"], data.get("kind", "cos_char"),
+                    data.get("preserve_notes", ""), data.get("extra_prompt", ""),
+                    data.get("preferred_provider", ""), data.get("preferred_template_id", ""),
+                    data.get("watermark_text", ""), float(data.get("discount_rate", 1.0)),
+                    data.get("notes", ""), ts,
+                ),
+            )
+            row = conn.execute("SELECT * FROM profiles WHERE id=?", (pid,)).fetchone()
+            return dict(row)
+
+    def list_profiles(self) -> List[Dict[str, Any]]:
+        with self._lock, self.connect() as conn:
+            rows = conn.execute("SELECT * FROM profiles ORDER BY created_at DESC").fetchall()
+            return [dict(r) for r in rows]
+
+    def get_profile(self, profile_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock, self.connect() as conn:
+            row = conn.execute("SELECT * FROM profiles WHERE id=?", (profile_id,)).fetchone()
+            return dict(row) if row else None
+
+    def update_profile(self, profile_id: str, fields: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        allowed = {
+            "name", "kind", "preserve_notes", "extra_prompt", "preferred_provider",
+            "preferred_template_id", "watermark_text", "discount_rate", "notes",
+        }
+        updates = {k: v for k, v in fields.items() if k in allowed and v is not None}
+        if not updates:
+            return self.get_profile(profile_id)
+        set_sql = ", ".join(f"{k}=?" for k in updates)
+        with self._lock, self.connect() as conn:
+            conn.execute(f"UPDATE profiles SET {set_sql} WHERE id=?", list(updates.values()) + [profile_id])
+            row = conn.execute("SELECT * FROM profiles WHERE id=?", (profile_id,)).fetchone()
+            return dict(row) if row else None
+
+    def delete_profile(self, profile_id: str) -> bool:
+        with self._lock, self.connect() as conn:
+            cur = conn.execute("DELETE FROM profiles WHERE id=?", (profile_id,))
+            return cur.rowcount > 0
+
     # ---------------- Orders ----------------
-    def create_order(self, name: str, customer: str, quoted_price_cny: float, notes: str) -> Dict[str, Any]:
+    def create_order(
+        self,
+        name: str,
+        customer: str,
+        quoted_price_cny: float,
+        notes: str,
+        profile_id: str = "",
+    ) -> Dict[str, Any]:
         oid = new_id("ord")
         ts = now_iso()
         with self._lock, self.connect() as conn:
             conn.execute(
-                "INSERT INTO orders(id, name, customer, quoted_price_cny, notes, status, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, 'draft', ?, ?)",
-                (oid, name, customer, quoted_price_cny, notes, ts, ts),
+                "INSERT INTO orders(id, name, customer, profile_id, quoted_price_cny, notes, status, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?)",
+                (oid, name, customer, profile_id or "", quoted_price_cny, notes, ts, ts),
             )
         return self.get_order_summary(oid)  # type: ignore[return-value]
 
@@ -396,6 +484,9 @@ class Database:
         model: str,
         prompt_used: str,
         seed: int,
+        is_hero: int = 0,
+        quality_override: str = "",
+        fx_override: str = "",
     ) -> Dict[str, Any]:
         jid = new_id("job")
         ts = now_iso()
@@ -405,10 +496,14 @@ class Database:
                 INSERT INTO jobs(
                     id, order_id, group_id, item_id, variant_index, template_id,
                     provider, model, prompt_used, status, review_status, progress,
-                    attempts, seed, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'pending', 5, 0, ?, ?, ?)
+                    attempts, seed, is_hero, quality_override, fx_override, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'pending', 5, 0, ?, ?, ?, ?, ?, ?)
                 """,
-                (jid, order_id, group_id, item_id, variant_index, template_id, provider, model, prompt_used, seed, ts, ts),
+                (
+                    jid, order_id, group_id, item_id, variant_index, template_id,
+                    provider, model, prompt_used, seed, is_hero, quality_override or "",
+                    fx_override or "", ts, ts,
+                ),
             )
             row = conn.execute("SELECT * FROM jobs WHERE id=?", (jid,)).fetchone()
             return self._parse_job(dict(row))

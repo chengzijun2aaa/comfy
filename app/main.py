@@ -19,6 +19,10 @@ from .models import (
     GroupCreate,
     GroupUpdate,
     OrderCreate,
+    PkRaceRequest,
+    PricingEstimateRequest,
+    ProfileCreate,
+    ProfileUpdate,
     ReviewUpdate,
     RunOrderRequest,
     SettingsUpdate,
@@ -26,11 +30,12 @@ from .models import (
     WorkflowBindRequest,
     WorkflowImportRequest,
 )
-from .postprocess import inspect_image_size
+from .postprocess import create_xhs_cover, inspect_image_size
 from .providers import provider_status_list
 from .templates import templates
 from .worker import resolve_provider_for_group, worker
 from .workflows import WORKFLOWS_DIR, delete_workflow, get_workflow_detail, list_workflows, save_workflow_json
+from .xhs_copy import estimate_order_quote, generate_xhs_content_kit
 
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
@@ -258,6 +263,57 @@ async def api_delete_workflow(wf_id: str) -> dict:
     return {"deleted": True}
 
 
+# ---------------- Client / Character Profiles ----------------
+@app.get("/api/profiles")
+async def api_list_profiles() -> dict:
+    return {"items": db.list_profiles()}
+
+
+@app.post("/api/profiles")
+async def api_create_profile(body: ProfileCreate) -> dict:
+    return {"profile": db.create_profile(body.model_dump())}
+
+
+@app.put("/api/profiles/{profile_id}")
+async def api_update_profile(profile_id: str, body: ProfileUpdate) -> dict:
+    updated = db.update_profile(profile_id, body.model_dump(exclude_unset=True))
+    if not updated:
+        raise HTTPException(status_code=404, detail="档案不存在")
+    return {"profile": updated}
+
+
+@app.delete("/api/profiles/{profile_id}")
+async def api_delete_profile(profile_id: str) -> dict:
+    if not db.delete_profile(profile_id):
+        raise HTTPException(status_code=404, detail="档案不存在")
+    return {"deleted": True}
+
+
+# ---------------- Pricing Estimator ----------------
+@app.post("/api/pricing/estimate")
+async def api_pricing_estimate(body: PricingEstimateRequest) -> dict:
+    spec = templates.get(body.template_id)
+    if not spec:
+        raise HTTPException(status_code=404, detail="模板不存在")
+    settings = db.get_effective_settings()
+    try:
+        rate = float(settings.get("usd_to_cny") or config.usd_to_cny)
+    except ValueError:
+        rate = config.usd_to_cny
+    res = estimate_order_quote(
+        image_count=body.image_count,
+        unit_cost_usd=spec.est_cost_usd,
+        quality=body.quality,
+        variants=body.variants,
+        suggested_unit_price_cny=spec.suggested_price_cny,
+        usd_to_cny=rate,
+        retry_factor=body.retry_factor,
+        rush_multiplier=body.rush_multiplier,
+        discount_rate=body.discount_rate,
+    )
+    return {"template": {"id": spec.id, "code": spec.code, "name": spec.name}, **res}
+
+
 # ---------------- Orders ----------------
 @app.get("/api/orders")
 async def list_orders() -> dict:
@@ -266,7 +322,15 @@ async def list_orders() -> dict:
 
 @app.post("/api/orders")
 async def create_order(body: OrderCreate) -> dict:
-    return {"order": db.create_order(body.name, body.customer, body.quoted_price_cny, body.notes)}
+    return {
+        "order": db.create_order(
+            body.name,
+            body.customer,
+            body.quoted_price_cny,
+            body.notes,
+            profile_id=body.profile_id or "",
+        )
+    }
 
 
 @app.get("/api/orders/{order_id}")
@@ -531,6 +595,116 @@ async def approve_all(order_id: str) -> dict:
     return {"approved": count}
 
 
+@app.post("/api/orders/{order_id}/pk")
+async def run_pk_race(order_id: str, body: PkRaceRequest) -> dict:
+    """多引擎赛马 PK：同一组原图同时发给多个引擎，方便用滑块对比选冠军."""
+    order = db.get_order_detail(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="订单不存在")
+    group = next((g for g in order["groups"] if g["id"] == body.group_id), None)
+    if not group:
+        raise HTTPException(status_code=404, detail="分组不存在")
+    spec = templates.get(group["template_id"])
+    if not spec:
+        raise HTTPException(status_code=400, detail="模板不存在")
+
+    fx_intensity = group.get("fx_intensity") or spec.default_fx_intensity
+    has_ref = bool((group.get("ref_image_path") or "").strip() and Path(group["ref_image_path"]).is_file())
+    prompt = templates.compose_prompt(
+        spec,
+        group.get("preserve_notes", ""),
+        group.get("extra_prompt", ""),
+        fx_intensity=fx_intensity,
+        has_ref_image=has_ref,
+    )
+    target_items = set(body.item_ids) if body.item_ids else None
+    enqueued: List[str] = []
+    for item in group["items"]:
+        if target_items is not None and item["id"] not in target_items:
+            continue
+        base_idx = len(item.get("jobs", []))
+        shared_seed = random.randint(1, 2_000_000_000)
+        for offset, prov_name in enumerate(body.providers, start=1):
+            job = db.create_job(
+                order_id=order_id,
+                group_id=group["id"],
+                item_id=item["id"],
+                variant_index=base_idx + offset,
+                template_id=spec.id,
+                provider=prov_name,
+                model="",
+                prompt_used=prompt,
+                seed=shared_seed,
+                quality_override=body.quality or "",
+            )
+            await worker.enqueue(job["id"])
+            enqueued.append(job["id"])
+    db.refresh_order_status(order_id)
+    return {"enqueued": len(enqueued), "job_ids": enqueued}
+
+
+@app.post("/api/jobs/{job_id}/upgrade")
+async def upgrade_job_to_hero(job_id: str) -> dict:
+    """初稿 → 高定精修升级：用相同构图/seed 升级 high 档 + 电影强化，省掉大量高价试错."""
+    job = db.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    group = db.get_group(job["group_id"])
+    item = db.get_item(job["item_id"])
+    spec = templates.get(job["template_id"])
+    if not group or not item or not spec:
+        raise HTTPException(status_code=400, detail="关联数据不完整")
+    has_ref = bool((group.get("ref_image_path") or "").strip() and Path(group["ref_image_path"]).is_file())
+    hero_prompt = templates.compose_prompt(
+        spec,
+        group.get("preserve_notes", ""),
+        group.get("extra_prompt", ""),
+        fx_intensity="电影强化",
+        has_ref_image=has_ref,
+    )
+    existing = [j for j in db.list_jobs_for_order(job["order_id"]) if j["item_id"] == item["id"]]
+    hero = db.create_job(
+        order_id=job["order_id"],
+        group_id=job["group_id"],
+        item_id=item["id"],
+        variant_index=len(existing) + 1,
+        template_id=spec.id,
+        provider=job["provider"],
+        model="",
+        prompt_used=hero_prompt,
+        seed=int(job["seed"] or random.randint(1, 2_000_000_000)),
+        is_hero=1,
+        quality_override="high",
+        fx_override="电影强化",
+    )
+    await worker.enqueue(hero["id"])
+    db.refresh_order_status(job["order_id"])
+    return {"job": hero}
+
+
+@app.get("/api/orders/{order_id}/xhs-kit")
+async def get_order_xhs_kit(order_id: str) -> dict:
+    order = db.get_order_detail(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="订单不存在")
+    seen: List[str] = []
+    used = []
+    sample_job_id = ""
+    for g in order["groups"]:
+        if g["template_id"] not in seen:
+            seen.append(g["template_id"])
+            sp = templates.get(g["template_id"])
+            if sp:
+                used.append(sp)
+        for it in g["items"]:
+            for jb in it["jobs"]:
+                if jb["status"] == "succeeded" and (not sample_job_id or jb["review_status"] == "approved"):
+                    sample_job_id = jb["id"]
+    kit = generate_xhs_content_kit(order, used)
+    kit["sample_cover_url"] = f"/api/media/job/{sample_job_id}/xhs_cover" if sample_job_id else ""
+    return kit
+
+
 # ---------------- Media & Exports ----------------
 @app.get("/api/media/item/{item_id}")
 async def media_item(item_id: str) -> FileResponse:
@@ -545,6 +719,15 @@ async def media_job(job_id: str, kind: str) -> FileResponse:
     job = db.get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="任务不存在")
+    if kind == "xhs_cover":
+        item = db.get_item(job["item_id"])
+        spec = templates.get(job["template_id"])
+        if not item or not job.get("output_path"):
+            raise HTTPException(status_code=404, detail="成片未生成")
+        cover_path = config.data_dir / "compares" / f"xhs_{job_id}.jpg"
+        headline = spec.viral_hook if (spec and spec.viral_hook) else (spec.name if spec else "前后对比")
+        create_xhs_cover(Path(item["original_path"]), Path(job["output_path"]), cover_path, headline, spec.code if spec else "")
+        return FileResponse(_verify_inside_data(cover_path))
     col = {"output": "output_path", "preview": "preview_path", "compare": "compare_path"}.get(kind)
     if not col or not job.get(col):
         raise HTTPException(status_code=404, detail="媒体文件未生成")

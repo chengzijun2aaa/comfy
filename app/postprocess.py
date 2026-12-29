@@ -229,6 +229,62 @@ def create_compare_sheet(
         canvas.save(compare_path, format="JPEG", quality=88, optimize=True)
 
 
+def create_xhs_cover(
+    original_path: Path,
+    clean_path: Path,
+    cover_path: Path,
+    headline: str,
+    code_label: str = "",
+) -> None:
+    """Create a 3:4 (1080x1440) Xiaohongshu high-contrast Before/After viral cover card."""
+    W, H = 1080, 1440
+    canvas = Image.new("RGB", (W, H), (14, 15, 19))
+    draw = ImageDraw.Draw(canvas)
+
+    header_h = 210
+    footer_h = 110
+    img_h = H - header_h - footer_h
+    half_w = (W - 60) // 2  # 24px side margin, 12px center gap
+
+    def _fit_crop(path: Path, tw: int, th: int) -> Image.Image:
+        with Image.open(path) as src:
+            im = ImageOps.exif_transpose(src).convert("RGB")
+            return ImageOps.fit(im, (tw, th), method=Image.Resampling.LANCZOS)
+
+    left = _fit_crop(original_path, half_w, img_h)
+    right = _fit_crop(clean_path, half_w, img_h)
+    canvas.paste(left, (24, header_h))
+    canvas.paste(right, (24 + half_w + 12, header_h))
+
+    # Top title banner
+    tag_font = _load_font(28)
+    title_font = _load_font(44)
+    badge_font = _load_font(26)
+
+    badge_text = f"模板 {code_label} · 前后对比" if code_label else "真实质感 · 前后对比"
+    draw.rounded_rectangle([(32, 34), (360, 82)], radius=24, fill=(245, 201, 107))
+    draw.text((54, 42), badge_text, font=tag_font, fill=(18, 19, 24))
+
+    short_title = (headline or "拒绝假面 AI，看原图与成片真实质感对比").strip()
+    if len(short_title) > 21:
+        short_title = short_title[:21] + "…"
+    draw.text((32, 108), short_title, font=title_font, fill=(246, 248, 252))
+
+    # Before / After tags over image corners
+    draw.rounded_rectangle([(42, header_h + 18), (222, header_h + 62)], radius=22, fill=(12, 14, 18))
+    draw.text((62, header_h + 25), "原图 BEFORE", font=badge_font, fill=(205, 212, 224))
+    ax = 24 + half_w + 12 + half_w - 208
+    draw.rounded_rectangle([(ax, header_h + 18), (ax + 190, header_h + 62)], radius=22, fill=(20, 88, 66))
+    draw.text((ax + 20, header_h + 25), "成片 AFTER", font=badge_font, fill=(170, 252, 222))
+
+    # Bottom footer callout
+    foot_font = _load_font(28)
+    draw.text((36, H - 76), "放大看真实肌理 / 发丝 / 光影边缘融合 · 零贴纸塑料感", font=foot_font, fill=(185, 192, 205))
+
+    cover_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(cover_path, format="JPEG", quality=90, optimize=True)
+
+
 def inspect_image_size(path: Path) -> Tuple[int, int]:
     with Image.open(path) as src:
         im = ImageOps.exif_transpose(src)

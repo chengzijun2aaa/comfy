@@ -9,7 +9,9 @@ from pathlib import Path
 
 from .config import config
 from .database import db
-from .postprocess import create_watermarked_preview
+from .postprocess import create_watermarked_preview, create_xhs_cover
+from .templates import templates
+from .xhs_copy import generate_xhs_content_kit
 
 
 def _safe_segment(name: str, fallback: str = "item") -> str:
@@ -65,9 +67,19 @@ def build_order_export_zip(order_id: str, mode: str, watermark_text: str | None 
                             zf.write(prev_file, f"{target_dir}/{stem}{suffix}_预览.jpg")
                             added_files += 1
 
-                    if mode in ("compare_sheets", "full_bundle") and cmp_file and cmp_file.is_file():
-                        target_dir = f"前后对比/{g_folder}" if mode == "full_bundle" else g_folder
+                    if mode in ("compare_sheets", "full_bundle", "xhs_kit") and cmp_file and cmp_file.is_file():
+                        target_dir = "前后对比" if mode == "xhs_kit" else (f"前后对比/{g_folder}" if mode == "full_bundle" else g_folder)
                         zf.write(cmp_file, f"{target_dir}/{stem}{suffix}_对比.jpg")
+                        added_files += 1
+
+                    if mode == "xhs_kit" and out_file and out_file.is_file():
+                        orig_file = Path(item["original_path"])
+                        spec = templates.get(job["template_id"])
+                        headline = spec.viral_hook if (spec and spec.viral_hook) else (spec.name if spec else order["name"])
+                        tmp_cover = config.data_dir / "exports" / f"_xhs_{job['id']}.jpg"
+                        create_xhs_cover(orig_file, out_file, tmp_cover, headline, spec.code if spec else "")
+                        zf.write(tmp_cover, f"小红书3x4封面/{stem}{suffix}_封面.jpg")
+                        tmp_cover.unlink(missing_ok=True)
                         added_files += 1
 
                     manifest_rows.append(
@@ -84,6 +96,19 @@ def build_order_export_zip(order_id: str, mode: str, watermark_text: str | None 
                             "duration_ms": job["duration_ms"],
                         }
                     )
+
+        if mode == "xhs_kit":
+            seen_ids = []
+            tpls_used = []
+            for r in manifest_rows:
+                tid = r["template_id"]
+                if tid not in seen_ids:
+                    seen_ids.append(tid)
+                    sp = templates.get(tid)
+                    if sp:
+                        tpls_used.append(sp)
+            kit = generate_xhs_content_kit(order, tpls_used)
+            zf.writestr("小红书发布文案.txt", kit["full_text"].encode("utf-8-sig"))
 
         if include_manifest:
             csv_buf = io.StringIO()

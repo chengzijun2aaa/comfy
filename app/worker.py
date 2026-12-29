@@ -10,6 +10,7 @@ from .config import config
 from .database import db
 from .postprocess import apply_finishing_pass, create_compare_sheet, create_watermarked_preview
 from .providers import ProviderError, ProviderRequest, get_provider
+from .qa import run_qa_check
 from .templates import templates
 
 
@@ -88,8 +89,13 @@ class JobQueueWorker:
         watermark_text = settings.get("watermark_text") or config.default_watermark_text
 
         provider = get_provider(job["provider"])
-        quality = group.get("quality") or spec.default_quality
+        quality = (job.get("quality_override") or "").strip() or group.get("quality") or spec.default_quality
         aspect_ratio = group.get("aspect_ratio") or spec.default_aspect_ratio
+        order_row = db.get_order_summary(job["order_id"]) or {}
+        if order_row.get("profile_id"):
+            prof = db.get_profile(str(order_row["profile_id"]))
+            if prof and prof.get("watermark_text"):
+                watermark_text = str(prof["watermark_text"])
         input_path = Path(item["original_path"])
         if not input_path.is_file():
             db.update_job(job_id, status="failed", error=f"找不到原图文件: {input_path.name}", progress=0)
@@ -162,11 +168,19 @@ class JobQueueWorker:
         await asyncio.to_thread(create_watermarked_preview, output_path, preview_path, watermark_text)
         await asyncio.to_thread(create_compare_sheet, input_path, output_path, compare_path, f"{spec.code} {spec.name}")
 
+        await on_progress(93, "auto_qa")
+        qa_res = await run_qa_check(input_path, output_path, group.get("preserve_notes") or spec.preserve_defaults, settings)
+
         cost_usd = round(float(result.cost_usd or 0.0), 4)
         cost_cny = round(cost_usd * usd_to_cny, 4)
         duration_ms = int((time.perf_counter() - started) * 1000)
 
-        meta: Dict[str, object] = {**result.metadata, "stage": "completed", "finishing_preset": spec.finishing.preset}
+        meta: Dict[str, object] = {
+            **result.metadata,
+            "stage": "completed",
+            "finishing_preset": spec.finishing.preset,
+            "qa": qa_res,
+        }
         db.update_job(
             job_id,
             status="succeeded",
@@ -179,6 +193,8 @@ class JobQueueWorker:
             cost_usd=cost_usd,
             cost_cny=cost_cny,
             duration_ms=duration_ms,
+            qa_score=int(qa_res.get("score", -1)),
+            qa_summary=str(qa_res.get("summary", "")),
             metadata=meta,
             error="",
         )
