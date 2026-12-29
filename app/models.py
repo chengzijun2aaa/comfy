@@ -20,7 +20,7 @@ class FinishingProfile(BaseModel):
     preset: Literal["none", "clean_studio", "warm_film", "cool_editorial", "food_amber", "soft_korean", "crisp_interior"] = "clean_studio"
     grain: float = Field(default=0.018, ge=0.0, le=0.12)
     contrast: float = Field(default=1.04, ge=0.7, le=1.4)
-    saturation: float = Field(default=1.02, ge=0.5, le=1.5)
+    saturation: float = Field(default=1.02, ge=0.0, le=1.5)
     warmth: float = Field(default=0.0, ge=-0.25, le=0.25)
     sharpen: float = Field(default=0.35, ge=0.0, le=1.5)
     vignette: float = Field(default=0.08, ge=0.0, le=0.4)
@@ -30,7 +30,7 @@ class TemplateSpec(BaseModel):
     id: str = Field(..., pattern=r"^[a-zA-Z0-9_-]{2,64}$")
     code: str
     name: str
-    category: Literal["cosplay", "portrait", "scene_vfx", "commercial_portrait", "ecommerce", "local_biz", "comfy", "food", "interior"]
+    category: Literal["pro_photo", "portrait", "cosplay", "scene_vfx", "commercial_portrait", "ecommerce", "local_biz", "comfy", "food", "interior"]
     category_label: str
     subcategory: str = "general"
     subcategory_label: str = "通用风格"

@@ -1,0 +1,45 @@
+id: pro_03_creamy_clean_beauty
+code: "R03"
+name: "高定写真馆 · 柔白通透原生精修"
+category: pro_photo
+category_label: "高级摄影精修"
+subcategory: studio_master
+subcategory_label: "顶级棚拍质感"
+description: "小红书最高复购的“干净好看但不像修过”：去暗沉黄气、抚平杂乱碎发与疲态，保留原生真肤质。"
+viral_hook: "客户以为你没修图，其实皮肤、光线、眼神全按高定标准精修了一遍"
+vfx_elements: ["去黄暗沉", "保留原生肌理", "洁净碎发整理", "高定眼神通透"]
+difficulty: "入门直出"
+ref_guide: "无需参考图，适用于小红书日常/形象照/探店/约拍精修"
+tags: ["清透", "去疲态", "高复购", "原生感"]
+default_provider: openai_gpt
+recommended_providers: ["openai_gpt", "flux_fal"]
+default_quality: medium
+default_aspect_ratio: "3:4"
+default_fx_intensity: "克制真实"
+est_cost_usd: 0.053
+suggested_price_cny: 35
+accent_from: "#575559"
+accent_to: "#1e1d20"
+sort_order: 3
+preserve_defaults: "严格保持本人脸型骨相、真实瞳孔眼神、原穿搭与自然皮肤毛孔纹理"
+prompt_template: >
+  Retouch this exact portrait like a master beauty retoucher at a top Seoul/Shanghai portrait studio working on a raw
+  full-frame camera file (Canon EOS R5, 85mm f/1.4).
+  Keep the EXACT same person, pose, expression, hair, and exact original clothing untouched.
+  Gently even out yellow/sallow skin casts, reduce minor redness, soften harsh fatigue shadows slightly without erasing natural
+  under-eye structure, tame a few messy stray flyaway hairs, and brighten clean subtle natural daylight reflection in the eyes.
+  Keep the skin finish luminous yet genuinely tactile with real pores and fine micro-texture—never waxy, never over-whitened.
+  Clean the existing light gray wall smoothly with authentic delicate natural softbox gradation.
+realism_suffix: >
+  Authentic high-end commercial studio photography, delicate natural grain, honest skin texture, clean neutral highlights,
+  zero plastic doll effect, zero excessive sharpening or beauty-app blur.
+negative_constraints: >
+  Do NOT alter face shape or enlarge eyes, do NOT change outfit or background scene, do NOT add sparkles/glow/filters/text/date stamps.
+finishing:
+  preset: soft_korean
+  grain: 0.009
+  contrast: 1.02
+  saturation: 0.98
+  warmth: -0.01
+  sharpen: 0.28
+  vignette: 0.03

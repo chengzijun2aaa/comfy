@@ -13,15 +13,16 @@ from .models import RunningHubConfig, TemplateSpec
 SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,64}$")
 
 CATEGORY_ORDER = [
-    "cosplay",
+    "pro_photo",
     "portrait",
-    "scene_vfx",
     "commercial_portrait",
     "ecommerce",
     "local_biz",
+    "cosplay",
+    "scene_vfx",
+    "comfy",
     "food",
     "interior",
-    "comfy",
 ]
 
 FX_INTENSITY_INSTRUCTIONS = {
