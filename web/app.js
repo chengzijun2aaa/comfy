@@ -4,7 +4,10 @@ const state = {
   activeOrderId: null,
   activeOrder: null,
   templates: [],
+  templateTree: [],
   tplCategory: "all",
+  tplSubcategory: "all",
+  tplQuery: "",
   providers: [],
   providerLabels: {
     mock: "Mock 演示",
@@ -16,12 +19,7 @@ const state = {
   defaultProvider: "mock",
   settingsItems: [],
   pollTimer: null,
-  lightbox: {
-    job: null,
-    item: null,
-    mode: "slider",
-    split: 50,
-  },
+  lightbox: { job: null, item: null, mode: "slider", split: 50 },
 };
 
 const STATUS_LABELS = {
@@ -38,36 +36,42 @@ const STATUS_LABELS = {
   rejected: "已驳回",
 };
 
-const NEW_TEMPLATE_SAMPLE = `id: custom_01_my_style
+const NEW_TEMPLATE_SAMPLE = `id: custom_01_my_vfx
 code: "X01"
-name: "我的自定义写实模板"
-category: ecommerce
-category_label: "电商商拍"
-description: "在这里写这个模板适合什么订单，方便接单时快速挑选。"
-tags: ["自定义", "写实"]
-default_provider: flux_fal
-recommended_providers: ["flux_fal", "openai_gpt", "seedream"]
-default_quality: medium
+name: "我的自定义爆款特效模板"
+category: cosplay
+category_label: "COS与二次元"
+subcategory: fantasy_vfx
+subcategory_label: "战损奇幻法术"
+description: "在这里写适合接哪类小红书/COS订单，方便选片菜单直接展示。"
+viral_hook: "小红书爆款标题钩子文案（支持卡片上一键复制）"
+vfx_elements: ["体积光", "飘飞粒子", "电影暗角"]
+difficulty: "高定爆款"
+ref_guide: "可附 1 张目标场景/法阵氛围参考图"
+tags: ["自定义", "爆款"]
+default_provider: openai_gpt
+recommended_providers: ["openai_gpt", "flux_fal", "runninghub"]
+default_quality: high
 default_aspect_ratio: "3:4"
-est_cost_usd: 0.05
-suggested_price_cny: 39
-accent_from: "#3f4b5e"
-accent_to: "#171c24"
+default_fx_intensity: "电影强化"
+est_cost_usd: 0.08
+suggested_price_cny: 68
+accent_from: "#3f4b6e"
+accent_to: "#141724"
 sort_order: 200
-preserve_defaults: "严格保持主体形状、品牌文字Logo、自然材质纹理"
+preserve_defaults: "严格保留人物五官、假发发色、美瞳花纹与道具纹路"
 prompt_template: >
-  Describe the exact studio lighting, surface material, backdrop, and photographic mood here.
+  Describe the exact cinematic environment, physical lighting, VFX particles, and camera realism here.
 finishing:
-  preset: clean_studio
+  preset: cool_editorial
   grain: 0.016
-  contrast: 1.05
-  saturation: 1.02
+  contrast: 1.07
+  saturation: 1.04
   warmth: 0.01
-  sharpen: 0.35
-  vignette: 0.07
+  sharpen: 0.38
+  vignette: 0.12
 `;
 
-// ---------- 工具函数 ----------
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 
@@ -87,6 +91,21 @@ function toast(msg, kind = "ok") {
   setTimeout(() => el.remove(), 3200);
 }
 
+async function copyText(text, label = "已复制到剪贴板") {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(label);
+  } catch (_) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    toast(label);
+  }
+}
+
 async function api(path, options = {}) {
   const resp = await fetch(path, options);
   if (!resp.ok) {
@@ -104,6 +123,24 @@ async function api(path, options = {}) {
 
 function tplById(id) {
   return state.templates.find((t) => t.id === id);
+}
+
+function buildGroupedTemplateOptions(selectedId) {
+  const groups = [];
+  for (const cat of state.templateTree) {
+    for (const sub of cat.subcategories) {
+      const items = state.templates.filter((t) => t.category === cat.id && t.subcategory === sub.id);
+      if (!items.length) continue;
+      const opts = items
+        .map(
+          (t) =>
+            `<option value="${esc(t.id)}" ${t.id === selectedId ? "selected" : ""}>[${esc(t.code)}] ${esc(t.name)} (¥${t.suggested_price_cny})</option>`
+        )
+        .join("");
+      groups.push(`<optgroup label="${esc(cat.label)} › ${esc(sub.label)}">${opts}</optgroup>`);
+    }
+  }
+  return groups.join("");
 }
 
 function openModal({ title, bodyHtml, footerButtons = [], wide = false }) {
@@ -126,7 +163,7 @@ function closeModal() {
   $("#modal-backdrop").classList.add("hidden");
 }
 
-// ---------- 初始化与数据刷新 ----------
+// ---------- 初始化 ----------
 async function boot() {
   bindStaticEvents();
   await Promise.all([loadDashboard(), loadTemplates(), loadOrders()]);
@@ -145,23 +182,25 @@ function bindStaticEvents() {
   $("#btn-reload-templates").addEventListener("click", async () => {
     const res = await api("/api/templates/reload", { method: "POST" });
     state.templates = res.items;
+    state.templateTree = res.tree;
+    renderCategoryBars();
     renderTemplates();
     $("#nav-tpl-count").textContent = res.count;
     toast(`已重载 ${res.count} 套模板`);
   });
+  $("#btn-copy-menu").addEventListener("click", async () => {
+    const res = await api("/api/templates/menu-text");
+    await copyText(res.text, "已复制小红书/微信选片报价单，可直接发给客户！");
+  });
   $("#btn-new-template").addEventListener("click", () => showTemplateEditor(null));
+  $("#tpl-search").addEventListener("input", (e) => {
+    state.tplQuery = e.target.value.trim().toLowerCase();
+    renderTemplates();
+  });
   $("#btn-save-settings").addEventListener("click", saveSettings);
   $("#modal-close").addEventListener("click", closeModal);
   $("#modal-backdrop").addEventListener("click", (e) => {
     if (e.target.id === "modal-backdrop") closeModal();
-  });
-  $$("#tpl-category-bar .chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      $$("#tpl-category-bar .chip").forEach((c) => c.classList.remove("active"));
-      chip.classList.add("active");
-      state.tplCategory = chip.dataset.cat;
-      renderTemplates();
-    });
   });
 
   // 灯箱事件
@@ -196,7 +235,10 @@ function switchView(view) {
   $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${view}`));
   if (view === "settings") loadSettings();
-  if (view === "templates") renderTemplates();
+  if (view === "templates") {
+    renderCategoryBars();
+    renderTemplates();
+  }
 }
 
 async function loadDashboard() {
@@ -223,7 +265,9 @@ async function loadDashboard() {
 async function loadTemplates() {
   const data = await api("/api/templates");
   state.templates = data.items;
+  state.templateTree = data.tree || [];
   $("#nav-tpl-count").textContent = state.templates.length;
+  renderCategoryBars();
   renderTemplates();
 }
 
@@ -264,7 +308,7 @@ function schedulePolling() {
   }, 1500);
 }
 
-// ---------- 订单渲染与操作 ----------
+// ---------- 订单渲染 ----------
 function renderOrdersList() {
   const box = $("#orders-list");
   if (state.orders.length === 0) {
@@ -300,7 +344,7 @@ function renderOrderWorkspace() {
     container.innerHTML = `
       <div class="empty-state">
         <div class="empty-title">还没有选中的订单</div>
-        <p>点击左上角「新建订单」创建多组修图任务，或去「预设模板库」一键套用爆款模板开单。</p>
+        <p>点击左上角「新建订单」创建多组修图任务，或去「预设模板库」按大类→小类挑选 COS / 特效 / 人像爆款模板一键开单。</p>
         <button class="btn btn-primary" id="btn-empty-new-order-2">+ 立即新建订单</button>
       </div>`;
     $("#btn-empty-new-order-2").addEventListener("click", () => showNewOrderModal(null));
@@ -313,7 +357,7 @@ function renderOrderWorkspace() {
     o.groups.length === 0
       ? `<div class="card empty-state" style="max-width:none;width:100%;">
            <div class="empty-title">这个订单还没有图片分组</div>
-           <p>给客户发来的每组图 / 每个 SKU 建一个分组，绑定一套预设模板，再把图片拖拽进去即可一键批量出图。</p>
+           <p>给客户发来的每组图 / 每个角色建一个分组，按「大类 → 小类 → 模板」选好特效 presets，并可附 1 张场景/氛围参考图。</p>
            <button class="btn btn-primary" id="btn-add-first-group">+ 添加图片分组</button>
          </div>`
       : o.groups.map((g) => renderGroupHtml(g)).join("");
@@ -340,32 +384,16 @@ function renderOrderWorkspace() {
     </div>
 
     <div class="kpi-strip">
-      <div class="kpi-box">
-        <div class="kpi-label">任务进度</div>
-        <div class="kpi-value">${s.succeeded} / ${s.total}</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label">已通过 / 已驳回</div>
-        <div class="kpi-value"><span class="text-green">${s.approved}</span> / <span class="text-red">${s.rejected}</span></div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label">客户报价</div>
-        <div class="kpi-value">¥${Number(o.quoted_price_cny || 0).toFixed(2)}</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label">实际算力成本</div>
-        <div class="kpi-value text-amber">¥${s.cost_cny.toFixed(2)}</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label">预估毛利</div>
-        <div class="kpi-value text-green">${o.quoted_price_cny > 0 ? `¥${s.margin_cny.toFixed(2)} (${s.margin_pct}%)` : "—"}</div>
-      </div>
+      <div class="kpi-box"><div class="kpi-label">任务进度</div><div class="kpi-value">${s.succeeded} / ${s.total}</div></div>
+      <div class="kpi-box"><div class="kpi-label">已通过 / 已驳回</div><div class="kpi-value"><span class="text-green">${s.approved}</span> / <span class="text-red">${s.rejected}</span></div></div>
+      <div class="kpi-box"><div class="kpi-label">客户报价</div><div class="kpi-value">¥${Number(o.quoted_price_cny || 0).toFixed(2)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">实际算力成本</div><div class="kpi-value text-amber">¥${s.cost_cny.toFixed(2)}</div></div>
+      <div class="kpi-box"><div class="kpi-label">预估毛利</div><div class="kpi-value text-green">${o.quoted_price_cny > 0 ? `¥${s.margin_cny.toFixed(2)} (${s.margin_pct}%)` : "—"}</div></div>
     </div>
 
     ${groupsHtml}
   `;
 
-  // 绑定订单级按钮
   $("#btn-add-group").addEventListener("click", () => showNewGroupModal());
   $("#btn-add-first-group")?.addEventListener("click", () => showNewGroupModal());
   $("#btn-run-order").addEventListener("click", async () => {
@@ -411,14 +439,15 @@ function renderOrderWorkspace() {
 
 function renderGroupHtml(g) {
   const tpl = tplById(g.template_id);
-  const tplOptions = state.templates
-    .map((t) => `<option value="${esc(t.id)}" ${t.id === g.template_id ? "selected" : ""}>[${esc(t.code)}] ${esc(t.name)}</option>`)
-    .join("");
-  const provOptions = ["", "mock", "flux_fal", "openai_gpt", "seedream", "runninghub"]
+  const tplOptions = buildGroupedTemplateOptions(g.template_id);
+  const provOptions = ["", "mock", "openai_gpt", "flux_fal", "seedream", "runninghub"]
     .map((p) => {
       const lbl = p === "" ? `跟随全局 (${state.providerLabels[state.defaultProvider] || state.defaultProvider})` : state.providerLabels[p];
       return `<option value="${p}" ${(g.provider_override || "") === p ? "selected" : ""}>${esc(lbl)}</option>`;
     })
+    .join("");
+  const fxOptions = ["克制真实", "标准出片", "电影强化"]
+    .map((fx) => `<option value="${fx}" ${(g.fx_intensity || tpl?.default_fx_intensity || "标准出片") === fx ? "selected" : ""}>${fx}</option>`)
     .join("");
   const qualityOptions = ["low", "medium", "high"]
     .map((q) => `<option value="${q}" ${(g.quality || tpl?.default_quality || "medium") === q ? "selected" : ""}>${q}</option>`)
@@ -427,17 +456,28 @@ function renderGroupHtml(g) {
     .map((r) => `<option value="${r}" ${(g.aspect_ratio || tpl?.default_aspect_ratio || "3:4") === r ? "selected" : ""}>${r}</option>`)
     .join("");
 
+  const hasRef = Boolean(g.ref_image_name && g.ref_image_path);
+  const refHtml = hasRef
+    ? `<div class="ref-preview-row">
+         <img class="ref-thumb" src="/api/media/group/${esc(g.id)}/reference?t=${encodeURIComponent(g.ref_image_name)}" alt="ref" />
+         <div style="flex:1;min-width:0;">
+           <div class="item-filename" title="${esc(g.ref_image_name)}">${esc(g.ref_image_name)}</div>
+           <div class="muted" style="font-size:10.5px;">已挂载 · 自动融合</div>
+         </div>
+         <button class="mini-btn bad btn-clear-ref" data-gid="${esc(g.id)}">移除</button>
+       </div>`
+    : `<div class="ref-hint">${esc(tpl?.ref_guide || "可选上传 1 张目标场景/光影/穿搭参考图（支持 GPT Image / FLUX / Seedream / RunningHub）")}</div>
+       <button class="btn btn-sm btn-upload-ref" data-gid="${esc(g.id)}">+ 上传参考图</button>`;
+
   const itemsHtml =
-    g.items.length === 0
-      ? ""
-      : `<div class="items-grid">${g.items.map((item) => renderItemCard(item)).join("")}</div>`;
+    g.items.length === 0 ? "" : `<div class="items-grid">${g.items.map((item) => renderItemCard(item)).join("")}</div>`;
 
   return `
   <div class="group-card" data-gid="${esc(g.id)}">
     <div class="group-header">
       <div class="group-title">
         <span>${esc(g.name)}</span>
-        <span class="tpl-pill">${esc(tpl ? `${tpl.code} · ${tpl.name}` : g.template_id)}</span>
+        <span class="tpl-pill">${esc(tpl ? `${tpl.code} · ${tpl.subcategory_label} · ${tpl.name}` : g.template_id)}</span>
         <span class="muted" style="font-size:12px;font-weight:400;">${g.items.length} 张原图</span>
       </div>
       <div class="header-actions">
@@ -447,13 +487,17 @@ function renderGroupHtml(g) {
     </div>
 
     <div class="group-controls">
-      <div class="field">
-        <label>预设模板</label>
+      <div class="field span-2">
+        <label>预设模板（按大类 › 小类分组）</label>
         <select class="grp-field" data-gid="${esc(g.id)}" data-key="template_id">${tplOptions}</select>
       </div>
       <div class="field">
         <label>调度引擎</label>
         <select class="grp-field" data-gid="${esc(g.id)}" data-key="provider_override">${provOptions}</select>
+      </div>
+      <div class="field">
+        <label>特效强度</label>
+        <select class="grp-field" data-gid="${esc(g.id)}" data-key="fx_intensity">${fxOptions}</select>
       </div>
       <div class="field">
         <label>清晰度档位</label>
@@ -464,25 +508,36 @@ function renderGroupHtml(g) {
         <select class="grp-field" data-gid="${esc(g.id)}" data-key="aspect_ratio">${ratioOptions}</select>
       </div>
       <div class="field">
-        <label>每图候选张数</label>
+        <label>候选张数</label>
         <select class="grp-field" data-gid="${esc(g.id)}" data-key="variants_per_image">
           ${[1, 2, 3, 4].map((n) => `<option value="${n}" ${Number(g.variants_per_image) === n ? "selected" : ""}>${n} 张</option>`).join("")}
         </select>
       </div>
-      <div class="field" style="grid-column: span 2;">
-        <label>必须保留项（Logo / 五官 / 颜色 / 文字）</label>
+      <div class="field span-2">
+        <label>必须保留项（五官 / 假发美瞳 / 道具 / Logo）</label>
         <input class="grp-field" data-gid="${esc(g.id)}" data-key="preserve_notes" value="${esc(g.preserve_notes)}" placeholder="${esc(tpl?.preserve_defaults || "留空使用模板默认约束")}" />
       </div>
-      <div class="field" style="grid-column: span 2;">
+      <div class="field span-2">
         <label>额外微调要求（可选）</label>
-        <input class="grp-field" data-gid="${esc(g.id)}" data-key="extra_prompt" value="${esc(g.extra_prompt)}" placeholder="例如：背景偏浅暖灰、阴影再柔和一点" />
+        <input class="grp-field" data-gid="${esc(g.id)}" data-key="extra_prompt" value="${esc(g.extra_prompt)}" placeholder="例如：把火焰改成冰蓝色、多一点发丝飞扬、背景更虚化" />
       </div>
     </div>
 
     <div class="group-body">
-      <div class="dropzone" data-gid="${esc(g.id)}">
-        将这组客户原图拖到这里，或点击选择多张图片（PNG / JPG / WEBP，支持一次多选）
-        <input type="file" multiple accept="image/*" hidden data-upload-gid="${esc(g.id)}" />
+      <div class="upload-row">
+        <div class="dropzone" data-gid="${esc(g.id)}">
+          <strong>将客户原图拖到这里，或点击多选上传</strong>
+          <span style="font-size:11.5px;">支持 PNG / JPG / WEBP，一次可丢入整套漫展场照或 SKU 原图</span>
+          <input type="file" multiple accept="image/*" hidden data-upload-gid="${esc(g.id)}" />
+        </div>
+        <div class="ref-slot">
+          <div class="ref-slot-head">
+            <span>参考图槽位（可选）</span>
+            <span class="muted" style="font-weight:400;">场景/法阵/穿搭</span>
+          </div>
+          ${refHtml}
+          <input type="file" accept="image/*" hidden data-ref-input-gid="${esc(g.id)}" />
+        </div>
       </div>
       ${itemsHtml}
     </div>
@@ -519,9 +574,9 @@ function renderItemCard(item) {
               <span title="${esc(j.model || j.provider)}">v${j.variant_index} · ${esc(STATUS_LABELS[j.status] || j.status)} · ${costStr}</span>
               <div class="variant-actions">
                 ${isOk ? `<button class="mini-btn" data-open-job="${esc(j.id)}" data-open-item="${esc(item.id)}">对比</button>` : ""}
-                ${isOk ? `<button class="mini-btn ok ${j.review_status === "approved" ? "active" : ""}" data-review-job="${esc(j.id)}" data-review="approved" title="通过">✓</button>` : ""}
-                ${isOk ? `<button class="mini-btn bad ${j.review_status === "rejected" ? "active" : ""}" data-review-job="${esc(j.id)}" data-review="rejected" title="驳回">✕</button>` : ""}
-                <button class="mini-btn" data-retry-job="${esc(j.id)}" title="重抽此张">↻</button>
+                ${isOk ? `<button class="mini-btn ok ${j.review_status === "approved" ? "active" : ""}" data-review-job="${esc(j.id)}" data-review="approved">✓</button>` : ""}
+                ${isOk ? `<button class="mini-btn bad ${j.review_status === "rejected" ? "active" : ""}" data-review-job="${esc(j.id)}" data-review="rejected">✕</button>` : ""}
+                <button class="mini-btn" data-retry-job="${esc(j.id)}" title="重抽">↻</button>
               </div>
             </div>
             ${j.error ? `<div class="error-line">${esc(j.error)}</div>` : ""}
@@ -547,14 +602,12 @@ function renderItemCard(item) {
 }
 
 function bindGroupInteractions() {
-  // 分组参数自动保存
   $$(".grp-field").forEach((el) => {
     const evt = el.tagName === "SELECT" ? "change" : "blur";
     el.addEventListener(evt, async () => {
       const gid = el.dataset.gid;
       const key = el.dataset.key;
-      let val = el.value;
-      if (key === "variants_per_image") val = Number(val);
+      const val = key === "variants_per_image" ? Number(el.value) : el.value;
       await api(`/api/groups/${gid}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -565,7 +618,6 @@ function bindGroupInteractions() {
     });
   });
 
-  // 仅跑某组 / 删除分组
   $$(".btn-run-group").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const res = await api(`/api/orders/${state.activeOrderId}/run`, {
@@ -587,7 +639,6 @@ function bindGroupInteractions() {
     });
   });
 
-  // 删除原图
   $$(".btn-del-item").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -596,7 +647,37 @@ function bindGroupInteractions() {
     });
   });
 
-  // 拖拽上传
+  // 参考图上传/移除
+  $$(".btn-upload-ref").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const input = $(`[data-ref-input-gid="${btn.dataset.gid}"]`);
+      input?.click();
+    });
+  });
+  $$("[data-ref-input-gid]").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      try {
+        await api(`/api/groups/${input.dataset.refInputGid}/reference`, { method: "POST", body: fd });
+        toast("参考图已挂载，下次运行将自动融合");
+        await refreshActiveOrder();
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    });
+  });
+  $$(".btn-clear-ref").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      await api(`/api/groups/${btn.dataset.gid}/reference`, { method: "DELETE" });
+      toast("已移除参考图");
+      await refreshActiveOrder();
+    });
+  });
+
+  // 拖拽上传原图
   $$(".dropzone").forEach((dz) => {
     const gid = dz.dataset.gid;
     const input = $(`[data-upload-gid="${gid}"]`, dz);
@@ -614,7 +695,6 @@ function bindGroupInteractions() {
     });
   });
 
-  // 打开灯箱对比
   $$("[data-open-job]").forEach((el) => {
     el.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -622,7 +702,6 @@ function bindGroupInteractions() {
     });
   });
 
-  // 审核与重抽
   $$("[data-review-job]").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
@@ -658,34 +737,31 @@ async function uploadFilesToGroup(groupId, fileList) {
   }
 }
 
-// ---------- 弹窗：新建订单 / 分组 / 导出 ----------
+// ---------- 弹窗：新建订单 / 三级联动添加分组 / 导出 ----------
 function showNewOrderModal(presetTemplateId = null) {
   const tplId = typeof presetTemplateId === "string" && presetTemplateId ? presetTemplateId : null;
-  const defaultQuote = tplId ? (tplById(tplId)?.suggested_price_cny || 39) * 5 : 199;
+  const tpl = tplId ? tplById(tplId) : null;
+  const defaultQuote = tpl ? tpl.suggested_price_cny * 5 : 299;
   openModal({
     title: "新建接单任务",
     bodyHtml: `
       <div class="field">
         <label>订单名称 *</label>
-        <input id="m-order-name" placeholder="例如：XX护肤品淘宝主图 6张" />
+        <input id="m-order-name" placeholder="例如：小红书客户_仙侠COS正片 6张" />
       </div>
       <div class="field">
-        <label>客户名称 / 微信备注</label>
-        <input id="m-order-customer" placeholder="例如：林总_护肤店" />
+        <label>客户名称 / 小红书或微信备注</label>
+        <input id="m-order-customer" placeholder="例如：@桃桃子COS" />
       </div>
       <div class="field">
-        <label>客户报价（元 ¥，用于自动核算毛利率）</label>
+        <label>客户报价（元 ¥，自动核算毛利率）</label>
         <input id="m-order-price" type="number" min="0" step="1" value="${defaultQuote}" />
       </div>
       <div class="field">
         <label>备注</label>
-        <textarea id="m-order-notes" rows="2" placeholder="交付时间、特殊避雷要求等"></textarea>
+        <textarea id="m-order-notes" rows="2" placeholder="交付时间、角色设定要求、特效色调等"></textarea>
       </div>
-      ${
-        tplId
-          ? `<div class="muted" style="font-size:12px;">创建后将自动建一个分组并套用模板：<strong>${esc(tplById(tplId)?.name || tplId)}</strong></div>`
-          : ""
-      }
+      ${tpl ? `<div class="muted" style="font-size:12px;">创建后将自动新建分组并套用：<strong>[${esc(tpl.code)}] ${esc(tpl.name)}</strong>（${esc(tpl.category_label)} › ${esc(tpl.subcategory_label)}）</div>` : ""}
     `,
     footerButtons: [
       { label: "取消", onClick: closeModal },
@@ -705,11 +781,15 @@ function showNewOrderModal(presetTemplateId = null) {
               notes: $("#m-order-notes").value.trim(),
             }),
           });
-          if (tplId) {
+          if (tpl) {
             await api(`/api/orders/${created.order.id}/groups`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name: "默认第 1 组", template_id: tplId }),
+              body: JSON.stringify({
+                name: `${tpl.name} · 第 1 组`,
+                template_id: tpl.id,
+                fx_intensity: tpl.default_fx_intensity,
+              }),
             });
           }
           closeModal();
@@ -724,31 +804,49 @@ function showNewOrderModal(presetTemplateId = null) {
 }
 
 function showNewGroupModal() {
-  const options = state.templates
-    .map((t) => `<option value="${esc(t.id)}">[${esc(t.code)} · ${esc(t.category_label)}] ${esc(t.name)}</option>`)
-    .join("");
+  const firstCat = state.templateTree[0]?.id || "cosplay";
   openModal({
-    title: "添加图片分组 / SKU",
+    title: "添加图片分组（大类 → 小类 → 模板）",
+    wide: true,
     bodyHtml: `
-      <div class="field">
-        <label>分组名称 *</label>
-        <input id="m-grp-name" value="第 ${(state.activeOrder?.groups?.length || 0) + 1} 组" />
+      <div class="modal-grid-2">
+        <div class="field">
+          <label>分组名称 *</label>
+          <input id="m-grp-name" value="第 ${(state.activeOrder?.groups?.length || 0) + 1} 组" />
+        </div>
+        <div class="field">
+          <label>大类</label>
+          <select id="m-grp-cat">${state.templateTree.map((c) => `<option value="${esc(c.id)}" ${c.id === firstCat ? "selected" : ""}>${esc(c.label)} (${c.count})</option>`).join("")}</select>
+        </div>
+        <div class="field">
+          <label>小类</label>
+          <select id="m-grp-sub"></select>
+        </div>
+        <div class="field">
+          <label>特效模板</label>
+          <select id="m-grp-tpl"></select>
+        </div>
+        <div class="field">
+          <label>特效强度</label>
+          <select id="m-grp-fx">
+            <option value="克制真实">克制真实（偏相机直出）</option>
+            <option value="标准出片" selected>标准出片（小红书主推）</option>
+            <option value="电影强化">电影强化（海报/法术大片）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>每张原图候选张数</label>
+          <select id="m-grp-variants">
+            <option value="1">1 张（省钱直出）</option>
+            <option value="2">2 张（推荐挑图）</option>
+            <option value="3">3 张</option>
+          </select>
+        </div>
       </div>
+      <div id="m-grp-tpl-info" class="hook-box" style="margin-top:4px;"></div>
       <div class="field">
-        <label>套用预设模板</label>
-        <select id="m-grp-tpl">${options}</select>
-      </div>
-      <div class="field">
-        <label>每张原图生成候选数</label>
-        <select id="m-grp-variants">
-          <option value="1">1 张（省钱直出）</option>
-          <option value="2">2 张（推荐挑图）</option>
-          <option value="3">3 张</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>必须保留项</label>
-        <input id="m-grp-preserve" placeholder="留空则自动继承模板默认约束" />
+        <label>必须保留项（留空自动继承模板默认约束）</label>
+        <input id="m-grp-preserve" placeholder="例如：保留紫色美瞳与右脸泪痣、剑身符文不变" />
       </div>
     `,
     footerButtons: [
@@ -758,13 +856,15 @@ function showNewGroupModal() {
         cls: "btn-primary",
         onClick: async () => {
           const name = $("#m-grp-name").value.trim();
-          if (!name) return toast("请输入分组名称", "err");
+          const tid = $("#m-grp-tpl").value;
+          if (!name || !tid) return toast("请选择模板并填写分组名", "err");
           await api(`/api/orders/${state.activeOrderId}/groups`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               name,
-              template_id: $("#m-grp-tpl").value,
+              template_id: tid,
+              fx_intensity: $("#m-grp-fx").value,
               variants_per_image: Number($("#m-grp-variants").value),
               preserve_notes: $("#m-grp-preserve").value.trim(),
             }),
@@ -776,6 +876,33 @@ function showNewGroupModal() {
       },
     ],
   });
+
+  const catSel = $("#m-grp-cat");
+  const subSel = $("#m-grp-sub");
+  const tplSel = $("#m-grp-tpl");
+  const fxSel = $("#m-grp-fx");
+  const infoBox = $("#m-grp-tpl-info");
+
+  const updateInfo = () => {
+    const t = tplById(tplSel.value);
+    if (!t) return (infoBox.innerHTML = "");
+    fxSel.value = t.default_fx_intensity || "标准出片";
+    infoBox.innerHTML = `<div><strong>[${esc(t.code)}] ${esc(t.name)}</strong> · ${esc(t.description)}<br/><span style="opacity:.85">参考图：${esc(t.ref_guide || "无需参考图")} · 建议 ¥${t.suggested_price_cny}/张</span></div>`;
+  };
+  const syncTpls = () => {
+    const list = state.templates.filter((t) => t.category === catSel.value && t.subcategory === subSel.value);
+    tplSel.innerHTML = list.map((t) => `<option value="${esc(t.id)}">[${esc(t.code)}] ${esc(t.name)} (¥${t.suggested_price_cny})</option>`).join("");
+    updateInfo();
+  };
+  const syncSubs = () => {
+    const cat = state.templateTree.find((c) => c.id === catSel.value);
+    subSel.innerHTML = (cat?.subcategories || []).map((s) => `<option value="${esc(s.id)}">${esc(s.label)} (${s.count})</option>`).join("");
+    syncTpls();
+  };
+  catSel.addEventListener("change", syncSubs);
+  subSel.addEventListener("change", syncTpls);
+  tplSel.addEventListener("change", updateInfo);
+  syncSubs();
 }
 
 function showExportModal() {
@@ -788,15 +915,15 @@ function showExportModal() {
           <option value="approved_clean">仅导出「已通过」无水印成片（终稿交付）</option>
           <option value="all_clean">导出全部成功无水印成片</option>
           <option value="watermarked_preview">导出带水印低清预览图（收尾款前确认用）</option>
-          <option value="compare_sheets">导出前后并排对比图（发小红书/客户验收用）</option>
+          <option value="compare_sheets">导出前后并排对比图（发小红书爆款种草/验收用）</option>
           <option value="full_bundle">完整大礼包（无水印成片 + 水印预览 + 对比图）</option>
         </select>
       </div>
       <div class="field">
         <label>自定义水印文字（仅水印预览模式生效，留空使用全局默认）</label>
-        <input id="m-exp-wm" placeholder="例如：仅供XX店铺验收 · 勿盗用" />
+        <input id="m-exp-wm" placeholder="例如：仅供 @客户ID 验收 · 勿盗用" />
       </div>
-      <div class="muted" style="font-size:12px;">会自动附带 <code>交付清单.csv</code> 与 <code>order_summary.json</code>（含每张成本、模型、耗时与利润汇总）。</div>
+      <div class="muted" style="font-size:12px;">自动附带 <code>交付清单.csv</code> 与 <code>order_summary.json</code>。</div>
     `,
     footerButtons: [
       { label: "取消", onClick: closeModal },
@@ -834,29 +961,105 @@ function showExportModal() {
   });
 }
 
-// ---------- 预设模板库 ----------
+// ---------- 大类 -> 小类模板库 ----------
+function renderCategoryBars() {
+  const catBar = $("#tpl-category-bar");
+  const total = state.templates.length;
+  const catButtons = [
+    `<button class="chip ${state.tplCategory === "all" ? "active" : ""}" data-cat="all">全部 <span class="chip-count">${total}</span></button>`,
+    ...state.templateTree.map(
+      (c) => `<button class="chip ${state.tplCategory === c.id ? "active" : ""}" data-cat="${esc(c.id)}">${esc(c.label)} <span class="chip-count">${c.count}</span></button>`
+    ),
+  ];
+  catBar.innerHTML = catButtons.join("");
+  $$("[data-cat]", catBar).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.tplCategory = btn.dataset.cat;
+      state.tplSubcategory = "all";
+      renderCategoryBars();
+      renderTemplates();
+    });
+  });
+
+  const subBar = $("#tpl-subcategory-bar");
+  if (state.tplCategory === "all") {
+    subBar.classList.add("hidden");
+    subBar.innerHTML = "";
+    return;
+  }
+  const activeCat = state.templateTree.find((c) => c.id === state.tplCategory);
+  if (!activeCat || !activeCat.subcategories.length) {
+    subBar.classList.add("hidden");
+    return;
+  }
+  subBar.classList.remove("hidden");
+  subBar.innerHTML =
+    `<span class="subfilter-label">${esc(activeCat.label)} › 小类：</span>` +
+    `<button class="chip sub ${state.tplSubcategory === "all" ? "active" : ""}" data-sub="all">全部 <span class="chip-count">${activeCat.count}</span></button>` +
+    activeCat.subcategories
+      .map(
+        (s) => `<button class="chip sub ${state.tplSubcategory === s.id ? "active" : ""}" data-sub="${esc(s.id)}">${esc(s.label)} <span class="chip-count">${s.count}</span></button>`
+      )
+      .join("");
+  $$("[data-sub]", subBar).forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.tplSubcategory = btn.dataset.sub;
+      renderCategoryBars();
+      renderTemplates();
+    });
+  });
+}
+
 function renderTemplates() {
-  const list =
-    state.tplCategory === "all"
-      ? state.templates
-      : state.templates.filter((t) => t.category === state.tplCategory);
+  let list = state.templates;
+  if (state.tplCategory !== "all") list = list.filter((t) => t.category === state.tplCategory);
+  if (state.tplSubcategory !== "all") list = list.filter((t) => t.subcategory === state.tplSubcategory);
+  if (state.tplQuery) {
+    const q = state.tplQuery;
+    list = list.filter(
+      (t) =>
+        t.code.toLowerCase().includes(q) ||
+        t.name.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.subcategory_label.toLowerCase().includes(q) ||
+        t.category_label.toLowerCase().includes(q) ||
+        (t.viral_hook || "").toLowerCase().includes(q) ||
+        (t.vfx_elements || []).some((v) => v.toLowerCase().includes(q)) ||
+        (t.tags || []).some((tg) => tg.toLowerCase().includes(q))
+    );
+  }
+
+  $("#tpl-result-meta").textContent = `当前显示 ${list.length} / ${state.templates.length} 套模板 · 点击卡片中的「复制」可将小红书爆款钩子直接发帖或回复客户`;
+
   const grid = $("#template-grid");
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-title">没找到匹配模板</div><p>换个关键词试试，或点右上角「+ 新建模板」快速添加。</p></div>`;
+    return;
+  }
+
   grid.innerHTML = list
     .map((t) => {
       const estCny = (t.est_cost_usd * 7.25).toFixed(2);
       const margin = t.suggested_price_cny > 0 ? Math.round(((t.suggested_price_cny - Number(estCny)) / t.suggested_price_cny) * 100) : 0;
+      const isHero = t.difficulty === "高定爆款";
       return `
       <div class="tpl-card">
         <div class="tpl-swatch" style="background:linear-gradient(135deg, ${esc(t.accent_from)}, ${esc(t.accent_to)})">
           <div class="tpl-swatch-top">
             <span class="tpl-code">${esc(t.code)}</span>
-            <span class="tpl-cat">${esc(t.category_label)}</span>
+            <div class="tpl-badges">
+              <span class="tpl-diff ${isHero ? "hero" : ""}">${esc(t.difficulty || "进阶特效")}</span>
+              <span class="tpl-cat">${esc(t.subcategory_label || t.category_label)}</span>
+            </div>
           </div>
           <div class="tpl-swatch-title">${esc(t.name)}</div>
         </div>
         <div class="tpl-body">
           <p class="tpl-desc">${esc(t.description)}</p>
-          <div class="tag-row">${t.tags.map((tg) => `<span class="tag">${esc(tg)}</span>`).join("")}</div>
+          ${t.viral_hook ? `<div class="hook-box"><span>🔥 ${esc(t.viral_hook)}</span><button class="hook-copy" data-copy-hook="${esc(t.viral_hook)}">复制</button></div>` : ""}
+          ${(t.vfx_elements || []).length ? `<div class="vfx-row">${t.vfx_elements.map((v) => `<span class="vfx-chip">✦ ${esc(v)}</span>`).join("")}</div>` : ""}
+          <div class="tag-row">${(t.tags || []).map((tg) => `<span class="tag">${esc(tg)}</span>`).join("")}</div>
+          <div class="ref-note">📎 ${esc(t.ref_guide || "无需参考图，单图直出")}</div>
           <div class="tpl-econ">
             <span>默认：${esc(state.providerLabels[t.default_provider] || t.default_provider)}</span>
             <span>成本≈¥${estCny} / 建议¥${t.suggested_price_cny} (${margin}%)</span>
@@ -875,6 +1078,9 @@ function renderTemplates() {
   });
   $$("[data-edit-tpl]", grid).forEach((btn) => {
     btn.addEventListener("click", () => showTemplateEditor(btn.dataset.editTpl));
+  });
+  $$("[data-copy-hook]", grid).forEach((btn) => {
+    btn.addEventListener("click", () => copyText(btn.dataset.copyHook, "已复制小红书爆款钩子文案"));
   });
 }
 
@@ -930,14 +1136,30 @@ async function showTemplateEditor(templateId) {
     title: templateId ? `编辑模板：${templateId}` : "新建 YAML 模板",
     wide: true,
     bodyHtml: `
-      <div class="muted" style="font-size:12px;">直接修改提示词模板、默认模型、光学收尾参数或 RunningHub 节点绑定（保存即时生效，无需重启服务）。</div>
+      <div class="muted" style="font-size:12px;">支持大类/小类、爆款钩子、特效标签、参考图说明与 RunningHub 节点绑定，保存即时生效。</div>
       <textarea class="yaml-editor" id="m-yaml">${esc(content)}</textarea>
     `,
     footerButtons,
   });
 }
 
-// ---------- 设置页 ----------
+// ---------- 设置页（按引擎卡片独立排布，零错位） ----------
+function renderSettingField(item, providerLabels) {
+  if (item.key === "default_provider") {
+    const opts = Object.entries(providerLabels)
+      .map(([k, lbl]) => `<option value="${k}" ${item.value === k ? "selected" : ""}>${esc(lbl)}</option>`)
+      .join("");
+    return `<div class="field"><label>${esc(item.label)}</label><select data-skey="${item.key}">${opts}</select></div>`;
+  }
+  const placeholder = item.secret && item.configured ? `已配置 (${item.value})，留空不修改` : item.secret ? "粘贴你的 API Key" : "";
+  const val = item.secret ? "" : item.value;
+  return `
+    <div class="field">
+      <label>${esc(item.label)}${item.secret && item.configured ? ` <span class="text-green">● 已保存</span>` : ""}</label>
+      <input type="${item.secret ? "password" : "text"}" data-skey="${item.key}" value="${esc(val)}" placeholder="${esc(placeholder)}" autocomplete="off" />
+    </div>`;
+}
+
 async function loadSettings() {
   const data = await api("/api/settings");
   state.settingsItems = data.items;
@@ -956,20 +1178,42 @@ async function loadSettings() {
     )
     .join("");
 
-  $("#settings-form").innerHTML = data.items
-    .map((item) => {
-      if (item.key === "default_provider") {
-        const opts = Object.entries(data.provider_labels)
-          .map(([k, lbl]) => `<option value="${k}" ${item.value === k ? "selected" : ""}>${esc(lbl)}</option>`)
-          .join("");
-        return `<div class="field"><label>${esc(item.label)}</label><select data-skey="${item.key}">${opts}</select></div>`;
-      }
-      const placeholder = item.secret && item.configured ? `已配置 (${item.value})，留空不修改` : item.secret ? "粘贴你的 API Key" : "";
-      const val = item.secret ? "" : item.value;
+  const byKey = Object.fromEntries(data.items.map((x) => [x.key, x]));
+  const sections = [
+    {
+      title: "全局调度与交付",
+      full: true,
+      grid: true,
+      keys: ["default_provider", "max_concurrency", "usd_to_cny", "watermark_text"],
+    },
+    {
+      title: "OpenAI GPT Image（COS大特效 / 多图融合首选）",
+      keys: ["openai_api_key", "openai_base_url", "openai_image_model"],
+    },
+    {
+      title: "FLUX Edit · fal.ai（写实毛孔 / 胶片 / 高定首选）",
+      keys: ["fal_key", "fal_queue_base_url", "fal_flux_endpoint"],
+    },
+    {
+      title: "Seedream · 火山方舟/Ark（电商 / 批量跑量）",
+      keys: ["ark_api_key", "ark_base_url", "seedream_model"],
+    },
+    {
+      title: "RunningHub · 云端 ComfyUI 工作流（锁脸 / Logo 回贴）",
+      keys: ["runninghub_api_key", "runninghub_base_url", "runninghub_default_workflow_id"],
+    },
+  ];
+
+  $("#settings-form").innerHTML = sections
+    .map((sec) => {
+      const fieldsHtml = sec.keys
+        .filter((k) => byKey[k])
+        .map((k) => renderSettingField(byKey[k], data.provider_labels))
+        .join("");
       return `
-        <div class="field">
-          <label>${esc(item.label)}${item.secret && item.configured ? ` <span class="text-green">● 已保存</span>` : ""}</label>
-          <input type="${item.secret ? "password" : "text"}" data-skey="${item.key}" value="${esc(val)}" placeholder="${esc(placeholder)}" autocomplete="off" />
+        <div class="card settings-group-card ${sec.full ? "full" : ""}">
+          <h3>${esc(sec.title)}</h3>
+          <div class="${sec.grid ? "settings-grid-inner" : "settings-stack"}">${fieldsHtml}</div>
         </div>`;
     })
     .join("");
@@ -991,7 +1235,7 @@ async function saveSettings() {
   toast("设置已保存");
 }
 
-// ---------- 交互式前后对比灯箱 ----------
+// ---------- 灯箱 ----------
 function findItemAndJob(itemId, jobId) {
   for (const g of state.activeOrder?.groups || []) {
     for (const item of g.items) {

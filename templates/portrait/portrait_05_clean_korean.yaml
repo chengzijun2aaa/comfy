@@ -1,0 +1,46 @@
+id: portrait_05_clean_korean
+code: P05
+name: 韩系清透水光肌精修
+category: portrait
+category_label: 人像精修
+subcategory: editorial
+subcategory_label: 韩系清透与审美
+description: 提亮去黄暗沉、柔化油光与杂乱碎发，保留真实原生毛孔肌理，拒绝假面蜡像磨皮。
+viral_hook: 小红书点赞最高的清透生图感！放大看得到毛孔和睫毛
+vfx_elements:
+- 去黄提亮
+- 平衡油光
+- 发丝整理
+- 清透光感
+difficulty: 入门直出
+ref_guide: 无需参考图，单人半身/证件/日常写真通吃
+tags:
+- 韩系
+- 清透
+- 去塑料
+- 自然肌
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.05
+suggested_price_cny: 25
+accent_from: '#5c515c'
+accent_to: '#211d21'
+sort_order: 50
+preserve_defaults: 保持本人五官辨识度、真实瞳孔反光、牙齿纹理与自然唇纹
+prompt_template: Perform high-end natural Korean studio beauty retouching on this portrait. Balance uneven
+  redness, under-eye tiredness, and harsh oily glare while strictly preserving fine real skin pores and
+  texture. Softly brighten skin luminosity with clean neutral-cool daylight tone, airy shadow lift, crisp
+  natural catchlights, and clean hair strands.
+finishing:
+  preset: soft_korean
+  grain: 0.012
+  contrast: 1.02
+  saturation: 0.97
+  warmth: -0.02
+  sharpen: 0.28
+  vignette: 0.04

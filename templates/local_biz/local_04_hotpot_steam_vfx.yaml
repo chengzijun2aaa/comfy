@@ -1,0 +1,46 @@
+id: local_04_hotpot_steam_vfx
+code: L04
+name: 烟火气火锅/烧烤热气大片
+category: local_biz
+category_label: 餐饮门店
+subcategory: food
+subcategory_label: 餐饮美食
+description: 强化红汤翻滚油润光泽、碳火烤肉焦脆感与升腾热气蒸汽特效，夜宵海报极具点击欲。
+viral_hook: 餐饮门店爆单图！给静态火锅/烤串加上真热气和焦香油光
+vfx_elements:
+- 升腾热气
+- 炭火微光
+- 油润光泽
+- 暖色烟火
+difficulty: 进阶特效
+ref_guide: 无需参考图，火锅/麻辣烫/烧烤/汤面通吃
+tags:
+- 火锅
+- 烧烤
+- 热气特效
+- 海报
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '4:3'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.053
+suggested_price_cny: 35
+accent_from: '#783424'
+accent_to: '#1d0f0b'
+sort_order: 40
+preserve_defaults: 保持真实食材数量与配菜准确，热气通透不遮挡菜品主体
+prompt_template: Enhance this hotpot, ramen, or BBQ photo into a mouthwatering smoky editorial feast shot.
+  Keep exact dish ingredients and portion faithful; add natural rising translucent wisps of steam backlit
+  by warm overhead pendant lighting, glistening broth oil highlights, crisp charred meat edges, subtle
+  warm ember glow for BBQ, rich dark table depth.
+finishing:
+  preset: food_amber
+  grain: 0.018
+  contrast: 1.11
+  saturation: 1.14
+  warmth: 0.08
+  sharpen: 0.46
+  vignette: 0.14

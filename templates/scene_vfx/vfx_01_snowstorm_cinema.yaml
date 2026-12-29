@@ -1,0 +1,47 @@
+id: vfx_01_snowstorm_cinema
+code: V01
+name: 暴雪纷飞电影氛围
+category: scene_vfx
+category_label: 场景特效
+subcategory: nature_fx
+subcategory_label: 天气与自然奇观
+description: 把普通冬装/城市街头照融入真实大雪纷飞、肩头发丝落雪、冷暖路灯辉光电影感场景。
+viral_hook: 南方没下雪？一张室内/街头照给你造出北海道初雪大片
+vfx_elements:
+- 前景飞雪
+- 发丝落雪
+- 冷暖路灯
+- 呼气白雾
+difficulty: 进阶特效
+ref_guide: 可附 1 张北海道/雪景街道参考图
+tags:
+- 初雪
+- 氛围感
+- 冬日爆款
+- 换景
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.053
+suggested_price_cny: 45
+accent_from: '#3e566e'
+accent_to: '#161e26'
+sort_order: 10
+preserve_defaults: 严格保留本人五官、妆发与服装颜色款式不变
+prompt_template: Place and relight this subject into a romantic cinematic winter snowfall scene. Add realistic
+  multi-depth falling snowflakes (crisp mid-ground flakes, soft blurred foreground flakes), light dusting
+  of natural snow resting on shoulders, hair, and wool coat folds, crisp icy blue twilight air balanced
+  against warm amber streetlamp bokeh, and faint subtle cold breath mist.
+finishing:
+  preset: cool_editorial
+  grain: 0.018
+  contrast: 1.06
+  saturation: 0.96
+  warmth: -0.04
+  sharpen: 0.36
+  vignette: 0.11

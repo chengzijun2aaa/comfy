@@ -5,7 +5,7 @@ import mimetypes
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Dict, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from ..models import TemplateSpec
 
@@ -25,6 +25,7 @@ class ProviderRequest:
     aspect_ratio: str
     seed: int
     settings: Dict[str, str]
+    extra_image_paths: List[Path] = field(default_factory=list)
     on_progress: Optional[ProgressCallback] = None
 
 

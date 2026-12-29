@@ -1,0 +1,47 @@
+id: vfx_09_cny_red_wall_snow
+code: V09
+name: 新春红墙灯笼雪夜
+category: scene_vfx
+category_label: 场景特效
+subcategory: holiday_fx
+subcategory_label: 节日爆款节点
+description: 故宫质感朱砂红墙、琉璃檐下飘雪与暖融纸灯笼微光，新年拜年/国风汉服全家福抢手款。
+viral_hook: 新春爆单王！红墙宫灯+落雪氛围，发朋友圈长辈年轻人都爱
+vfx_elements:
+- 朱砂红墙
+- 暖红灯笼
+- 屋檐飘雪
+- 新中式高级红
+difficulty: 进阶特效
+ref_guide: 可附 1 张红墙古建筑参考图
+tags:
+- 新年
+- 红墙
+- 国风
+- 节日爆单
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- seedream
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.053
+suggested_price_cny: 39
+accent_from: '#7a2626'
+accent_to: '#210e0e'
+sort_order: 90
+preserve_defaults: 保留人物自然肤色不被红光染成猪肝红，红墙质感克制高级
+prompt_template: Composite and relight this portrait against an authentic traditional vermilion-red palace
+  wall under gentle evening snowfall. Layered dark tiled eaves, soft glowing amber silk lanterns overhead,
+  delicate falling snowflakes, and clean natural cool-snow fill on the face so skin tones stay flattering
+  and realistic without harsh red color cast.
+finishing:
+  preset: warm_film
+  grain: 0.016
+  contrast: 1.06
+  saturation: 1.04
+  warmth: 0.04
+  sharpen: 0.35
+  vignette: 0.11

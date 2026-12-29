@@ -1,0 +1,46 @@
+id: portrait_02_wong_kar_wai
+code: P02
+name: 王家卫霓虹抽帧夜色
+category: portrait
+category_label: 人像精修
+subcategory: film
+subcategory_label: 胶片与纪实感
+description: 90 年代港风翡翠青+琥珀霓虹高反差胶片，微弱慢门光晕，故事感与电影台词氛围拉满。
+viral_hook: 手机夜拍路边摊？一秒修出《重庆森林》90 年代港风电影感
+vfx_elements:
+- 翡翠暗部
+- 霓虹晕影
+- 慢门残影
+- 复古粗颗粒
+difficulty: 进阶特效
+ref_guide: 可附 1 张港风电影剧照调色参考图
+tags:
+- 港风
+- 王家卫
+- 夜拍
+- 情绪片
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.053
+suggested_price_cny: 39
+accent_from: '#234f47'
+accent_to: '#211610'
+sort_order: 20
+preserve_defaults: 保持本人五官辨识度与神态不变，光晕不要遮挡眼睛清晰度
+prompt_template: Transform this night portrait into a 1990s Hong Kong cinema film still inspired by Wong
+  Kar-wai cinematography (shot on CineStill 800T). Deep emerald-green shadows, warm tungsten amber and
+  muted crimson neon light wrapping gently around the face, subtle red halation around practical street
+  lights, dreamy slight handheld cinematic grain and faint ambient motion softness in background traffic.
+finishing:
+  preset: cool_editorial
+  grain: 0.032
+  contrast: 1.09
+  saturation: 1.05
+  warmth: 0.03
+  sharpen: 0.22
+  vignette: 0.17

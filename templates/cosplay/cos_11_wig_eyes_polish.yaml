@@ -1,0 +1,50 @@
+id: cos_11_wig_eyes_polish
+code: C11
+name: 假发发丝高光+美瞳通透精修
+category: cosplay
+category_label: COS与二次元
+subcategory: con_rescue
+subcategory_label: 漫展场照拯救
+description: 专治毛躁炸毛塑料假发与死板无神美瞳：根根发丝顺滑反光、保留真实毛孔、放大眼神通透度。
+viral_hook: COS 后期最头疼的炸毛假发+死鱼眼美瞳，这一键直接救活
+vfx_elements:
+- 发丝重构
+- 去炸毛
+- 美瞳高光
+- 肤质去油
+difficulty: 入门直出
+ref_guide: 无需参考图，单张近景/半身 COS 即可直接跑
+tags:
+- 假发精修
+- 美瞳
+- 半身特写
+- 复购刚需
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.05
+suggested_price_cny: 29
+accent_from: '#574666'
+accent_to: '#1c1622'
+sort_order: 110
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Perform ultra-refined close-up cosplay portrait retouching while preserving exact identity
+  and character design. Tame frizzy synthetic wig flyaways and render natural silky hair strands with
+  soft believable sheen (not plastic stripes). Enhance contact lens clarity, iris depth, and crisp natural
+  catchlights so the eyes look alive. Gently refine cosplay foundation, blend lace-front edges seamlessly,
+  keep fine real skin pores and sharp lash/eyeliner artwork.
+finishing:
+  preset: soft_korean
+  grain: 0.011
+  contrast: 1.03
+  saturation: 0.99
+  warmth: -0.01
+  sharpen: 0.38
+  vignette: 0.04
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

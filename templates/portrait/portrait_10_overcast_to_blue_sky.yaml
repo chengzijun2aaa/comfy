@@ -1,0 +1,47 @@
+id: portrait_10_overcast_to_blue_sky
+code: P10
+name: 阴天灰片转通透晴光
+category: portrait
+category_label: 人像精修
+subcategory: rescue
+subcategory_label: 废片拯救与光影
+description: 拯救旅游惨白死灰天空与平淡曝光，重构干净通透的蓝天白云、明朗阳光与真实地面阴影。
+viral_hook: 好不容易请假去旅游全是阴天？一键救成大晴天大片
+vfx_elements:
+- 换通透蓝天
+- 阳光阴影
+- 去灰雾
+- 色彩还原
+difficulty: 入门直出
+ref_guide: 无需参考图，户外全身/打卡照最适用
+tags:
+- 晴天滤镜
+- 去阴天
+- 旅游救片
+- 刚需
+default_provider: seedream
+recommended_providers:
+- seedream
+- flux_fal
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.038
+suggested_price_cny: 29
+accent_from: '#36698c'
+accent_to: '#192630'
+sort_order: 100
+preserve_defaults: 保持人物面部、穿搭和景区建筑/山海真实轮廓完全一致
+prompt_template: Replace the dull overcast gray sky and flat lighting in this outdoor travel photo with
+  crisp, natural sunny afternoon daylight. Add clean blue sky with soft realistic wispy clouds, brighter
+  balanced sun highlights on subject and ground, clear natural cast shadows consistent with sun direction,
+  vibrant yet believable natural greens and water blues, zero fake HDR outlines.
+finishing:
+  preset: clean_studio
+  grain: 0.013
+  contrast: 1.06
+  saturation: 1.05
+  warmth: 0.02
+  sharpen: 0.34
+  vignette: 0.04

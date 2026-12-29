@@ -1,0 +1,46 @@
+id: local_03_daylight_homestay
+code: L03
+name: 民宿/酒店房间采光翻新
+category: local_biz
+category_label: 餐饮门店
+subcategory: interior
+subcategory_label: 民宿与探店空间
+description: 去黄偏色、消电线杂物、平衡窗口过曝，还原自然采光与真实木纹亚麻肌理，不虚扩空间。
+viral_hook: 民宿老板省下 5000 补拍费！阴暗房间变小红书满房神图
+vfx_elements:
+- 校正色温
+- 消电线杂物
+- 通透窗光
+- 床品整洁
+difficulty: 入门直出
+ref_guide: 无需参考图，严格保持房型结构真实
+tags:
+- 民宿
+- 酒店
+- 装修
+- 美团
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '4:3'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.053
+suggested_price_cny: 49
+accent_from: '#455259'
+accent_to: '#181d20'
+sort_order: 30
+preserve_defaults: 严格保持房间格局、门窗位置、家具款式与面积真实感，禁止虚假扩大空间或添加不存在设施
+prompt_template: Retouch this interior room photograph to Architectural Digest hospitality quality. Correct
+  yellow tungsten casts, remove distracting cables and clutter, naturally smooth bed linens, and balance
+  exposure so window daylight pours softly inside while preserving authentic wood grain, plaster, linen
+  weave, and exact room layout.
+finishing:
+  preset: crisp_interior
+  grain: 0.012
+  contrast: 1.05
+  saturation: 0.99
+  warmth: 0.01
+  sharpen: 0.4
+  vignette: 0.04

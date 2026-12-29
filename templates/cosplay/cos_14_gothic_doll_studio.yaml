@@ -1,0 +1,49 @@
+id: cos_14_gothic_doll_studio
+code: C14
+name: 暗黑哥特洋娃娃棚拍
+category: cosplay
+category_label: COS与二次元
+subcategory: otome_anime
+subcategory_label: 乙女甜酷日系
+description: Lo 裙、BJD 妆、暗调丝绒帘幕与欧式复古油画布光，冷白瓷肌同时保留真实睫毛蕾丝纹路。
+viral_hook: Lolita/BJD 妆必备！欧式丝绒暗调棚拍省下 800 块约拍费
+vfx_elements:
+- 丝绒帘幕
+- 复古油画光
+- 蕾丝锐度
+- 微尘暖烛
+difficulty: 进阶特效
+ref_guide: 可附 1 张油画配色或洛丽塔布景参考图
+tags:
+- Lolita
+- BJD
+- 甜酷
+- 暗调棚拍
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.05
+suggested_price_cny: 45
+accent_from: '#473242'
+accent_to: '#140f13'
+sort_order: 140
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Place and relight this portrait into an opulent vintage gothic doll studio shoot. Rich
+  burgundy velvet drapes, antique gilded picture frame accents, dim warm beeswax candlelight bokeh far
+  behind. Painterly soft key light renders luminous porcelain skin while keeping real fine texture, crisp
+  lace embroidery, ribbons, and intricate jewelry micro-detail intact.
+finishing:
+  preset: warm_film
+  grain: 0.016
+  contrast: 1.07
+  saturation: 0.96
+  warmth: 0.03
+  sharpen: 0.34
+  vignette: 0.16
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

@@ -133,15 +133,29 @@ async def delete_setting(key: str) -> dict:
 
 # ---------------- Templates ----------------
 @app.get("/api/templates")
-async def list_templates(category: Optional[str] = None) -> dict:
-    items = [t.model_dump() for t in templates.list_all(category)]
-    return {"items": items}
+async def list_templates(
+    category: Optional[str] = None,
+    subcategory: Optional[str] = None,
+    q: Optional[str] = None,
+) -> dict:
+    items = [t.model_dump() for t in templates.list_all(category, subcategory, q)]
+    return {"items": items, "tree": templates.category_tree(), "total": len(templates.list_all())}
+
+
+@app.get("/api/templates/tree")
+async def template_tree() -> dict:
+    return {"tree": templates.category_tree(), "total": len(templates.list_all())}
+
+
+@app.get("/api/templates/menu-text")
+async def template_menu_text() -> dict:
+    return {"text": templates.render_menu_text()}
 
 
 @app.post("/api/templates/reload")
 async def reload_templates() -> dict:
     items = [t.model_dump() for t in templates.reload()]
-    return {"count": len(items), "items": items}
+    return {"count": len(items), "items": items, "tree": templates.category_tree()}
 
 
 @app.get("/api/templates/{template_id}")
@@ -221,6 +235,7 @@ async def create_group(order_id: str, body: GroupCreate) -> dict:
         provider_override=body.provider_override or "",
         preserve_notes=body.preserve_notes,
         extra_prompt=body.extra_prompt,
+        fx_intensity=body.fx_intensity or spec.default_fx_intensity,
         variants_per_image=body.variants_per_image,
         quality=body.quality or spec.default_quality,
         aspect_ratio=body.aspect_ratio or spec.default_aspect_ratio,
@@ -279,6 +294,48 @@ async def upload_items(group_id: str, files: List[UploadFile] = File(...)) -> di
     return {"items": created}
 
 
+@app.post("/api/groups/{group_id}/reference")
+async def upload_group_reference(group_id: str, file: UploadFile = File(...)) -> dict:
+    group = db.get_group(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="分组不存在")
+    orig_name = file.filename or "ref.png"
+    ext = Path(orig_name).suffix.lower()
+    if ext and ext not in ALLOWED_IMAGE_EXTS:
+        raise HTTPException(status_code=400, detail=f"不支持的参考图格式: {orig_name}")
+    data = await file.read()
+    if not data:
+        raise HTTPException(status_code=400, detail="参考图为空")
+    if len(data) > 30 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="参考图过大 (>30MB)")
+    dest = config.data_dir / "uploads" / f"{new_id('ref')}_{_safe_filename(orig_name)}"
+    dest.write_bytes(data)
+    try:
+        inspect_image_size(dest)
+    except Exception:
+        dest.unlink(missing_ok=True)
+        raise HTTPException(status_code=400, detail=f"无法解析参考图: {orig_name}")
+    updated = db.update_group(group_id, {"ref_image_path": str(dest), "ref_image_name": orig_name})
+    return {"group": updated}
+
+
+@app.delete("/api/groups/{group_id}/reference")
+async def clear_group_reference(group_id: str) -> dict:
+    group = db.get_group(group_id)
+    if not group:
+        raise HTTPException(status_code=404, detail="分组不存在")
+    updated = db.update_group(group_id, {"ref_image_path": "", "ref_image_name": ""})
+    return {"group": updated}
+
+
+@app.get("/api/media/group/{group_id}/reference")
+async def media_group_reference(group_id: str) -> FileResponse:
+    group = db.get_group(group_id)
+    if not group or not group.get("ref_image_path"):
+        raise HTTPException(status_code=404, detail="未上传参考图")
+    return FileResponse(_verify_inside_data(Path(group["ref_image_path"])))
+
+
 @app.delete("/api/items/{item_id}")
 async def delete_item(item_id: str) -> dict:
     item = db.get_item(item_id)
@@ -307,7 +364,15 @@ async def run_order(order_id: str, body: RunOrderRequest) -> dict:
             continue
         provider_name = resolve_provider_for_group(group, spec, settings, body.provider_override)
         variants = int(group.get("variants_per_image") or 1)
-        prompt = templates.compose_prompt(spec, group.get("preserve_notes", ""), group.get("extra_prompt", ""))
+        fx_intensity = group.get("fx_intensity") or spec.default_fx_intensity
+        has_ref = bool((group.get("ref_image_path") or "").strip() and Path(group["ref_image_path"]).is_file())
+        prompt = templates.compose_prompt(
+            spec,
+            group.get("preserve_notes", ""),
+            group.get("extra_prompt", ""),
+            fx_intensity=fx_intensity,
+            has_ref_image=has_ref,
+        )
 
         for item in group["items"]:
             existing_jobs = item.get("jobs", [])

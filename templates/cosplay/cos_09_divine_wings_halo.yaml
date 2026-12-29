@@ -1,0 +1,50 @@
+id: cos_09_divine_wings_halo
+code: C09
+name: 金色圣光羽翼降临
+category: cosplay
+category_label: COS与二次元
+subcategory: fantasy_vfx
+subcategory_label: 战损奇幻法术
+description: 神圣丁达尔穹顶光束、真实羽毛质感半透明光翼与浮尘粒子，天使/圣女/神明系角色爆款。
+viral_hook: 圣女/天使 COS 必冲！光翼带真实羽毛脉络，不是廉价光团
+vfx_elements:
+- 圣光穹顶
+- 真实羽翼
+- 漂浮羽毛
+- 金色轮廓
+difficulty: 高定爆款
+ref_guide: 可附 1 张神殿穹顶/羽翼造型参考图
+tags:
+- 天使
+- 圣女
+- 神明
+- 高定特效
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 78
+accent_from: '#78653c'
+accent_to: '#1d1911'
+sort_order: 90
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Elevate this cosplay portrait into a breathtaking divine renaissance fantasy tableau.
+  Powerful golden volumetric god rays stream down through a grand sunlit marble cathedral or cloud sanctuary.
+  Optionally frame the exact subject with majestic, physically textured ivory-and-gold feathered wings
+  glowing delicately at the edges, drifting individual soft feathers and illuminated dust motes, radiant
+  realistic halo backlighting without clipping facial skin texture.
+finishing:
+  preset: warm_film
+  grain: 0.015
+  contrast: 1.06
+  saturation: 1.02
+  warmth: 0.06
+  sharpen: 0.36
+  vignette: 0.12
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

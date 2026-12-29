@@ -1,0 +1,51 @@
+id: cos_13_sakura_anime_cinema
+code: C13
+name: 樱花吹雪逆光日漫电影感
+category: cosplay
+category_label: COS与二次元
+subcategory: otome_anime
+subcategory_label: 乙女甜酷日系
+description: 新海诚实景版青蓝晴空、粉白樱花吹雪动感虚化与清透日光肤色，JK/乙女/日漫角色王牌。
+viral_hook: 实景拍出新海诚电影帧！粉白樱吹雪+清透蓝天治愈到哭
+vfx_elements:
+- 樱花吹雪
+- 高透蓝天
+- 发丝逆光
+- 前景虚化
+difficulty: 进阶特效
+ref_guide: 可附 1 张神社/铁道/校园天台场景参考图
+tags:
+- 樱花
+- JK
+- 日系
+- 乙女
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- seedream
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.05
+suggested_price_cny: 39
+accent_from: '#784e62'
+accent_to: '#241926'
+sort_order: 130
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Transform this portrait into a luminous live-action Japanese anime cinema frame during
+  peak sakura season. Clean luminous cerulean sky, soft towering spring clouds, blooming pale pink cherry
+  blossoms framing the upper edges, and realistic drifting pink petals with gentle motion blur across
+  foreground and background. Bright airy backlight halos the hair and shoulders while keeping skin clear,
+  creamy, and naturally textured.
+finishing:
+  preset: soft_korean
+  grain: 0.012
+  contrast: 1.03
+  saturation: 1.04
+  warmth: 0.02
+  sharpen: 0.3
+  vignette: 0.04
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

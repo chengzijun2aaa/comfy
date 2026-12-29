@@ -1,0 +1,46 @@
+id: vfx_05_sky_mirror_clouds
+code: V05
+name: 云端天空之镜漂浮感
+category: scene_vfx
+category_label: 场景特效
+subcategory: surreal_fx
+subcategory_label: 空间穿越梦境
+description: 薄水镜面无边倒映粉紫晚霞与翻滚积云，脚下真实波纹倒影，旅拍婚纱写真神图。
+viral_hook: 不出国也能拍玻利维亚天空之镜！脚下水波倒影超逼真
+vfx_elements:
+- 镜面浅水
+- 粉紫云霞
+- 真实倒影
+- 无边视野
+difficulty: 高定爆款
+ref_guide: 可附 1 张天空之镜/晚霞色调参考图
+tags:
+- 天空之镜
+- 晚霞
+- 梦幻
+- 旅拍
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 65
+accent_from: '#6e5178'
+accent_to: '#22293e'
+sort_order: 50
+preserve_defaults: 严格保持人物真实比例、服饰细节和脚下水面倒影物理一致
+prompt_template: Composite this exact full-body or mid-shot subject onto a vast surreal shallow salt-flat
+  Sky Mirror stretching seamlessly to the horizon. Lush twilight pastel pink, apricot, and periwinkle
+  clouds reflect crisply across mirror-calm water with gentle concentric ripples right around the subject's
+  feet. Accurate luminous horizon backlighting and subtle wet hem reflections.
+finishing:
+  preset: soft_korean
+  grain: 0.012
+  contrast: 1.04
+  saturation: 1.06
+  warmth: 0.02
+  sharpen: 0.34
+  vignette: 0.06

@@ -1,0 +1,46 @@
+id: vfx_04_blue_hour_fireflies
+code: V04
+name: 蓝调海边萤火微光
+category: scene_vfx
+category_label: 场景特效
+subcategory: nature_fx
+subcategory_label: 天气与自然奇观
+description: 日落后的深蓝时刻海浪或林间，点缀温暖微小的琥珀色萤火/星火光斑，治愈浪漫爆款。
+viral_hook: 夏夜蓝调+琥珀萤火光斑，发朋友圈小红书直接被问爆
+vfx_elements:
+- 蓝调海天
+- 暖金萤火
+- 柔和海风
+- 电影散景
+difficulty: 进阶特效
+ref_guide: 可附 1 张海边/森林黄昏参考图
+tags:
+- 蓝调时刻
+- 萤火虫
+- 浪漫
+- 夏夜
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.05
+suggested_price_cny: 45
+accent_from: '#263e6e'
+accent_to: '#121a28'
+sort_order: 40
+preserve_defaults: 保持人物五官通透自然，萤火光斑克制梦幻不挡脸
+prompt_template: Relight and situate this portrait in an enchanting blue-hour twilight beach or quiet
+  forest clearing. Deep cobalt sky meets faint rose dusk horizon. Delicate tiny warm amber fireflies float
+  organically at varied focus planes, casting faint warm rim dots near the hands and fabric while cool
+  velvet twilight envelops the background.
+finishing:
+  preset: cool_editorial
+  grain: 0.017
+  contrast: 1.05
+  saturation: 1.03
+  warmth: -0.03
+  sharpen: 0.28
+  vignette: 0.12

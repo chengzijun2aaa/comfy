@@ -1,0 +1,51 @@
+id: cos_01_xianxia_cloud_sword
+code: C01
+name: 仙侠御剑云海流光
+category: cosplay
+category_label: COS与二次元
+subcategory: guofeng_vfx
+subcategory_label: 国风仙侠特效
+description: 把棚拍或外景古风 COS 一秒置入翻涌云海与金青灵气流光之中，衣袂生风、剑气通透不假。
+viral_hook: 棚拍废片直接出《仙侠剧海报》！发丝和剑身灵光都是电影级
+vfx_elements:
+- 云海雾气
+- 灵气流光
+- 衣袂飘散
+- 仙气逆光
+difficulty: 高定爆款
+ref_guide: 可附 1 张目标山峰/云海或角色法阵参考图
+tags:
+- 仙侠
+- 国风
+- 古风COS
+- 小红书爆款
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 68
+accent_from: '#295568'
+accent_to: '#0f1e26'
+sort_order: 10
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Transform this cosplay portrait into a breathtaking live-action Xianxia movie poster
+  scene. Place the exact cosplayer floating or standing atop a mist-wrapped jade mountain cliff overlooking
+  an endless golden-teal sea of clouds. Add physically plausible translucent cyan-gold spirit energy ribbons
+  orbiting gently near the sleeves and sword, fine drifting cloud mist, soft wind catching loose hair
+  strands and fabric edges, dramatic backlit god rays piercing through layered clouds.
+finishing:
+  preset: cool_editorial
+  grain: 0.015
+  contrast: 1.07
+  saturation: 1.04
+  warmth: 0.01
+  sharpen: 0.42
+  vignette: 0.12
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

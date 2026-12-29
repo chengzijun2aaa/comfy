@@ -57,6 +57,9 @@ class OpenAIGptImageProvider(RetouchProvider):
         mime = guess_mime(req.input_path)
         file_bytes = req.input_path.read_bytes()
         files = [("image[]", (req.input_path.name, file_bytes, mime))]
+        for ref_path in req.extra_image_paths:
+            if ref_path.is_file():
+                files.append(("image[]", (ref_path.name, ref_path.read_bytes(), guess_mime(ref_path))))
 
         if req.on_progress:
             await req.on_progress(25, "openai_submit")

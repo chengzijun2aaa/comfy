@@ -11,8 +11,12 @@ from .base import ProviderRequest, ProviderResult, RetouchProvider
 
 
 CATEGORY_LOOKS = {
-    "ecommerce": {"brightness": 1.05, "contrast": 1.10, "color": 1.06, "tint": (250, 246, 240), "tint_alpha": 0.08},
+    "cosplay": {"brightness": 1.05, "contrast": 1.13, "color": 1.10, "tint": (215, 224, 248), "tint_alpha": 0.11},
     "portrait": {"brightness": 1.03, "contrast": 1.05, "color": 0.96, "tint": (244, 224, 210), "tint_alpha": 0.09},
+    "scene_vfx": {"brightness": 1.04, "contrast": 1.12, "color": 1.08, "tint": (208, 228, 245), "tint_alpha": 0.12},
+    "commercial_portrait": {"brightness": 1.04, "contrast": 1.08, "color": 0.98, "tint": (235, 238, 244), "tint_alpha": 0.06},
+    "ecommerce": {"brightness": 1.05, "contrast": 1.10, "color": 1.06, "tint": (250, 246, 240), "tint_alpha": 0.08},
+    "local_biz": {"brightness": 1.06, "contrast": 1.11, "color": 1.15, "tint": (255, 214, 170), "tint_alpha": 0.10},
     "food": {"brightness": 1.04, "contrast": 1.12, "color": 1.18, "tint": (255, 210, 160), "tint_alpha": 0.11},
     "interior": {"brightness": 1.08, "contrast": 1.06, "color": 1.04, "tint": (235, 242, 248), "tint_alpha": 0.07},
     "comfy": {"brightness": 1.04, "contrast": 1.07, "color": 1.03, "tint": (236, 228, 220), "tint_alpha": 0.08},

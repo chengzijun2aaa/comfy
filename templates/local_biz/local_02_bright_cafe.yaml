@@ -1,0 +1,47 @@
+id: local_02_bright_cafe
+code: L02
+name: 明亮日系咖啡烘焙窗光
+category: local_biz
+category_label: 餐饮门店
+subcategory: food
+subcategory_label: 餐饮美食
+description: 咖啡馆、甜品、轻食、奶茶门店必备，清爽侧窗光、真实杯壁冷凝水珠与酥皮碎屑。
+viral_hook: 美团/大众点评探店图翻新，一杯拿铁拍出排队网红店质感
+vfx_elements:
+- 窗边漫射
+- 水珠反光
+- 桌面肌理
+- 去杂乱
+difficulty: 入门直出
+ref_guide: 无需参考图，饮品/甜品直传即可
+tags:
+- 咖啡
+- 甜品
+- 点评
+- 探店
+default_provider: seedream
+recommended_providers:
+- seedream
+- flux_fal
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '4:5'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.038
+suggested_price_cny: 25
+accent_from: '#685c4e'
+accent_to: '#24201b'
+sort_order: 20
+preserve_defaults: 保留饮品/蛋糕真实外观、杯身文字Logo与真实配料不变
+prompt_template: Restyle this beverage or bakery photo into a bright airy cafe editorial photograph. Crisp
+  side-window daylight over pale linen, terrazzo, or warm wood table. Highlight real condensation droplets,
+  flaky pastry crumbs, glossy crema, and clean clutter-free surface while keeping the product 100 percent
+  faithful.
+finishing:
+  preset: warm_film
+  grain: 0.014
+  contrast: 1.04
+  saturation: 1.06
+  warmth: 0.04
+  sharpen: 0.36
+  vignette: 0.05

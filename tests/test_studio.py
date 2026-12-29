@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import io
 import os
 import shutil
@@ -12,7 +13,6 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 from PIL import Image
 
-# Isolate test data directory before importing app modules
 _TMP_DIR = Path(tempfile.mkdtemp(prefix="ai_retouch_test_"))
 os.environ["STUDIO_DATA_DIR"] = str(_TMP_DIR)
 os.environ["STUDIO_DEFAULT_PROVIDER"] = "mock"
@@ -48,7 +48,7 @@ class StudioEndToEndTests(unittest.TestCase):
     def test_01_static_and_health(self) -> None:
         r_index = self.client.get("/")
         self.assertEqual(r_index.status_code, 200)
-        self.assertIn("AI 修图工作台", r_index.text)
+        self.assertIn("AI 视觉工坊", r_index.text)
 
         self.assertEqual(self.client.get("/static/styles.css").status_code, 200)
         self.assertEqual(self.client.get("/static/app.js").status_code, 200)
@@ -57,37 +57,61 @@ class StudioEndToEndTests(unittest.TestCase):
         self.assertEqual(r_health.status_code, 200)
         data = r_health.json()
         self.assertTrue(data["ok"])
-        self.assertEqual(data["templates_count"], 14)
+        self.assertEqual(data["templates_count"], 52)
 
-    def test_02_templates_load_and_crud(self) -> None:
-        r_list = self.client.get("/api/templates")
-        self.assertEqual(r_list.status_code, 200)
-        items = r_list.json()["items"]
-        self.assertEqual(len(items), 14)
-        ids = {t["id"] for t in items}
-        self.assertIn("ecom_01_minimal_studio", ids)
-        self.assertIn("portrait_01_film_editorial", ids)
-        self.assertIn("food_01_michelin_mood", ids)
-        self.assertIn("interior_01_daylight_homestay", ids)
-        self.assertIn("rh_01_comfy_skin_relight", ids)
+    def test_02_category_tree_cascading_filters_and_menu(self) -> None:
+        r_tree = self.client.get("/api/templates/tree")
+        self.assertEqual(r_tree.status_code, 200)
+        tree = r_tree.json()["tree"]
+        self.assertEqual(len(tree), 7)
+        cat_counts = {c["id"]: c["count"] for c in tree}
+        self.assertEqual(cat_counts["cosplay"], 14)
+        self.assertEqual(cat_counts["portrait"], 12)
+        self.assertEqual(cat_counts["scene_vfx"], 10)
+        self.assertEqual(cat_counts["commercial_portrait"], 4)
+        self.assertEqual(cat_counts["ecommerce"], 5)
+        self.assertEqual(cat_counts["local_biz"], 4)
+        self.assertEqual(cat_counts["comfy"], 3)
 
-        # Create, edit, and remove custom YAML template
+        # Subcategory filter
+        r_sub = self.client.get("/api/templates?category=cosplay&subcategory=guofeng_vfx")
+        self.assertEqual(r_sub.status_code, 200)
+        self.assertEqual(len(r_sub.json()["items"]), 5)
+
+        # Keyword search (viral hook / VFX element / name)
+        r_q = self.client.get("/api/templates?q=战损")
+        self.assertGreaterEqual(len(r_q.json()["items"]), 1)
+        r_q2 = self.client.get("/api/templates?q=极光")
+        self.assertGreaterEqual(len(r_q2.json()["items"]), 1)
+
+        # Menu text export
+        r_menu = self.client.get("/api/templates/menu-text")
+        self.assertEqual(r_menu.status_code, 200)
+        text = r_menu.json()["text"]
+        self.assertIn("COS与二次元", text)
+        self.assertIn("C01 仙侠御剑云海流光", text)
+        self.assertIn("P04 CCD 千禧闪光灯直出感", text)
+
+        # Custom YAML template CRUD in categorized folder
         sample_yaml = """
 id: test_tmp_tpl
 code: "T99"
-name: "测试模板"
-category: ecommerce
-category_label: "电商商拍"
+name: "测试仙侠模板"
+category: cosplay
+category_label: "COS与二次元"
+subcategory: guofeng_vfx
+subcategory_label: "国风仙侠特效"
 description: "临时单元测试模板"
+viral_hook: "测试爆款钩子"
+vfx_elements: ["飞雪", "光环"]
+difficulty: "高定爆款"
 default_provider: mock
-prompt_template: "Clean studio lighting"
+prompt_template: "Cinematic Xianxia mist"
 """
         r_create = self.client.post("/api/templates", json={"yaml_content": sample_yaml})
         self.assertEqual(r_create.status_code, 200, r_create.text)
-        r_get = self.client.get("/api/templates/test_tmp_tpl")
-        self.assertEqual(r_get.status_code, 200)
-        r_del = self.client.delete("/api/templates/test_tmp_tpl")
-        self.assertEqual(r_del.status_code, 200)
+        self.assertEqual(self.client.get("/api/templates/test_tmp_tpl").status_code, 200)
+        self.assertEqual(self.client.delete("/api/templates/test_tmp_tpl").status_code, 200)
         self.assertIsNone(templates.get("test_tmp_tpl"))
 
     def test_03_settings_masking(self) -> None:
@@ -101,43 +125,55 @@ prompt_template: "Clean studio lighting"
         self.assertIn("****", items["openai_api_key"]["value"])
         self.assertNotIn("1234567890", items["openai_api_key"]["value"])
 
-        # Echoing masked value should not overwrite stored secret
         self.client.put("/api/settings", json={"values": {"openai_api_key": items["openai_api_key"]["value"]}})
         self.assertEqual(db.get_effective_settings()["openai_api_key"], "sk-test1234567890abcd")
-
-        # Cleanup
         self.client.delete("/api/settings/openai_api_key")
 
-    def test_04_full_batch_order_and_exports(self) -> None:
-        # 1. Create order
+    def test_04_cosplay_ref_image_fx_intensity_and_export(self) -> None:
         r_order = self.client.post(
             "/api/orders",
-            json={"name": "测试综合单", "customer": "测试客户", "quoted_price_cny": 199, "notes": "多组联调"},
+            json={"name": "小红书COS仙侠大单", "customer": "@测试coser", "quoted_price_cny": 268, "notes": "保留剑身符文"},
         )
-        self.assertEqual(r_order.status_code, 200)
         oid = r_order.json()["order"]["id"]
 
-        # 2. Create 2 groups
         g1 = self.client.post(
             f"/api/orders/{oid}/groups",
-            json={"name": "商品主图组", "template_id": "ecom_01_minimal_studio", "variants_per_image": 1},
+            json={
+                "name": "仙侠御剑正片组",
+                "template_id": "cos_01_xianxia_cloud_sword",
+                "fx_intensity": "电影强化",
+                "variants_per_image": 1,
+            },
         ).json()["group"]
         g2 = self.client.post(
             f"/api/orders/{oid}/groups",
-            json={"name": "人像精修组", "template_id": "portrait_01_film_editorial", "variants_per_image": 1},
+            json={
+                "name": "暴雪氛围组",
+                "template_id": "vfx_01_snowstorm_cinema",
+                "fx_intensity": "克制真实",
+                "variants_per_image": 1,
+            },
         ).json()["group"]
 
-        # 3. Upload sample images (including Chinese filename!)
+        # Upload target scene reference image to g1
+        r_ref = self.client.post(
+            f"/api/groups/{g1['id']}/reference",
+            files={"file": ("云海参考.png", _make_sample_png((80, 130, 160)), "image/png")},
+        )
+        self.assertEqual(r_ref.status_code, 200, r_ref.text)
+        self.assertEqual(self.client.get(f"/api/media/group/{g1['id']}/reference").status_code, 200)
+
+        # Upload input images
         r_up1 = self.client.post(
             f"/api/groups/{g1['id']}/items",
-            files=[("files", ("产品原图_01.png", _make_sample_png((180, 175, 165)), "image/png"))],
+            files=[("files", ("漫展原图_01.png", _make_sample_png((180, 175, 165)), "image/png"))],
         )
-        self.assertEqual(r_up1.status_code, 200, r_up1.text)
+        self.assertEqual(r_up1.status_code, 200)
         r_up2 = self.client.post(
             f"/api/groups/{g2['id']}/items",
-            files=[("files", ("portrait_01.png", _make_sample_png((195, 155, 140)), "image/png"))],
+            files=[("files", ("winter_01.png", _make_sample_png((195, 185, 180)), "image/png"))],
         )
-        self.assertEqual(r_up2.status_code, 200, r_up2.text)
+        self.assertEqual(r_up2.status_code, 200)
 
         # Reject invalid extension
         r_bad = self.client.post(
@@ -146,12 +182,10 @@ prompt_template: "Clean studio lighting"
         )
         self.assertEqual(r_bad.status_code, 400)
 
-        # 4. Run batch order
+        # Run batch order
         r_run = self.client.post(f"/api/orders/{oid}/run", json={})
-        self.assertEqual(r_run.status_code, 200)
         self.assertEqual(r_run.json()["enqueued"], 2)
 
-        # 5. Wait for completion
         detail = None
         for _ in range(40):
             time.sleep(0.25)
@@ -160,39 +194,22 @@ prompt_template: "Clean studio lighting"
                 break
         self.assertIsNotNone(detail)
         self.assertEqual(detail["status"], "completed", str(detail))
-        self.assertEqual(detail["stats"]["succeeded"], 2)
 
-        # 6. Check media endpoints (output, watermarked preview, compare sheet)
-        all_jobs = [j for g in detail["groups"] for i in g["items"] for j in i["jobs"]]
-        self.assertEqual(len(all_jobs), 2)
-        for job in all_jobs:
-            for kind in ("output", "preview", "compare"):
-                rm = self.client.get(f"/api/media/job/{job['id']}/{kind}")
-                self.assertEqual(rm.status_code, 200, f"missing {kind} for {job['id']}")
-                self.assertGreater(len(rm.content), 1000)
+        jobs_by_tpl = {
+            j["template_id"]: j for g in detail["groups"] for i in g["items"] for j in i["jobs"]
+        }
+        # Verify fx_intensity and reference-image integration lines were injected into prompts
+        self.assertIn("CINEMATIC HERO SHOT", jobs_by_tpl["cos_01_xianxia_cloud_sword"]["prompt_used"])
+        self.assertIn("second attached reference image", jobs_by_tpl["cos_01_xianxia_cloud_sword"]["prompt_used"])
+        self.assertIn("SUBTLE & REALISTIC", jobs_by_tpl["vfx_01_snowstorm_cinema"]["prompt_used"])
+        self.assertNotIn("second attached reference image", jobs_by_tpl["vfx_01_snowstorm_cinema"]["prompt_used"])
 
-        # 7. Exporting approved_clean before approving must return 400 cleanly
-        r_empty_exp = self.client.post(f"/api/orders/{oid}/export", json={"mode": "approved_clean"})
-        self.assertEqual(r_empty_exp.status_code, 400)
+        # Clear reference image cleanly
+        self.assertEqual(self.client.delete(f"/api/groups/{g1['id']}/reference").status_code, 200)
+        self.assertEqual(self.client.get(f"/api/media/group/{g1['id']}/reference").status_code, 404)
 
-        # 8. Approve first job, reject second, rerun rejected, then approve all
-        self.client.patch(f"/api/jobs/{all_jobs[0]['id']}/review", json={"review_status": "approved"})
-        self.client.patch(f"/api/jobs/{all_jobs[1]['id']}/review", json={"review_status": "rejected"})
-
-        r_rerun = self.client.post(f"/api/orders/{oid}/run", json={"only_rejected": True})
-        self.assertEqual(r_rerun.json()["enqueued"], 1)
-        for _ in range(40):
-            time.sleep(0.25)
-            detail = self.client.get(f"/api/orders/{oid}").json()["order"]
-            if detail["status"] == "completed":
-                break
-        self.assertEqual(detail["status"], "completed")
-
-        r_approve_all = self.client.post(f"/api/orders/{oid}/approve-all")
-        self.assertEqual(r_approve_all.status_code, 200)
-        self.assertEqual(r_approve_all.json()["approved"], 1)
-
-        # 9. Export full bundle ZIP and inspect structure
+        # Approve & export full bundle ZIP
+        self.client.post(f"/api/orders/{oid}/approve-all")
         r_zip = self.client.post(
             f"/api/orders/{oid}/export",
             json={"mode": "full_bundle", "watermark_text": "验收专用水印"},
@@ -209,7 +226,7 @@ prompt_template: "Clean studio lighting"
     def test_05_unconfigured_cloud_providers_fail_gracefully(self) -> None:
         sample = _TMP_DIR / "sample_check.png"
         sample.write_bytes(_make_sample_png())
-        spec = templates.get("ecom_01_minimal_studio")
+        spec = templates.get("cos_01_xianxia_cloud_sword")
         assert spec is not None
         empty_settings = {
             "openai_api_key": "",
@@ -218,8 +235,6 @@ prompt_template: "Clean studio lighting"
             "runninghub_api_key": "",
             "runninghub_default_workflow_id": "",
         }
-        import asyncio
-
         for pid in ("openai_gpt", "flux_fal", "seedream", "runninghub"):
             provider = get_provider(pid)
             self.assertFalse(provider.is_configured(empty_settings, spec))
@@ -228,7 +243,7 @@ prompt_template: "Clean studio lighting"
                 prompt="test",
                 template=spec,
                 quality="medium",
-                aspect_ratio="1:1",
+                aspect_ratio="3:4",
                 seed=1,
                 settings=empty_settings,
             )

@@ -1,0 +1,47 @@
+id: portrait_09_golden_hour
+code: P09
+name: 落日逆光发丝轮廓光
+category: portrait
+category_label: 人像精修
+subcategory: rescue
+subcategory_label: 废片拯救与光影
+description: 把阴天/背光/灰暗废片重塑为真实通透的黄金时刻落日发丝金边，救活旅游废片神器。
+viral_hook: 阴天旅游废片别删！一秒给你打出落日绝美发丝金边
+vfx_elements:
+- 落日金边
+- 暖阳漫射
+- 微弱眩光
+- 通透暗部
+difficulty: 进阶特效
+ref_guide: 无需参考图，室外人物/海边/草地废片首选
+tags:
+- 拯救废片
+- 落日
+- 旅游照
+- 逆光
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.053
+suggested_price_cny: 35
+accent_from: '#805434'
+accent_to: '#241812'
+sort_order: 90
+preserve_defaults: 保持人物脸部清晰可辨、衣服原色准确、背景建筑不扭曲
+prompt_template: Rescue and relight this overcast or flat-lit photograph into a realistic golden hour
+  scene. Add warm low-angle late afternoon sunlight creating natural golden rim light across hair and
+  shoulders, gentle warm bounce fill on the face, subtle natural lens flare haze kept restrained, and
+  cohesive warm shadows matching original perspective.
+finishing:
+  preset: warm_film
+  grain: 0.02
+  contrast: 1.05
+  saturation: 1.04
+  warmth: 0.08
+  sharpen: 0.28
+  vignette: 0.1

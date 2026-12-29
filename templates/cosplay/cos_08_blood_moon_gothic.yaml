@@ -1,0 +1,50 @@
+id: cos_08_blood_moon_gothic
+code: C08
+name: 暗夜血月蔷薇哥特
+category: cosplay
+category_label: COS与二次元
+subcategory: fantasy_vfx
+subcategory_label: 战损奇幻法术
+description: 巨型低悬血月、欧式枯枝教堂尖顶与暗红漂浮蔷薇花瓣，吸血鬼/暗黑魔女/克系必冲。
+viral_hook: 吸血鬼/暗黑哥特 COS 绝杀！血月+漂浮蔷薇压迫感拉满
+vfx_elements:
+- 低悬血月
+- 蔷薇花瓣
+- 教堂尖顶
+- 暗夜轮廓光
+difficulty: 高定爆款
+ref_guide: 可附 1 张哥特城堡/花瓣色彩参考图
+tags:
+- 吸血鬼
+- 哥特
+- 血月
+- 暗黑美学
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 68
+accent_from: '#591d2b'
+accent_to: '#10090c'
+sort_order: 80
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Place this exact cosplayer inside a hauntingly gorgeous gothic night movie scene. A giant
+  crimson-silver blood moon rises low behind distant misty cathedral spires and gnarled bare branches.
+  Velvety dark red rose petals drift in motion blur through the foreground and midground. Sculpt crisp
+  silver moonlight across skin and lace textures with subtle burgundy rim illumination, rich velvet shadows,
+  zero cartoon flatness.
+finishing:
+  preset: cool_editorial
+  grain: 0.02
+  contrast: 1.13
+  saturation: 1.04
+  warmth: 0.01
+  sharpen: 0.4
+  vignette: 0.19
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

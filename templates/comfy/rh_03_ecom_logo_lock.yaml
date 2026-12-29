@@ -1,0 +1,61 @@
+id: rh_03_ecom_logo_lock
+code: H03
+name: RunningHub 商品 Logo 绝对锁定精修流
+category: comfy
+category_label: ComfyUI云流
+subcategory: hybrid
+subcategory_label: RunningHub混合管线
+description: 抠图保护原瓶身文字/Logo 像素 + 背景场景重绘 + LayerStyle 回贴与接触阴影合成，绝不货不对板。
+viral_hook: 品牌方最怕文字乱码？这套管线 100% 原图 Logo 无损回贴
+vfx_elements:
+- RMBG抠图锁字
+- 场景生成
+- 图层回贴
+- 接触阴影
+difficulty: 高定爆款
+ref_guide: 可附 1 张品牌场景调性参考图（绑定 ref_image 节点）
+tags:
+- RunningHub
+- 货对板
+- 电商大单
+- Logo锁定
+default_provider: runninghub
+recommended_providers:
+- runninghub
+- flux_fal
+- mock
+default_quality: high
+default_aspect_ratio: '1:1'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.045
+suggested_price_cny: 79
+accent_from: '#314d43'
+accent_to: '#111a17'
+sort_order: 30
+preserve_defaults: 严格锁死商品包装文字、Logo字体、色彩与瓶身比例，零乱码变形
+prompt_template: 'ComfyUI commercial product pipeline: isolate product mask strictly protecting original
+  typography and logos, generate realistic cohesive background studio/lifestyle lighting with accurate
+  cast shadows, then composite original high-frequency product details back via soft feather blend.'
+finishing:
+  preset: clean_studio
+  grain: 0.013
+  contrast: 1.06
+  saturation: 1.02
+  warmth: 0.01
+  sharpen: 0.42
+  vignette: 0.06
+runninghub:
+  workflow_id: ''
+  bindings:
+  - node_id: '10'
+    field_name: image
+    source: input_image
+  - node_id: '11'
+    field_name: image
+    source: ref_image
+  - node_id: '6'
+    field_name: text
+    source: prompt
+  - node_id: '3'
+    field_name: seed
+    source: seed

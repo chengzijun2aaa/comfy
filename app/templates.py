@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 import threading
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import yaml
 
@@ -11,6 +11,33 @@ from .config import TEMPLATES_DIR
 from .models import TemplateSpec
 
 SAFE_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,64}$")
+
+CATEGORY_ORDER = [
+    "cosplay",
+    "portrait",
+    "scene_vfx",
+    "commercial_portrait",
+    "ecommerce",
+    "local_biz",
+    "food",
+    "interior",
+    "comfy",
+]
+
+FX_INTENSITY_INSTRUCTIONS = {
+    "克制真实": (
+        "FX intensity: SUBTLE & REALISTIC. Prioritize camera-straight-out authenticity; "
+        "keep atmospheric effects gentle, light falloff natural, and zero exaggerated fantasy glow."
+    ),
+    "标准出片": (
+        "FX intensity: BALANCED EDITORIAL. Deliver noticeable Xiaohongshu-ready visual impact, "
+        "cohesive mood lighting, and tasteful atmospheric particles while preserving photorealism."
+    ),
+    "电影强化": (
+        "FX intensity: CINEMATIC HERO SHOT. Amplify dramatic volumetric lighting, rim glow, "
+        "dynamic particles/petals/sparks/mist, and movie-poster depth while keeping textures realistic."
+    ),
+}
 
 
 class TemplateRegistry:
@@ -26,7 +53,11 @@ class TemplateRegistry:
             self.directory.mkdir(parents=True, exist_ok=True)
             cache: Dict[str, TemplateSpec] = {}
             files: Dict[str, Path] = {}
-            for path in sorted(self.directory.glob("*.yaml")) + sorted(self.directory.glob("*.yml")):
+            yaml_files = sorted(
+                list(self.directory.rglob("*.yaml")) + list(self.directory.rglob("*.yml")),
+                key=lambda p: str(p),
+            )
+            for path in yaml_files:
                 raw = path.read_text(encoding="utf-8")
                 data = yaml.safe_load(raw)
                 if not isinstance(data, dict):
@@ -38,12 +69,102 @@ class TemplateRegistry:
             self._files = files
             return self.list_all()
 
-    def list_all(self, category: Optional[str] = None) -> List[TemplateSpec]:
+    def list_all(
+        self,
+        category: Optional[str] = None,
+        subcategory: Optional[str] = None,
+        q: Optional[str] = None,
+    ) -> List[TemplateSpec]:
         with self._lock:
             items = list(self._cache.values())
         if category and category != "all":
             items = [t for t in items if t.category == category]
-        return sorted(items, key=lambda t: (t.sort_order, t.code, t.id))
+        if subcategory and subcategory != "all":
+            items = [t for t in items if t.subcategory == subcategory]
+        if q and q.strip():
+            kw = q.strip().lower()
+            items = [
+                t
+                for t in items
+                if kw in t.code.lower()
+                or kw in t.name.lower()
+                or kw in t.description.lower()
+                or kw in t.category_label.lower()
+                or kw in t.subcategory_label.lower()
+                or kw in t.viral_hook.lower()
+                or any(kw in tag.lower() for tag in t.tags)
+                or any(kw in vfx.lower() for vfx in t.vfx_elements)
+            ]
+        return sorted(
+            items,
+            key=lambda t: (
+                CATEGORY_ORDER.index(t.category) if t.category in CATEGORY_ORDER else 99,
+                t.sort_order,
+                t.code,
+                t.id,
+            ),
+        )
+
+    def category_tree(self) -> List[Dict[str, Any]]:
+        """Build 大类 → 小类 hierarchy with counts for cascading UI filters."""
+        all_items = self.list_all()
+        cat_map: Dict[str, Dict[str, Any]] = {}
+        for t in all_items:
+            if t.category not in cat_map:
+                cat_map[t.category] = {
+                    "id": t.category,
+                    "label": t.category_label,
+                    "count": 0,
+                    "subcategories": {},
+                }
+            entry = cat_map[t.category]
+            entry["count"] += 1
+            sub_map = entry["subcategories"]
+            if t.subcategory not in sub_map:
+                sub_map[t.subcategory] = {
+                    "id": t.subcategory,
+                    "label": t.subcategory_label,
+                    "count": 0,
+                }
+            sub_map[t.subcategory]["count"] += 1
+
+        ordered = []
+        for cat_id in CATEGORY_ORDER:
+            if cat_id in cat_map:
+                entry = cat_map.pop(cat_id)
+                ordered.append(
+                    {
+                        "id": entry["id"],
+                        "label": entry["label"],
+                        "count": entry["count"],
+                        "subcategories": list(entry["subcategories"].values()),
+                    }
+                )
+        for entry in cat_map.values():
+            ordered.append(
+                {
+                    "id": entry["id"],
+                    "label": entry["label"],
+                    "count": entry["count"],
+                    "subcategories": list(entry["subcategories"].values()),
+                }
+            )
+        return ordered
+
+    def render_menu_text(self) -> str:
+        """Generate ready-to-send Xiaohongshu / WeChat preset menu text."""
+        lines = ["【小红书爆款视觉工坊 · 模板选片菜单】", "报编号即可开单（保留本人五官/真实毛孔/服饰道具细节，拒绝假面 AI）：", ""]
+        for cat in self.category_tree():
+            lines.append(f"■ {cat['label']}（{cat['count']} 款）")
+            for sub in cat["subcategories"]:
+                sub_items = self.list_all(category=cat["id"], subcategory=sub["id"])
+                lines.append(f"  ▸ {sub['label']}")
+                for t in sub_items:
+                    vfx = f" [{'/'.join(t.vfx_elements[:3])}]" if t.vfx_elements else ""
+                    lines.append(f"    {t.code} {t.name}{vfx} — ¥{int(t.suggested_price_cny)}/张")
+            lines.append("")
+        lines.append("注：可附 1 张场景/穿搭/氛围参考图定制融合；多张套装或 B 端包月享阶梯价。")
+        return "\n".join(lines)
 
     def get(self, template_id: str) -> Optional[TemplateSpec]:
         with self._lock:
@@ -66,7 +187,13 @@ class TemplateRegistry:
         if expected_id and spec.id != expected_id:
             raise ValueError(f"不能修改模板 id（期望 {expected_id}，实际 {spec.id}）")
         with self._lock:
-            path = self._files.get(spec.id) or (self.directory / f"{spec.id}.yaml")
+            existing = self._files.get(spec.id)
+            if existing:
+                path = existing
+            else:
+                subdir = self.directory / spec.category
+                subdir.mkdir(parents=True, exist_ok=True)
+                path = subdir / f"{spec.id}.yaml"
             path.resolve().relative_to(self.directory.resolve())
             path.write_text(yaml_content.strip() + "\n", encoding="utf-8")
             self._cache[spec.id] = spec
@@ -88,8 +215,18 @@ class TemplateRegistry:
         spec: TemplateSpec,
         preserve_notes: str = "",
         extra_prompt: str = "",
+        fx_intensity: str = "标准出片",
+        has_ref_image: bool = False,
     ) -> str:
         parts = [spec.prompt_template.strip()]
+        intensity_line = FX_INTENSITY_INSTRUCTIONS.get(fx_intensity) or FX_INTENSITY_INSTRUCTIONS["标准出片"]
+        parts.append(intensity_line)
+        if has_ref_image:
+            parts.append(
+                "Reference integration: Use the second attached reference image for environment, lighting mood, "
+                "color palette, backdrop texture, or garment/prop inspiration, seamlessly matching the subject's "
+                "perspective, shadows, and bounce light into that reference world."
+            )
         if extra_prompt.strip():
             parts.append(f"Additional style requirement: {extra_prompt.strip()}")
         preserve = preserve_notes.strip() or spec.preserve_defaults.strip()

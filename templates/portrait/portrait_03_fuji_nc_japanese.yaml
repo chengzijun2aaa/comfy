@@ -1,0 +1,46 @@
+id: portrait_03_fuji_nc_japanese
+code: P03
+name: 富士 NC 青绿日系纪实
+category: portrait
+category_label: 人像精修
+subcategory: film
+subcategory_label: 胶片与纪实感
+description: 富士 Classic Neg 复古青绿高光与克制低饱和阴影，森系、校园、海边、咖啡馆通杀。
+viral_hook: 自带呼吸感的富士 NC 日系街拍，去黄气又保留真实生活质感
+vfx_elements:
+- 富士青绿
+- 暗部微青
+- 空气感留白
+- 细腻胶片噪
+difficulty: 入门直出
+ref_guide: 无需参考图，街拍/旅游/日系穿搭极佳
+tags:
+- 富士
+- 日系
+- 街拍
+- 清新
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.05
+suggested_price_cny: 25
+accent_from: '#3d5e59'
+accent_to: '#182220'
+sort_order: 30
+preserve_defaults: 保持人物五官自然真实、衣服原色准确不过度偏绿
+prompt_template: Grade and retouch this portrait with authentic Fujifilm Classic Negative (NC) film aesthetics.
+  Subtle cool cyan-green foliage and deep shadow tones balanced with clean slightly warm natural skin
+  rendition, restrained contrast, soft airy highlights, crisp natural eyes and clothes weave. Casual candid
+  Japanese magazine feel.
+finishing:
+  preset: cool_editorial
+  grain: 0.021
+  contrast: 1.06
+  saturation: 0.92
+  warmth: -0.02
+  sharpen: 0.28
+  vignette: 0.07

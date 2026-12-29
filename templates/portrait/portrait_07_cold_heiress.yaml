@@ -1,0 +1,46 @@
+id: portrait_07_cold_heiress
+code: P07
+name: 清冷破碎感千金氛围
+category: portrait
+category_label: 人像精修
+subcategory: editorial
+subcategory_label: 韩系清透与审美
+description: 低饱和冷白灰调、柔雾眼神高光与克制阴影层次，清冷疏离、自带文艺女主剧本感。
+viral_hook: 清冷破碎感天花板！不用重化妆也能出故事感千金片
+vfx_elements:
+- 冷调低饱和
+- 柔雾高光
+- 丝绒发丝
+- 故事氛围
+difficulty: 进阶特效
+ref_guide: 可附 1 张清冷电影截图参考图
+tags:
+- 清冷感
+- 千金风
+- 破碎感
+- 小红书热门
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.05
+suggested_price_cny: 35
+accent_from: '#474e5e'
+accent_to: '#171a22'
+sort_order: 70
+preserve_defaults: 保持五官比例与真实皮肤质感，绝不漂白成死灰惨白
+prompt_template: Retouch this portrait into a melancholic, ethereal cool-toned editorial film still. Muted
+  slate-blue and misty pearl palette with soft diffused window light touching one cheek, subtle airy bloom
+  in bright highlights, refined soft shadows, delicate stray hair catching backlight, authentic porcelain-natural
+  skin texture and expressive eyes.
+finishing:
+  preset: cool_editorial
+  grain: 0.017
+  contrast: 1.03
+  saturation: 0.85
+  warmth: -0.06
+  sharpen: 0.24
+  vignette: 0.1

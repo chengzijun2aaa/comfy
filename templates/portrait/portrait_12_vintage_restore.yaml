@@ -1,0 +1,46 @@
+id: portrait_12_vintage_restore
+code: P12
+name: 模糊/老照片高清真实还原
+category: portrait
+category_label: 人像精修
+subcategory: rescue
+subcategory_label: 废片拯救与光影
+description: 克制修复划痕、褪色、压缩马赛克与发虚五官，绝不把父母长辈修成“AI 网红整容脸”。
+viral_hook: 老照片修复千万别找假面工具！忠实还原岁月神态和真实纹理
+vfx_elements:
+- 去划痕折痕
+- 忠实还原五官
+- 自然去模糊
+- 年代感保留
+difficulty: 进阶特效
+ref_guide: 无需参考图，黑白照上色也可在额外要求中注明
+tags:
+- 老照片
+- 去模糊
+- 刚需
+- 亲情
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.08
+suggested_price_cny: 49
+accent_from: '#574f43'
+accent_to: '#1c1a16'
+sort_order: 120
+preserve_defaults: 忠实还原原照片五官比例、年龄特征与时代服饰特征，不要过度年轻化或整容感
+prompt_template: Faithfully restore and sharpen this low-resolution, noisy, scratched, or faded photograph
+  to natural modern clarity. Remove compression artifacts, tears, dust, and yellow stains while reconstructing
+  subtle authentic skin texture, hair strands, eyes, and fabric details. Keep the exact original facial
+  identity, age, expression, and dignified period authenticity.
+finishing:
+  preset: clean_studio
+  grain: 0.015
+  contrast: 1.06
+  saturation: 1.0
+  warmth: 0.02
+  sharpen: 0.35
+  vignette: 0.05

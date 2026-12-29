@@ -1,0 +1,46 @@
+id: biz_01_founder_dark_studio
+code: B01
+name: 创始人/高管深灰影棚形象照
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: ip_brand
+subcategory_label: 职场与个人IP
+description: 去油光保真实皱纹与专业气场，低饱和碳灰渐变棚拍背景与西装织纹精修，高客单稳赚。
+viral_hook: 不用花 1200 去海马体拍高管照了，手机白墙照直出顾问级 IP
+vfx_elements:
+- 碳灰渐变棚
+- 雕塑柔光
+- 西装织纹
+- 自然眼神
+difficulty: 进阶特效
+ref_guide: 无需参考图，白墙/办公室半身照效果最稳
+tags:
+- 创始人
+- 高管
+- 职场IP
+- 高客单
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: high
+default_aspect_ratio: '4:5'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.08
+suggested_price_cny: 88
+accent_from: '#2d333d'
+accent_to: '#111419'
+sort_order: 10
+preserve_defaults: 忠实保留五官年龄与职业气质，西装领口平整自然，禁止整容式年轻化
+prompt_template: Transform this casual headshot into an executive founder editorial portrait suitable
+  for Forbes or LinkedIn. Clean sculpted studio key light against a seamless dark charcoal matte backdrop,
+  sharp lapel wool weave and tie/shirt texture, refined skin tone balancing glare while keeping authentic
+  confidence lines and pores. Authoritative yet approachable presence.
+finishing:
+  preset: clean_studio
+  grain: 0.011
+  contrast: 1.06
+  saturation: 0.96
+  warmth: 0.0
+  sharpen: 0.38
+  vignette: 0.09

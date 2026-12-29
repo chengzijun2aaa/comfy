@@ -1,0 +1,64 @@
+id: rh_02_cos_hair_vfx_pipeline
+code: H02
+name: RunningHub COS 发丝+法术二阶段流
+category: comfy
+category_label: ComfyUI云流
+subcategory: hybrid
+subcategory_label: RunningHub混合管线
+description: 一阶段云端重绘背景/法术粒子，二阶段局部发丝精修与美瞳/面部锁脸回贴，专打高定漫展大单。
+viral_hook: COS 商业大单专用二阶段流：锁脸 + 假发丝 + 电影级法术特效
+vfx_elements:
+- 锁脸回贴
+- 发丝精修
+- 二阶段法术
+- 高保真放大
+difficulty: 高定爆款
+ref_guide: 可附 1 张背景/法术氛围参考图（绑定 ref_image 节点）
+tags:
+- RunningHub
+- COS专属
+- 二阶段
+- 高定
+default_provider: runninghub
+recommended_providers:
+- runninghub
+- openai_gpt
+- mock
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.055
+suggested_price_cny: 88
+accent_from: '#473463'
+accent_to: '#15101e'
+sort_order: 20
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: 'Two-stage ComfyUI cosplay master pipeline: stage 1 generates cohesive cinematic world
+  backdrop and volumetric VFX lighting; stage 2 masks and restores exact cosplayer facial identity, wig
+  silkiness, eye catchlights, and prop sharpness with subtle atmospheric rim wrap.'
+finishing:
+  preset: cool_editorial
+  grain: 0.016
+  contrast: 1.07
+  saturation: 1.04
+  warmth: 0.01
+  sharpen: 0.38
+  vignette: 0.12
+runninghub:
+  workflow_id: ''
+  bindings:
+  - node_id: '10'
+    field_name: image
+    source: input_image
+  - node_id: '11'
+    field_name: image
+    source: ref_image
+  - node_id: '6'
+    field_name: text
+    source: prompt
+  - node_id: '3'
+    field_name: seed
+    source: seed
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

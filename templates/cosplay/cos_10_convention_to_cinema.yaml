@@ -1,0 +1,51 @@
+id: cos_10_convention_to_cinema
+code: C10
+name: 漫展场照一秒变电影实景
+category: cosplay
+category_label: COS与二次元
+subcategory: con_rescue
+subcategory_label: 漫展场照拯救
+description: 专门拯救漫展嘈杂白日光、拥挤路人与丑地毯！清空背景置换角色世界观场景并重塑电影光。
+viral_hook: 漫展 5 块手机场照，我给你直接救成 ₹500 棚拍级正片
+vfx_elements:
+- 清空路人
+- 场景重塑
+- 去除丑地毯
+- 电影重打光
+difficulty: 进阶特效
+ref_guide: 强烈建议附 1 张该角色世界观场景参考图
+tags:
+- 漫展救片
+- 去路人
+- 高频刚需
+- 引流神器
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.05
+suggested_price_cny: 45
+accent_from: '#36485e'
+accent_to: '#131820'
+sort_order: 100
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: 'Rescue this raw anime-convention hallway snapshot completely: remove all background
+  crowd, exhibition booths, fluorescent ceiling harsh glare, exit signs, and carpet floor. Relight and
+  seamlessly integrate the exact cosplayer into a moody, cinematic real-world film set that matches the
+  character''s costume genre and color palette. Restore rich directional lighting, natural lens bokeh
+  (85mm f/1.4), realistic shadow grounding, and cohesive cinema color grading.'
+finishing:
+  preset: clean_studio
+  grain: 0.016
+  contrast: 1.07
+  saturation: 1.03
+  warmth: 0.02
+  sharpen: 0.4
+  vignette: 0.1
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

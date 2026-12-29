@@ -1,0 +1,50 @@
+id: cos_06_battle_damage_sparks
+code: C06
+name: 战损灰尘火星电影逆光
+category: cosplay
+category_label: COS与二次元
+subcategory: fantasy_vfx
+subcategory_label: 战损奇幻法术
+description: 克制高级的烟熏灰渍、铠甲划痕、空中飘浮粉尘与战场火光，拒绝廉价红番茄酱感。
+viral_hook: 这才是真电影战损妆！灰渍划痕+火光尘埃，粉丝直接求教程
+vfx_elements:
+- 克制战损痕
+- 烽烟粉尘
+- 飞溅火星
+- 硬核逆光
+difficulty: 高定爆款
+ref_guide: 可附 1 张角色官方战损设定或战场参考图
+tags:
+- 战损
+- 燃系
+- 铠甲
+- 硬核COS
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.08
+suggested_price_cny: 75
+accent_from: '#5c3a2c'
+accent_to: '#171211'
+sort_order: 60
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Convert this cosplay portrait into a gritty, photorealistic cinematic battle-damaged
+  hero still. Add restrained authentic soot smudges, tiny natural surface scratches on armor/props, and
+  realistic stray sweaty hair strands while strictly preserving the coser's beauty and facial identity.
+  Set against a smoky twilight battlefield with warm amber firelight from one side, drifting ash, sharp
+  flying embers, and cool steel-blue sky fill. Captured on 50mm cinema lens, rich micro-grain.
+finishing:
+  preset: warm_film
+  grain: 0.024
+  contrast: 1.11
+  saturation: 1.0
+  warmth: 0.04
+  sharpen: 0.44
+  vignette: 0.16
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

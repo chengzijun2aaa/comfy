@@ -1,0 +1,46 @@
+id: ecom_05_outdoor_lifestyle
+code: E05
+name: 户外松弛感街拍场景融合
+category: ecommerce
+category_label: 电商商拍
+subcategory: fashion
+subcategory_label: 穿搭鞋包户外
+description: 将箱包、杯具、鞋靴、露营用品自然融入真实户外石阶或草木光影，零贴纸感。
+viral_hook: 实拍省 80%！杯包户外用品一键融进真实山系露营光影
+vfx_elements:
+- 草木散景
+- 自然日光
+- 环境反光
+- 地面阴影
+difficulty: 进阶特效
+ref_guide: 可附 1 张露营/城市广场参考图
+tags:
+- 户外
+- 露营
+- 鞋包
+- 场景
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '4:5'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.053
+suggested_price_cny: 59
+accent_from: '#394d42'
+accent_to: '#161d19'
+sort_order: 50
+preserve_defaults: 严格保持产品颜色、五金、车线、商标文字与真实比例一致
+prompt_template: Place this exact product naturally in an authentic outdoor lifestyle setting—weathered
+  granite steps, sunlit cedar ledge, or alpine camp table surrounded by soft-focus foliage. Natural daylight
+  with crisp occlusion shadow, atmospheric depth, 50mm f/2.8 lens.
+finishing:
+  preset: warm_film
+  grain: 0.02
+  contrast: 1.04
+  saturation: 1.04
+  warmth: 0.04
+  sharpen: 0.35
+  vignette: 0.08

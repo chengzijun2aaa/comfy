@@ -1,0 +1,61 @@
+id: rh_01_comfy_skin_relight
+code: H01
+name: RunningHub IC-Light + 毛孔回贴
+category: comfy
+category_label: ComfyUI云流
+subcategory: hybrid
+subcategory_label: RunningHub混合管线
+description: 对接 RunningHub 云端 ComfyUI：IC-Light 重塑物理光影 + SRPO 皮肤毛孔还原 + 蒙版原图眼神光回贴。
+viral_hook: 真正碾压普通 AI 的混合管线：重打光后五官和毛孔依旧像相机直出
+vfx_elements:
+- IC-Light重打光
+- SRPO毛孔
+- 软蒙版回贴
+- 云端ComfyUI
+difficulty: 高定爆款
+ref_guide: 可选附 1 张目标光影参考图（绑定 ref_image 节点）
+tags:
+- RunningHub
+- IC-Light
+- 肤质
+- 混合工作流
+default_provider: runninghub
+recommended_providers:
+- runninghub
+- flux_fal
+- mock
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.04
+suggested_price_cny: 59
+accent_from: '#2d4c55'
+accent_to: '#111b1e'
+sort_order: 10
+preserve_defaults: 保留面部身份特征、眼神光、发丝细节与商品/服饰文字边缘锐利
+prompt_template: 'High-fidelity ComfyUI hybrid retouch: apply realistic IC-Light balanced illumination,
+  SRPO micro skin pore detail restoration, and subtle natural lens color grading while preserving original
+  identity and logo sharpness through soft alpha mask blending.'
+finishing:
+  preset: clean_studio
+  grain: 0.015
+  contrast: 1.04
+  saturation: 1.0
+  warmth: 0.01
+  sharpen: 0.3
+  vignette: 0.06
+runninghub:
+  workflow_id: ''
+  bindings:
+  - node_id: '10'
+    field_name: image
+    source: input_image
+  - node_id: '11'
+    field_name: image
+    source: ref_image
+  - node_id: '6'
+    field_name: text
+    source: prompt
+  - node_id: '3'
+    field_name: seed
+    source: seed

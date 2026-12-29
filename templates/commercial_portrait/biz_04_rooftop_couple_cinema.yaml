@@ -1,0 +1,46 @@
+id: biz_04_rooftop_couple_cinema
+code: B04
+name: 城市天台夜景电影感情侣
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: couple_wedding
+subcategory_label: 婚纱情侣闺蜜
+description: 黄昏晚霞转华灯初上的城市天际线，暖黄车流光斑散景与克制胶片颗粒，拉满恋爱宿命感。
+viral_hook: 情侣合照再也不用千篇一律比耶了，直接出《爱乐之城》剧照
+vfx_elements:
+- 城市天际线
+- 晚霞渐蓝
+- 灯海散景
+- 宿命电影感
+difficulty: 进阶特效
+ref_guide: 可附 1 张城市夜景天台参考图
+tags:
+- 情侣
+- 闺蜜
+- 天台
+- 电影感
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '4:5'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.053
+suggested_price_cny: 55
+accent_from: '#473b66'
+accent_to: '#161926'
+sort_order: 40
+preserve_defaults: 保持两位主角面部五官清晰准确、亲密互动肢体自然
+prompt_template: Transform this couple or best-friends portrait into a romantic dusk rooftop cinema still
+  overlooking a softly glowing city skyline. Twilight gradient fading from deep indigo to muted peach-gold
+  horizon, twinkling golden skyscraper bokeh behind, gentle cool evening air balanced with soft warm city
+  bounce light illuminating both faces naturally.
+finishing:
+  preset: warm_film
+  grain: 0.019
+  contrast: 1.06
+  saturation: 1.02
+  warmth: 0.02
+  sharpen: 0.3
+  vignette: 0.13

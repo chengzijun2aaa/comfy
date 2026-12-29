@@ -1,0 +1,51 @@
+id: cos_04_jiangnan_ink_rain
+code: C04
+name: 江南烟雨青花水墨
+category: cosplay
+category_label: COS与二次元
+subcategory: guofeng_vfx
+subcategory_label: 国风仙侠特效
+description: 青瓦黛墙、细雨涟漪与淡墨山水雾韵，兼具真实摄影通透感与东方水墨留白诗意。
+viral_hook: 雨天外景/白墙棚拍一秒变《江南烟雨水墨电影》
+vfx_elements:
+- 细雨丝线
+- 山水雾韵
+- 青砖反光
+- 油纸伞光
+difficulty: 进阶特效
+ref_guide: 可附 1 张青砖古镇/水墨山景参考图
+tags:
+- 江南
+- 烟雨
+- 古风
+- 新中式
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- seedream
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.05
+suggested_price_cny: 49
+accent_from: '#3f5659'
+accent_to: '#151f21'
+sort_order: 40
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Transform this portrait into a serene misty Jiangnan rain cinema photograph with subtle
+  ink-wash tonal harmony. Soft overcast blue-gray daylight, damp dark slate rooftops and weeping willows
+  receding into layered pale mountain fog. Add realistic fine diagonal rain streaks catching soft backlight
+  and delicate mist near the stone bridge or lakeside water surface. Low-chroma celadon, ink charcoal,
+  and warm ivory palette with authentic wet stone reflections and crisp garment weave.
+finishing:
+  preset: cool_editorial
+  grain: 0.017
+  contrast: 1.03
+  saturation: 0.9
+  warmth: -0.02
+  sharpen: 0.34
+  vignette: 0.1
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

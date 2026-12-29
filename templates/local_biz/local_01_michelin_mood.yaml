@@ -1,0 +1,47 @@
+id: local_01_michelin_mood
+code: L01
+name: 暗调高级餐饮食欲重塑
+category: local_biz
+category_label: 餐饮门店
+subcategory: food
+subcategory_label: 餐饮美食
+description: 将手机随手拍菜品图升级为暗调侧逆光质感菜谱/外卖主图，油光、酱汁与酥脆纹理诱人。
+viral_hook: 外卖转化率秘密：手机拍的菜，修完像米其林主厨现拍
+vfx_elements:
+- 食欲高光
+- 暗木餐桌
+- 侧逆立体光
+- 微弱热气
+difficulty: 进阶特效
+ref_guide: 可附 1 张竞品高级菜单氛围参考图
+tags:
+- 外卖
+- 菜品
+- 餐饮
+- 高转化
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+- seedream
+default_quality: medium
+default_aspect_ratio: '4:3'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.05
+suggested_price_cny: 29
+accent_from: '#66402a'
+accent_to: '#1a120e'
+sort_order: 10
+preserve_defaults: 严格保持真实食材种类、份量与器皿样式，不凭空多加菜品以免货不对板
+prompt_template: Transform this casual dish photo into an appetizing moody editorial food photograph.
+  Exact same dish and portion on matte dark wood or stoneware. Soft directional side-backlight emphasizes
+  glossy sauce highlights, crisp seared texture, herb freshness, and delicate believable warmth without
+  fake neon saturation.
+finishing:
+  preset: food_amber
+  grain: 0.016
+  contrast: 1.09
+  saturation: 1.12
+  warmth: 0.07
+  sharpen: 0.48
+  vignette: 0.14

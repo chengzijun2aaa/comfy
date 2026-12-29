@@ -1,0 +1,46 @@
+id: vfx_03_rainy_neon_puddle
+code: V03
+name: 暴雨霓虹水洼倒影
+category: scene_vfx
+category_label: 场景特效
+subcategory: nature_fx
+subcategory_label: 天气与自然奇观
+description: 电影感暴雨街夜、湿透反光路面、透明伞沿水珠与青橙霓虹拉丝倒影，情绪大片天花板。
+viral_hook: 雨夜湿身霓虹电影感！水洼倒影和伞沿水珠细节拉满
+vfx_elements:
+- 真实雨丝
+- 湿街倒影
+- 青橙霓虹
+- 水珠反光
+difficulty: 高定爆款
+ref_guide: 可附 1 张雨夜东京/上海街景参考图
+tags:
+- 雨夜
+- 霓虹
+- 情绪大片
+- 街拍
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.053
+suggested_price_cny: 49
+accent_from: '#23495c'
+accent_to: '#191521'
+sort_order: 30
+preserve_defaults: 保持人物面容清晰、发型衣服自然湿润合理
+prompt_template: Transform this portrait into a moody rain-drenched night street cinema shot. Dense fine
+  raindrops illuminated against cool teal and warm sodium/amber city signage, gleaming wet asphalt mirroring
+  distorted light trails, realistic moisture sheen on surfaces, soft atmospheric haze. Ground the subject
+  naturally with crisp reflections beneath their shoes.
+finishing:
+  preset: cool_editorial
+  grain: 0.022
+  contrast: 1.1
+  saturation: 1.07
+  warmth: -0.02
+  sharpen: 0.4
+  vignette: 0.16

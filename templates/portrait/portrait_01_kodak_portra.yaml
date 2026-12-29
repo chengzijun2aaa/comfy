@@ -1,0 +1,46 @@
+id: portrait_01_kodak_portra
+code: P01
+name: 柯达 Portra 400 暖调胶片
+category: portrait
+category_label: 人像精修
+subcategory: film
+subcategory_label: 胶片与纪实感
+description: 还原中画幅/35mm 柯达 Portra 400 标志性肤色与柔润高光滚降，真实细腻毛孔颗粒感。
+viral_hook: 不用花钱买胶卷冲洗了，数码原图直出真 Portra 400 肤色
+vfx_elements:
+- Portra色调
+- 有机颗粒
+- 柔润高光
+- 去数码锐
+difficulty: 入门直出
+ref_guide: 无需参考图，任意自然光/街拍人像均适用
+tags:
+- 胶片
+- 纪实
+- 毛孔保留
+- 百搭
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.05
+suggested_price_cny: 29
+accent_from: '#6b5142'
+accent_to: '#211915'
+sort_order: 10
+preserve_defaults: 严格锁脸，不改五官比例、骨相、特征痣、眼神与真实发丝走向
+prompt_template: Retouch this portrait with authentic Kodak Portra 400 analog film character. Gently remove
+  distracting acne marks, harsh glare, and messy background clutter while keeping real skin pores, fine
+  peach fuzz, and authentic under-eye definition. Rich warm shadow roll-off, creamy skin highlight transitions,
+  subtle organic film halation, 50mm full-frame prime lens realism.
+finishing:
+  preset: warm_film
+  grain: 0.026
+  contrast: 1.04
+  saturation: 0.96
+  warmth: 0.05
+  sharpen: 0.25
+  vignette: 0.1

@@ -1,0 +1,46 @@
+id: vfx_06_underwater_silk_light
+code: V06
+name: 水下漂浮丝绸波光粼粼
+category: scene_vfx
+category_label: 场景特效
+subcategory: surreal_fx
+subcategory_label: 空间穿越梦境
+description: 剔透浅海阳光焦散光纹、轻盈气泡与柔和漂浮发丝衣裙，真摄影水下质感不窒息感。
+viral_hook: 不用学憋气下水！白墙棚拍秒变绝美水下焦散大片
+vfx_elements:
+- 水波焦散光
+- 微细气泡
+- 发丝漂浮
+- 通透海蓝
+difficulty: 高定爆款
+ref_guide: 可附 1 张水下写真/光影参考图
+tags:
+- 水下写真
+- 焦散光
+- 仙气
+- 创意
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 78
+accent_from: '#1d5f70'
+accent_to: '#0b2029'
+sort_order: 60
+preserve_defaults: 保持人物面容优美自然、五官不被水波扭曲丑化
+prompt_template: Reimagine this portrait as a serene sunlit underwater fine-art photograph. Place the
+  exact subject submerged in crystal-clear turquoise water near the bright rippling surface. Real sunlight
+  caustic lace patterns dance gently across skin and flowing chiffon fabric; delicate sparkling micro-bubbles
+  drift upward with natural buoyant movement in loose hair strands and dress hems.
+finishing:
+  preset: cool_editorial
+  grain: 0.013
+  contrast: 1.06
+  saturation: 1.05
+  warmth: -0.04
+  sharpen: 0.3
+  vignette: 0.1

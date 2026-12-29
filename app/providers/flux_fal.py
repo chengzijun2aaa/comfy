@@ -42,9 +42,10 @@ class FluxFalProvider(RetouchProvider):
             "Content-Type": "application/json",
         }
         data_url = image_to_data_url(req.input_path)
+        extra_urls = [image_to_data_url(p) for p in req.extra_image_paths if p.is_file()]
 
         # Kontext 单图端点使用 image_url，FLUX.2 / FLUX.3+ 使用 image_urls 数组
-        if "kontext" in endpoint_id.lower():
+        if "kontext" in endpoint_id.lower() and not extra_urls:
             payload: Dict[str, Any] = {
                 "prompt": req.prompt,
                 "image_url": data_url,
@@ -53,7 +54,7 @@ class FluxFalProvider(RetouchProvider):
         else:
             payload = {
                 "prompt": req.prompt,
-                "image_urls": [data_url],
+                "image_urls": [data_url, *extra_urls],
                 "enable_safety_checker": True,
                 "seed": req.seed,
             }

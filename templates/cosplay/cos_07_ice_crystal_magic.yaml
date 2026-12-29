@@ -1,0 +1,51 @@
+id: cos_07_ice_crystal_magic
+code: C07
+name: 冰晶雪域魔法阵光环
+category: cosplay
+category_label: COS与二次元
+subcategory: fantasy_vfx
+subcategory_label: 战损奇幻法术
+description: 剔透冰晶折射、极寒雾气、克制发光的冰蓝几何法阵与飘雪，冰系/法师/原神崩铁角色首选。
+viral_hook: 冰系角色封神！不是糊脸蓝光，是能看清折射棱角的真冰晶魔法
+vfx_elements:
+- 透明冰晶
+- 发光法阵
+- 极寒雾气
+- 飞雪逆光
+difficulty: 高定爆款
+ref_guide: 可附 1 张角色技能法阵/雪域场景参考图
+tags:
+- 冰系
+- 法师
+- 原神/崩铁
+- 奇幻
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+- runninghub
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 68
+accent_from: '#2c5d7a'
+accent_to: '#0d1a26'
+sort_order: 70
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Transform this cosplay portrait into a cinematic frost-mage winter fantasy shot. Surround
+  the exact cosplayer with floating translucent faceted ice crystals exhibiting realistic light refraction,
+  a delicate finely engraved icy-blue luminous arcane sigil hovering in perspective behind or beneath
+  them, swirling cold mist, and crisp backlit snowflakes. Cast cool crystalline cyan bounce light naturally
+  across hair edges, eyelashes, and metallic costume trims.
+finishing:
+  preset: cool_editorial
+  grain: 0.014
+  contrast: 1.07
+  saturation: 1.05
+  warmth: -0.05
+  sharpen: 0.44
+  vignette: 0.12
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

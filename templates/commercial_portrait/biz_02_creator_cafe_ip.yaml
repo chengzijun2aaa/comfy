@@ -1,0 +1,46 @@
+id: biz_02_creator_cafe_ip
+code: B02
+name: 松弛感咖啡馆博主 IP 照
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: ip_brand
+subcategory_label: 职场与个人IP
+description: 窗边自然柔光+浅景深木质书架/咖啡杯，适合知识博主、主理人、自媒体头像与封面图。
+viral_hook: 自媒体主页头像/置顶封面首选！专业但不端着的高信任感
+vfx_elements:
+- 窗边柔光
+- 空间浅景深
+- 干净桌面
+- 暖调通透
+difficulty: 入门直出
+ref_guide: 可附 1 张理想办公/咖啡馆空间参考图
+tags:
+- 自媒体
+- 知识IP
+- 头像
+- 主理人
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.05
+suggested_price_cny: 49
+accent_from: '#5c4f41'
+accent_to: '#1d1914'
+sort_order: 20
+preserve_defaults: 保留人物真实神态笑容和穿搭特色
+prompt_template: Place this exact subject into a tasteful sunlit modern cafe or boutique creative studio
+  workspace. Natural soft daylight pouring from a large side window, warm oak table and airy blurred plants/bookshelves
+  behind. Editorial authentic lifestyle portrait for a personal brand founder—sharp eyes, real skin grain,
+  inviting approachable warmth.
+finishing:
+  preset: warm_film
+  grain: 0.013
+  contrast: 1.03
+  saturation: 0.98
+  warmth: 0.03
+  sharpen: 0.3
+  vignette: 0.05

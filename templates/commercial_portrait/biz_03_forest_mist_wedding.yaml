@@ -1,0 +1,46 @@
+id: biz_03_forest_mist_wedding
+code: B03
+name: 森系森林晨雾丁达尔婚纱
+category: commercial_portrait
+category_label: 商业IP与婚恋
+subcategory: couple_wedding
+subcategory_label: 婚纱情侣闺蜜
+description: 高大针叶林间清晨薄雾与斜射丁达尔阳光，头纱边缘发光，外景阴天婚纱照直接封神。
+viral_hook: 外景婚纱照阴天拍毁了？一秒给你补出森系晨雾丁达尔圣光
+vfx_elements:
+- 森林晨雾
+- 丁达尔光束
+- 头纱发光
+- 低饱和翠绿
+difficulty: 高定爆款
+ref_guide: 可附 1 张森系婚纱样片色调参考图
+tags:
+- 婚纱
+- 森系
+- 丁达尔
+- 高溢价
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.08
+suggested_price_cny: 78
+accent_from: '#364d3e'
+accent_to: '#121c16'
+sort_order: 30
+preserve_defaults: 严格保持新娘新郎双方五官一致、婚纱蕾丝刺绣精细不糊
+prompt_template: Relight and elevate this wedding/couple portrait inside an enchanting misty pine forest
+  at dawn. Soft diagonal golden god rays pierce layered morning fog, illuminating delicate translucent
+  veil edges and stray hair strands. Refined muted sage-emerald foliage palette, realistic skin pores,
+  faithful lace gown embroidery, cinematic timeless romance.
+finishing:
+  preset: warm_film
+  grain: 0.014
+  contrast: 1.04
+  saturation: 0.94
+  warmth: 0.03
+  sharpen: 0.32
+  vignette: 0.09

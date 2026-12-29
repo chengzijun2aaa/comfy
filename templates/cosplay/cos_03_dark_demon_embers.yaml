@@ -1,0 +1,50 @@
+id: cos_03_dark_demon_embers
+code: C03
+name: 暗黑魔尊红雾残烬
+category: cosplay
+category_label: COS与二次元
+subcategory: guofeng_vfx
+subcategory_label: 国风仙侠特效
+description: 暗夜黑金古殿搭配猩红雾气、浮空火星残烬与冷冽轮廓光，反派/黑化/霸气角色必点。
+viral_hook: 黑化反派 COS 压迫感拉满！红雾火星光影直接打到脸和甲胄上
+vfx_elements:
+- 猩红薄雾
+- 飘飞火星
+- 暗黑逆光
+- 冷冽眼神光
+difficulty: 高定爆款
+ref_guide: 可附 1 张暗黑大殿/火焰氛围参考图
+tags:
+- 魔尊
+- 反派
+- 暗黑国风
+- 漫展救片
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 68
+accent_from: '#6b2029'
+accent_to: '#14090c'
+sort_order: 30
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Restyle this cosplay shot into a dark fantasy Chinese wuxia cinema still. Surround the
+  exact cosplayer with moody obsidian palace silhouettes, low drifting crimson atmospheric mist, and realistic
+  glowing orange-red embers floating at varied depths of field (sharp mid-ground sparks, soft foreground
+  bokeh embers). Sculpt dramatic cold moonlight key with intense warm crimson rim light grazing armor
+  edges, hair strands, and fabric folds.
+finishing:
+  preset: cool_editorial
+  grain: 0.02
+  contrast: 1.12
+  saturation: 1.06
+  warmth: 0.02
+  sharpen: 0.42
+  vignette: 0.18
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

@@ -104,6 +104,13 @@ class JobQueueWorker:
         async def on_progress(pct: int, stage: str) -> None:
             db.update_job(job_id, progress=max(10, min(95, pct)), metadata={"stage": stage})
 
+        extra_image_paths: List[Path] = []
+        ref_raw = (group.get("ref_image_path") or "").strip()
+        if ref_raw:
+            ref_path = Path(ref_raw)
+            if ref_path.is_file():
+                extra_image_paths.append(ref_path)
+
         max_tries = 2 if job["provider"] != "mock" else 1
         last_err = ""
         result = None
@@ -117,6 +124,7 @@ class JobQueueWorker:
                     aspect_ratio=aspect_ratio,
                     seed=int(job["seed"] or random.randint(1, 2_000_000_000)),
                     settings=settings,
+                    extra_image_paths=extra_image_paths,
                     on_progress=on_progress,
                 )
                 result = await provider.run(req)

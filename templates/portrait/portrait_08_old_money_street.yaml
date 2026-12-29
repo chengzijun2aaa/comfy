@@ -1,0 +1,46 @@
+id: portrait_08_old_money_street
+code: P08
+name: 老钱风松弛感街拍
+category: portrait
+category_label: 人像精修
+subcategory: editorial
+subcategory_label: 韩系清透与审美
+description: 低饱和驼色/燕麦/深棕高级影调搭配欧式街角石柱柔光，松弛不刻意的高净值审美。
+viral_hook: 普通街拍也能穿出 10 万块老钱风松弛感
+vfx_elements:
+- 驼棕影调
+- 自然浅景深
+- 高级颗粒
+- 衣料质感
+difficulty: 入门直出
+ref_guide: 可附 1 张目标城市街角或咖啡外摆参考图
+tags:
+- 老钱风
+- 穿搭
+- 博主
+- 松弛感
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- seedream
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 克制真实
+est_cost_usd: 0.05
+suggested_price_cny: 35
+accent_from: '#615547'
+accent_to: '#1e1b17'
+sort_order: 80
+preserve_defaults: 保持穿搭衣服版型材质颜色真实，不要换掉客户品牌包饰
+prompt_template: Enhance this lifestyle portrait with timeless Old Money quiet-luxury street editorial
+  aesthetics. Refined warm taupe, espresso, and cream tonal grading; softly blur distracting background
+  cars/crowds into natural 85mm bokeh against understated sandstone architecture or sunlit cafe facade.
+  Crisp linen/cashmere fabric texture and authentic relaxed daylight skin tones.
+finishing:
+  preset: warm_film
+  grain: 0.017
+  contrast: 1.04
+  saturation: 0.91
+  warmth: 0.04
+  sharpen: 0.32
+  vignette: 0.07

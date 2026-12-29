@@ -1,0 +1,50 @@
+id: cos_12_weapon_metal_lightning
+code: C12
+name: 武器金属反光+雷电能量特效
+category: cosplay
+category_label: COS与二次元
+subcategory: con_rescue
+subcategory_label: 漫展场照拯救
+description: 把 EVA/PVC 塑料道具升级为真实冷锻金属/黑曜石质感，并缠绕逼真紫/蓝雷电电弧与空气电离辉光。
+viral_hook: 50 块买的泡沫大剑？给你修出 5000 块真铁锻造+雷电缠绕感
+vfx_elements:
+- 塑料变真金属
+- 雷电电弧
+- 火花溅射
+- 环境反射
+difficulty: 高定爆款
+ref_guide: 可附 1 张角色武器/雷系特效参考图
+tags:
+- 道具精修
+- 武器
+- 雷系
+- 男COS热门
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 68
+accent_from: '#473475'
+accent_to: '#130f22'
+sort_order: 120
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Upgrade the cosplay prop/weapon in this photograph from lightweight foam/plastic to hyper-realistic
+  forged metal, brushed steel, or carved obsidian with crisp authentic edge highlights and subtle battle
+  wear—strictly keeping the exact prop silhouette and symbols. Wrap controlled crackling violet-white
+  electric lightning arcs and tiny ionizing sparks around the blade/hands, casting real electric blue-purple
+  reflections across the cosplayer's armor, sleeves, and face against a dramatic stormy dark backdrop.
+finishing:
+  preset: cool_editorial
+  grain: 0.018
+  contrast: 1.12
+  saturation: 1.08
+  warmth: -0.04
+  sharpen: 0.48
+  vignette: 0.15
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

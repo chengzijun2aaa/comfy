@@ -1,63 +1,49 @@
-# AI 修图工作台 (AI Retouch Studio)
+# AI 视觉工坊 (AI Retouch Studio · 小红书 & COS 爆款版)
 
-零本地 GPU 依赖的 **内部批量工作流修图接单台**。专为「多组图上传 → 预设模板批量调度 → 云端生图 API（RunningHub / GPT Image / FLUX / Seedream）→ 真实光学质感收尾 → 滑块对比审图 → 水印预览与无水印交付 ZIP」设计。
+零本地 GPU 依赖的 **小红书 / COS / 场景特效 / 商业修图内部批量工作台**。支持 **大类 → 小类 → 52 套差异化模板**、**特效强度调节**、**可选参考图融合槽位**、**一键复制小红书爆款钩子与选片报价单**，并直连 RunningHub / GPT Image / FLUX / Seedream 四大云端引擎。
 
-## 为什么这套方案适合没有 N 卡的机器（如 RX 6800）？
-- **不折腾本地 CUDA / 重型节点**：所有生成和重绘统一调度云端 API 或 RunningHub ComfyUI 工作流。
-- **本地 CPU 负责轻量光学收尾**：色温微调、柔和胶片 S 曲线、低频/ISO 自然颗粒、轻度锐化、暗角、自动水印预览图、原图/成片并排对比图（发小红书获客与验收神器）。
-- **模板即资产（YAML 热重载）**：内置 **14 套**跨赛道预设模板（电商商拍 `E01–E05`、人像写真 `P01–P05`、餐饮门店 `F01–F02`、门店空间 `S01`、RunningHub 混合工作流 `C01`）。以后新增第 50 套模板，只需要在界面点「新建模板」或往 `templates/` 丢一个 `.yaml`，不用改代码、不用重启。
+## 为什么这套模板库与别人有本质差异？
+不是千篇一律的“磨皮瘦脸白底图”，而是 **7 大类 × 17 小类 × 52 套** 围绕小红书高转化审美与高客单需求打造的差异化预设：
+
+| 大类 | 数量 | 包含小类 |
+|---|---|---|
+| **COS 与二次元破壁** | 14 套 | 国风仙侠特效 (`C01–C05`) · 战损奇幻法术 (`C06–C09`) · 漫展场照拯救 (`C10–C12`) · 乙女甜酷日系 (`C13–C14`) |
+| **人像精修与出片** | 12 套 | 胶片与纪实感 (`P01–P04`) · 韩系清透与审美 (`P05–P08`) · 废片拯救与光影 (`P09–P12`) |
+| **场景特效与氛围造梦** | 10 套 | 天气与自然奇观 (`V01–V04`) · 空间穿越梦境 (`V05–V07`) · 节日爆款节点 (`V08–V10`) |
+| **商业 IP 与婚恋** | 4 套 | 职场与个人 IP (`B01–B02`) · 婚纱情侣闺蜜 (`B03–B04`) |
+| **电商商拍与种草** | 5 套 | 美妆香氛饰品 (`E01–E03`) · 穿搭鞋包户外 (`E04–E05`) |
+| **餐饮门店与空间** | 4 套 | 餐饮美食 (`L01–L02`, `L04`) · 民宿与探店空间 (`L03`) |
+| **ComfyUI 云端混合流** | 3 套 | RunningHub 专属管线 (`H01–H03`: IC-Light+毛孔回贴 / COS二阶段发丝法术 / 商品Logo绝对锁定) |
+
+每套模板自带：
+- `viral_hook`：**小红书爆款标题钩子**（卡片上一键复制）
+- `vfx_elements`：包含的电影特效组件标签
+- `difficulty`：难度/溢价等级（`入门直出` / `进阶特效` / `高定爆款`）
+- `ref_guide`：参考图搭配建议（如目标山峰/法阵/街道/穿搭参考图）
+- `fx_intensity`：后台免改词切换 **`克制真实` / `标准出片` / `电影强化`**
+- `finishing`：CPU 轻量光学收尾（胶片颗粒 / S曲线 / 色温 / 锐化 / 暗角）
+- **一键生成选片菜单**：模板库右上角点击「📋 复制选片报价单」直接发微信/小红书给客户报编号点菜
 
 ## 快速启动
 
-1. 直接双击运行 [start.bat](start.bat)，或在项目目录执行：
+1. 双击 [start.bat](start.bat)，或在项目目录执行：
    ```powershell
    .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
    ```
 2. 浏览器打开 `http://127.0.0.1:8000`。
-3. **默认内置零成本 `mock` 演示引擎**：不填任何 API Key 也能立刻测试「新建订单 → 多组传图 → 一键开跑 → 滑块对比审图 → 导出水印/无水印 ZIP」。
+3. 默认 `mock` 演示引擎零成本即可联调完整接单、参考图上传、滑块审图、水印预览与 ZIP 交付包。
 
-## 接入真实云端引擎
+## 多参考图融合（COS 换景 / 道具 / 穿搭核心能力）
+在任意分组中除了拖入多张客户原图，还可以点 **「+ 上传参考图」** 挂 1 张目标场景 / 仙侠云海 / 战损氛围 / 服装参考图：
+- 自动随任务传入 **OpenAI GPT Image (`image[]`)**、**FLUX fal.ai (`image_urls[]`)**、**Seedream Ark (`image[]`)**、**RunningHub (`ref_image` 节点绑定)**。
+- 系统自动注入环境光影融合指令，确保人物边缘色溢与地面接触阴影真实自然。
 
-方式 A：启动后进入左侧 **「引擎与设置」** 填写并保存（仅存本地 `data/studio.db`，接口自动脱敏）。  
-方式 B：复制 `.env.example` 为 `.env` 后填入环境变量：
-
-| 引擎 ID | 用途强项 | 必填项 |
-|---|---|---|
-| `flux_fal` | **写实纹理/皮肤毛孔/奢品材质天花板** | `FAL_KEY`（端点默认 `blackforestlabs/flux-3.1/edit-image`，也可改 `fal-ai/flux-2-pro/edit` 或 `fal-ai/flux-pro/kontext`） |
-| `openai_gpt` | **复杂多图融合/语义重构/文字排版** | `OPENAI_API_KEY`（默认 `gpt-image-2`，兼容自定义 Base URL；代码已自动在 `gpt-image-2+` 省略旧版 `input_fidelity`） |
-| `seedream` | **电商批量换色/换景/服装上身** | `ARK_API_KEY`（火山方舟 `.volces.com` 或 BytePlus `.bytepluses.com`） |
-| `runninghub` | **云端 ComfyUI 混合工作流（IC-Light / 肤质 / 放大 / 原图回贴）** | `RUNNINGHUB_API_KEY` + 对应模板的 `runninghub.workflow_id`（国内站点填 `https://www.runninghub.cn`） |
-
-## RunningHub 工作流节点绑定说明
-
-在 `templates/*.yaml` 里填好你的 `workflow_id` 与节点 ID 映射即可动态注入参数：
-
-```yaml
-runninghub:
-  workflow_id: "1904136902449209346"
-  bindings:
-    - node_id: "10"          # LoadImage 节点 ID
-      field_name: "image"
-      source: "input_image"
-    - node_id: "6"           # 正向 Prompt 节点 ID
-      field_name: "text"
-      source: "prompt"
-    - node_id: "3"           # KSampler 节点 ID
-      field_name: "seed"
-      source: "seed"
-```
-
-## 目录结构
-
-- `app/main.py`：FastAPI 接口与静态前端托管
-- `app/templates.py`：YAML 模板注册与热重载中心
-- `app/providers/`：`mock` / `openai_gpt` / `flux_fal` / `seedream` / `runninghub` 适配器
-- `app/worker.py`：异步并发任务队列、自动重试、成本/汇率结算
-- `app/postprocess.py`：CPU 光学收尾（胶片颗粒/色调曲线/暗角/锐化）、水印预览与并排对比图
-- `app/exporter.py`：一键打包 ZIP（终稿成片 / 水印预览 / 对比图 / CSV 成本交付清单）
-- `templates/`：14 套预置商用模板 YAML
-- `web/`：暗房风零构建 SPA 工作台
-- `tests/test_studio.py`：端到端自动化冒烟测试
+## 引擎配置（零本地 GPU）
+进入左侧 **「引擎与设置」** 填写并保存（或复制 `.env.example` 为 `.env`）：
+- `flux_fal`：写实毛孔、敦煌质感、胶片与高定影棚首选
+- `openai_gpt`：仙侠/战损/冰晶/血月大特效与复杂多图融合首选（已自动在 `gpt-image-2+` 省略旧版 `input_fidelity`）
+- `seedream`：电商批量换景、服装上身、节日爆款跑量
+- `runninghub`：云端 ComfyUI 混合工作流（IC-Light / 锁脸 / 商品 Logo 无损回贴），节点绑定见 `templates/comfy/*.yaml`
 
 ## 运行自检测试
 

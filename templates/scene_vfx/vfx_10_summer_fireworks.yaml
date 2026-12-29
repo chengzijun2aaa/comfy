@@ -1,0 +1,46 @@
+id: vfx_10_summer_fireworks
+code: V10
+name: 夏日花火大会仰拍逆光
+category: scene_vfx
+category_label: 场景特效
+subcategory: holiday_fx
+subcategory_label: 节日爆款节点
+description: 夜空盛开金紫烟花散景、微弱火光映亮侧脸与夏夜裙角/浴衣，日系青春氛围绝杀。
+viral_hook: 夏夜花火大会仰拍！真实烟花光影映在侧脸上的浪漫谁懂
+vfx_elements:
+- 空中烟花
+- 侧脸暖反光
+- 夜空星点
+- 日系电影感
+difficulty: 进阶特效
+ref_guide: 可附 1 张烟花色调/浴衣场景参考图
+tags:
+- 烟花
+- 夏日祭
+- 浴衣
+- 浪漫
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.053
+suggested_price_cny: 45
+accent_from: '#3e3361'
+accent_to: '#141021'
+sort_order: 100
+preserve_defaults: 保持脸部轮廓清晰自然、不要让烟花杂乱覆盖五官
+prompt_template: Relight this portrait into a nostalgic Japanese summer festival fireworks night scene.
+  Crisp golden-champagne and soft rose fireworks bloom high across a velvety dark indigo sky behind the
+  subject, drifting delicate smoke wisps illuminated by flashes, warm flickering starburst light gently
+  reflecting off hair strands, cheeks, and eyes.
+finishing:
+  preset: warm_film
+  grain: 0.02
+  contrast: 1.08
+  saturation: 1.06
+  warmth: 0.03
+  sharpen: 0.34
+  vignette: 0.14

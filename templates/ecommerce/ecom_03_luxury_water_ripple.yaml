@@ -1,0 +1,46 @@
+id: ecom_03_luxury_water_ripple
+code: E03
+name: 黑金大理石与水波光影
+category: ecommerce
+category_label: 电商商拍
+subcategory: beauty
+subcategory_label: 美妆香氛饰品
+description: 暗调大理石或清透浅水折射波纹，放大香水、腕表、护肤精华液、礼盒的轻奢质感。
+viral_hook: ¥100 的香水拍出 ¥1800 大牌专柜质感！水波折射绝了
+vfx_elements:
+- 黑金石材
+- 水波折射
+- 克制高光
+- 微反光
+difficulty: 高定爆款
+ref_guide: 可附 1 张奢品广告布景参考图
+tags:
+- 轻奢
+- 香水
+- 礼盒
+- 珠宝
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: high
+default_aspect_ratio: '1:1'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.08
+suggested_price_cny: 69
+accent_from: '#4b4135'
+accent_to: '#121110'
+sort_order: 30
+preserve_defaults: 保持金属/玻璃材质原始Logo、雕刻纹理与高光边缘锐利真实
+prompt_template: Reframe this exact product in a luxury dark editorial commercial shoot. Place it on honed
+  Nero Marquina marble with faint natural veining and a subtle shallow sheet of rippling clear water catching
+  crisp caustics under directional sculptural rim light. Restrained photorealistic highlights with rich
+  stone micro-reflections.
+finishing:
+  preset: cool_editorial
+  grain: 0.016
+  contrast: 1.09
+  saturation: 0.98
+  warmth: 0.01
+  sharpen: 0.45
+  vignette: 0.14

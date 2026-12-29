@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 修图工作台 · Studio Workbench</title>
+  <title>AI 视觉工坊 · 小红书 & COS 批量工作台</title>
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -13,8 +13,8 @@
       <div class="brand">
         <div class="brand-mark">AR</div>
         <div>
-          <div class="brand-name">AI 修图工作台</div>
-          <div class="brand-sub">混合工作流 · 批量接单版</div>
+          <div class="brand-name">AI 视觉工坊</div>
+          <div class="brand-sub">小红书 · COS · 场景特效台</div>
         </div>
       </div>
 
@@ -27,7 +27,7 @@
         <button class="nav-btn" data-view="templates">
           <span class="nav-icon">◈</span>
           <span>预设模板库</span>
-          <span class="nav-badge" id="nav-tpl-count">14</span>
+          <span class="nav-badge" id="nav-tpl-count">52</span>
         </button>
         <button class="nav-btn" data-view="settings">
           <span class="nav-icon">⚙</span>
@@ -73,39 +73,42 @@
           <div class="order-workspace" id="order-workspace">
             <div class="empty-state">
               <div class="empty-title">还没有选中的订单</div>
-              <p>点击左上角「新建订单」创建多组修图任务，或去「预设模板库」一键套用爆款模板开单。</p>
+              <p>点击左上角「新建订单」创建多组修图任务，或去「预设模板库」按大类→小类挑选 COS / 特效 / 人像爆款模板一键开单。</p>
               <button class="btn btn-primary" id="btn-empty-new-order">+ 立即新建订单</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 视图 2：预设模板库 -->
+      <!-- 视图 2：预设模板库（大类 -> 小类联动 + 搜索 + 报价单导出） -->
       <section class="view" id="view-templates">
         <div class="page-header">
           <div>
-            <h1>预设模板库</h1>
-            <p class="muted">每套模板把摄影光影、真实质感约束、推荐模型与光学收尾全部固化在 YAML 中，接单无需手写提示词。</p>
+            <h1>小红书爆款视觉模板库</h1>
+            <p class="muted">按 <strong>大类 → 小类</strong> 细分 52 套差异化预设（COS破壁、战损/仙侠法术、漫展救片、电影氛围特效、真实肤质人像、商业IP、电商商拍、餐饮空间），自带爆款标题钩子、特效标签与参考图搭配建议。</p>
           </div>
           <div class="header-actions">
+            <button class="btn" id="btn-copy-menu">📋 复制选片报价单</button>
             <button class="btn" id="btn-reload-templates">↻ 重载 YAML</button>
             <button class="btn btn-primary" id="btn-new-template">+ 新建模板</button>
           </div>
         </div>
 
-        <div class="filter-bar" id="tpl-category-bar">
-          <button class="chip active" data-cat="all">全部</button>
-          <button class="chip" data-cat="ecommerce">电商商拍</button>
-          <button class="chip" data-cat="portrait">人像写真</button>
-          <button class="chip" data-cat="food">餐饮门店</button>
-          <button class="chip" data-cat="interior">门店空间</button>
-          <button class="chip" data-cat="comfy">ComfyUI 云流</button>
+        <div class="tpl-toolbar">
+          <div class="filter-bar" id="tpl-category-bar"></div>
+          <div class="search-wrap">
+            <input id="tpl-search" type="search" placeholder="搜索模板：如 战损、敦煌、漫展、CCD、极光、雪景、毛孔…" />
+          </div>
         </div>
+
+        <div class="subfilter-bar hidden" id="tpl-subcategory-bar"></div>
+
+        <div class="tpl-result-meta" id="tpl-result-meta"></div>
 
         <div class="template-grid" id="template-grid"></div>
       </section>
 
-      <!-- 视图 3：引擎与设置 -->
+      <!-- 视图 3：引擎与设置（按引擎卡片独立分组） -->
       <section class="view" id="view-settings">
         <div class="page-header">
           <div>
@@ -123,18 +126,15 @@
             <div class="provider-cards" id="settings-provider-cards"></div>
           </div>
 
-          <div class="card">
-            <h3>全局与 API 参数</h3>
-            <form id="settings-form" class="settings-form"></form>
-          </div>
+          <form id="settings-form" class="settings-groups"></form>
 
           <div class="card tip-card">
-            <h3>快速接单与降本建议</h3>
+            <h3>小红书 & COS 高溢价打法建议</h3>
             <ul class="tip-list">
-              <li><strong>零成本联调</strong>：先保持默认引擎为 <code>mock</code>，跑通「多组传图 → 批量执行 → 前后滑块审图 → 水印预览 → 导出 ZIP」全流程。</li>
-              <li><strong>写实主力</strong>：高定人像、护肤品、奢品优先用 <code>flux_fal</code>；复杂多图融合和带文字创意图用 <code>openai_gpt</code>；电商服装批量换背景用 <code>seedream</code>；自定义皮肤/光影节点用 <code>runninghub</code>。</li>
-              <li><strong>候选图省钱法</strong>：先把清晰度设成 <code>medium</code> 抽 2 张候选，挑中构图后再用 <code>high</code> 或 RunningHub 放大收尾，API 成本直接降 50% 以上。</li>
-              <li><strong>两段式交付</strong>：导出时先选「水印预览包」发客户确认，收齐尾款再导「已通过无水印成片」。</li>
+              <li><strong>零成本联调</strong>：先保持默认引擎为 <code>mock</code>，跑通「多组传图 → 挂参考图 → 特效强度 → 滑块对比 → 水印预览 → 导出 ZIP」全流程。</li>
+              <li><strong>分工最省钱出效果</strong>：<code>COS 仙侠/战损/大场景特效/多图融合</code> 优先用 <code>openai_gpt</code>；<code>写实毛孔/胶片人像/敦煌质感/高定影棚</code> 优先用 <code>flux_fal</code>；<code>电商换景/圣诞节批量</code> 用 <code>seedream</code>；<code>锁脸/Logo 绝对回贴</code> 走 <code>runninghub</code>。</li>
+              <li><strong>差异化杀手锏</strong>：在接单工作台每个分组内上传 1 张<strong>目标场景/法阵/氛围参考图</strong>，再把「特效强度」切到 <code>电影强化</code>，效果远超别人干巴巴的文字提示词。</li>
+              <li><strong>小红书引流</strong>：模板库右上角点「复制选片报价单」直接发客户报编号点菜；每张成片自动生成「前后并排对比图」，发帖直接用放大毛孔/场景前后的反差图。</li>
             </ul>
           </div>
         </div>
@@ -154,7 +154,7 @@
     </div>
   </div>
 
-  <!-- 前后对比滑块审图灯箱 -->
+  <!-- 前后对比滑块灯箱 -->
   <div class="lightbox hidden" id="lightbox">
     <div class="lightbox-top">
       <div class="lb-info">

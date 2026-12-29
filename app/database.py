@@ -130,6 +130,17 @@ class Database:
     def init_db(self) -> None:
         with self._lock, self.connect() as conn:
             conn.executescript(SCHEMA_SQL)
+            # Lightweight safe migrations for upgraded group fields
+            existing_cols = {
+                row["name"] for row in conn.execute("PRAGMA table_info(groups)").fetchall()
+            }
+            for col_name, col_def in (
+                ("fx_intensity", "TEXT DEFAULT '标准出片'"),
+                ("ref_image_path", "TEXT DEFAULT ''"),
+                ("ref_image_name", "TEXT DEFAULT ''"),
+            ):
+                if col_name not in existing_cols:
+                    conn.execute(f"ALTER TABLE groups ADD COLUMN {col_name} {col_def}")
 
     def get_effective_settings(self) -> Dict[str, str]:
         with self._lock, self.connect() as conn:
@@ -296,6 +307,7 @@ class Database:
         provider_override: str = "",
         preserve_notes: str = "",
         extra_prompt: str = "",
+        fx_intensity: str = "标准出片",
         variants_per_image: int = 1,
         quality: str = "",
         aspect_ratio: str = "",
@@ -307,13 +319,13 @@ class Database:
                 """
                 INSERT INTO groups(
                     id, order_id, name, template_id, provider_override, preserve_notes,
-                    extra_prompt, variants_per_image, quality, aspect_ratio, status, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', ?)
+                    extra_prompt, fx_intensity, variants_per_image, quality, aspect_ratio, status, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', ?)
                 """,
                 (
                     gid, order_id, name, template_id, provider_override or "",
-                    preserve_notes or "", extra_prompt or "", variants_per_image,
-                    quality or "", aspect_ratio or "", ts,
+                    preserve_notes or "", extra_prompt or "", fx_intensity or "标准出片",
+                    variants_per_image, quality or "", aspect_ratio or "", ts,
                 ),
             )
             conn.execute("UPDATE orders SET updated_at=? WHERE id=?", (ts, order_id))
@@ -326,7 +338,11 @@ class Database:
             return dict(row) if row else None
 
     def update_group(self, group_id: str, fields: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        allowed = {"name", "template_id", "provider_override", "preserve_notes", "extra_prompt", "variants_per_image", "quality", "aspect_ratio"}
+        allowed = {
+            "name", "template_id", "provider_override", "preserve_notes", "extra_prompt",
+            "fx_intensity", "ref_image_path", "ref_image_name",
+            "variants_per_image", "quality", "aspect_ratio",
+        }
         updates = {k: v for k, v in fields.items() if k in allowed and v is not None}
         if not updates:
             return self.get_group(group_id)

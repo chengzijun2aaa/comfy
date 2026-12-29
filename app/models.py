@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 class RunningHubNodeBinding(BaseModel):
     node_id: str
     field_name: str
-    source: Literal["input_image", "prompt", "negative_prompt", "seed", "aspect_ratio", "literal"] = "literal"
+    source: Literal["input_image", "ref_image", "prompt", "negative_prompt", "seed", "aspect_ratio", "literal"] = "literal"
     literal_value: Optional[Any] = None
 
 
@@ -30,29 +30,37 @@ class TemplateSpec(BaseModel):
     id: str = Field(..., pattern=r"^[a-zA-Z0-9_-]{2,64}$")
     code: str
     name: str
-    category: Literal["ecommerce", "portrait", "food", "interior", "comfy"]
+    category: Literal["cosplay", "portrait", "scene_vfx", "commercial_portrait", "ecommerce", "local_biz", "comfy", "food", "interior"]
     category_label: str
+    subcategory: str = "general"
+    subcategory_label: str = "通用风格"
     description: str
+    viral_hook: str = ""
+    vfx_elements: List[str] = Field(default_factory=list)
+    difficulty: Literal["入门直出", "进阶特效", "高定爆款"] = "进阶特效"
+    ref_guide: str = ""
     tags: List[str] = Field(default_factory=list)
     default_provider: Literal["mock", "openai_gpt", "flux_fal", "seedream", "runninghub"] = "flux_fal"
     recommended_providers: List[str] = Field(default_factory=lambda: ["flux_fal", "openai_gpt", "seedream"])
     default_quality: Literal["low", "medium", "high"] = "medium"
-    default_aspect_ratio: str = "1:1"
+    default_aspect_ratio: str = "3:4"
+    default_fx_intensity: Literal["克制真实", "标准出片", "电影强化"] = "标准出片"
     est_cost_usd: float = 0.05
-    suggested_price_cny: float = 29.0
+    suggested_price_cny: float = 39.0
     accent_from: str = "#2b303a"
     accent_to: str = "#111317"
     prompt_template: str
     realism_suffix: str = (
         "Shot on full-frame camera, natural optical depth of field, authentic micro-textures, "
         "subtle skin pores or material grain preserved, realistic contact shadows and bounce light, "
-        "no plastic sheen, no waxy over-smoothing, no AI HDR halo."
+        "cohesive color science, no plastic sheen, no waxy over-smoothing, no cheap AI HDR halo."
     )
     negative_constraints: str = (
-        "Do not alter brand logos, printed typography, product shape, facial identity, eye shape, "
-        "or authentic material weave. Avoid oversaturated glow, waxy skin, floating cutouts, or extra limbs."
+        "Do not alter facial identity, eye shape, brand logos, printed typography, product shape, "
+        "wig color/cut, costume patterns, or authentic material weave. Avoid waxy skin, floating cutouts, "
+        "deformed hands, garbled text, or cartoonish oversaturation."
     )
-    preserve_defaults: str = "保留主体外形、Logo/文字清晰、真实材质与自然肤质"
+    preserve_defaults: str = "严格保留人物骨相五官、真实肤质纹理、服化道纹路与文字细节"
     finishing: FinishingProfile = Field(default_factory=FinishingProfile)
     runninghub: RunningHubConfig = Field(default_factory=RunningHubConfig)
     sort_order: int = 100
@@ -71,6 +79,7 @@ class GroupCreate(BaseModel):
     provider_override: Optional[str] = None
     preserve_notes: str = Field(default="", max_length=500)
     extra_prompt: str = Field(default="", max_length=1000)
+    fx_intensity: Optional[Literal["克制真实", "标准出片", "电影强化"]] = None
     variants_per_image: int = Field(default=1, ge=1, le=4)
     quality: Optional[Literal["low", "medium", "high"]] = None
     aspect_ratio: Optional[str] = None
@@ -82,6 +91,7 @@ class GroupUpdate(BaseModel):
     provider_override: Optional[str] = None
     preserve_notes: Optional[str] = None
     extra_prompt: Optional[str] = None
+    fx_intensity: Optional[Literal["克制真实", "标准出片", "电影强化"]] = None
     variants_per_image: Optional[int] = Field(default=None, ge=1, le=4)
     quality: Optional[Literal["low", "medium", "high"]] = None
     aspect_ratio: Optional[str] = None

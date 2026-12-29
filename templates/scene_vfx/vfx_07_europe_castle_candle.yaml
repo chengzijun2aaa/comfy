@@ -1,0 +1,46 @@
+id: vfx_07_europe_castle_candle
+code: V07
+name: 复古欧式城堡烛光盛宴
+category: scene_vfx
+category_label: 场景特效
+subcategory: surreal_fx
+subcategory_label: 空间穿越梦境
+description: 巴洛克长廊、油画壁炉与成片暖黄长烛散景，生日/礼服/贵妇/欧风角色绝杀。
+viral_hook: 客厅礼服照直接穿越欧洲古堡烛光晚宴，贵气溢出屏幕
+vfx_elements:
+- 古堡石廊
+- 成片烛火
+- 巴洛克油画
+- 暖金轮廓
+difficulty: 高定爆款
+ref_guide: 可附 1 张欧式古堡/晚宴场景参考图
+tags:
+- 古堡
+- 生日照
+- 礼服
+- 贵气
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.08
+suggested_price_cny: 68
+accent_from: '#6b4b32'
+accent_to: '#1a120d'
+sort_order: 70
+preserve_defaults: 保持本人面容、首饰礼服剪裁材质与自然肤质
+prompt_template: Transport and relight this portrait into a grand candlelit European historic castle hall.
+  Tall arched stone windows with faint blue twilight outside contrast warmly against dozens of flickering
+  taper candles, antique oil paintings, and dark walnut paneling blurred softly behind. Golden painterly
+  directional light highlights skin texture, silk dress sheen, and jewelry sparkle.
+finishing:
+  preset: warm_film
+  grain: 0.018
+  contrast: 1.08
+  saturation: 1.02
+  warmth: 0.06
+  sharpen: 0.34
+  vignette: 0.16

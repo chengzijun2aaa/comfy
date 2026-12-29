@@ -1,0 +1,52 @@
+id: cos_02_dunhuang_gold_foil
+code: C02
+name: 敦煌飞天壁画金箔
+category: cosplay
+category_label: COS与二次元
+subcategory: guofeng_vfx
+subcategory_label: 国风仙侠特效
+description: 还原莫高窟石青/朱砂/鎏金壁画光影，漂浮金箔粉尘与绸带飘舞，国风高定出片率极高。
+viral_hook: 敦煌 COS 封神修图！不是贴纸滤镜，是真的有矿彩壁画金箔质感
+vfx_elements:
+- 金箔微尘
+- 壁画背景
+- 丁达尔洞光
+- 丝绸流光
+difficulty: 高定爆款
+ref_guide: 可附 1 张敦煌配色/飞天壁画参考图
+tags:
+- 敦煌
+- 汉服
+- 国风
+- 高客单
+default_provider: flux_fal
+recommended_providers:
+- flux_fal
+- openai_gpt
+- seedream
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.08
+suggested_price_cny: 78
+accent_from: '#7d5432'
+accent_to: '#24160e'
+sort_order: 20
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Relight and composite this exact cosplayer into a majestic Dunhuang Mogao cave mural
+  atmosphere. Warm ochre sandstone walls with faded mineral lapis-blue and cinnabar mural pigments softly
+  out of focus behind the subject. A single warm shaft of desert daylight cuts diagonally through the
+  chamber illuminating floating micro gold-leaf dust particles and rich satin reflections across the costume
+  jewelry and flowing silk ribbons. Maintain ultra-realistic skin pores and authentic metal embroidery
+  texture.
+finishing:
+  preset: warm_film
+  grain: 0.018
+  contrast: 1.08
+  saturation: 1.08
+  warmth: 0.07
+  sharpen: 0.38
+  vignette: 0.14
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

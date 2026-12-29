@@ -1,0 +1,47 @@
+id: vfx_08_christmas_snow_window
+code: V08
+name: 圣诞暖炉雪景橱窗
+category: scene_vfx
+category_label: 场景特效
+subcategory: holiday_fx
+subcategory_label: 节日爆款节点
+description: 挂满暖灯珠的冷杉圣诞树、木质暖炉或飘雪欧式橱窗，节日限定爆款跑量利器。
+viral_hook: 每年 11-12 月躺赚单！家里拍的毛衣照秒变圣诞雪夜大片
+vfx_elements:
+- 暖灯树散景
+- 窗外飘雪
+- 壁炉暖光
+- 毛衣绒感
+difficulty: 进阶特效
+ref_guide: 可附 1 张圣诞布景/配色参考图
+tags:
+- 圣诞
+- 节日限定
+- 爆款跑量
+- 情侣/个人
+default_provider: seedream
+recommended_providers:
+- seedream
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 标准出片
+est_cost_usd: 0.038
+suggested_price_cny: 39
+accent_from: '#274d3d'
+accent_to: '#3d1e1f'
+sort_order: 80
+preserve_defaults: 保持人物五官自然和毛衣/穿搭真实织纹
+prompt_template: Place this exact subject beside a cozy sunlit-or-evening European wooden window decorated
+  with evergreen pine garlands, muted gold ornaments, and glowing warm fairy lights bokeh. Gentle snow
+  drifts past the dark glass outside while soft amber fireplace glow warms the knit sweater fibers and
+  skin tones naturally.
+finishing:
+  preset: warm_film
+  grain: 0.017
+  contrast: 1.05
+  saturation: 1.05
+  warmth: 0.06
+  sharpen: 0.32
+  vignette: 0.12

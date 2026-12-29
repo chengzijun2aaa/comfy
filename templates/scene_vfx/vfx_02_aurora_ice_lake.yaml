@@ -1,0 +1,46 @@
+id: vfx_02_aurora_ice_lake
+code: V02
+name: 极光冰湖星空倒影
+category: scene_vfx
+category_label: 场景特效
+subcategory: nature_fx
+subcategory_label: 天气与自然奇观
+description: 北极翡翠极光丝带与冰封湖面镜像星空，自然环境色真实反射在人物外套与雪面。
+viral_hook: 省下 3 万块冰岛机票，一张站姿照直接去冰湖追极光
+vfx_elements:
+- 翡翠极光
+- 星空冰湖
+- 镜像倒影
+- 环境色溢
+difficulty: 高定爆款
+ref_guide: 可附 1 张极光湖景参考图
+tags:
+- 极光
+- 冰岛
+- 奇观
+- 打卡
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: high
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.16
+suggested_price_cny: 68
+accent_from: '#1d5c55'
+accent_to: '#0c1622'
+sort_order: 20
+preserve_defaults: 保留人物五官轮廓、服装真实感，极光绿光必须自然映照在人物边缘
+prompt_template: Seamlessly composite and relight this exact subject beside a serene frozen glacial lake
+  under vivid yet realistic green-and-violet aurora borealis ribbons sweeping across a crisp starry polar
+  night sky. Mirror the aurora softly on wet blue-ice patches. Wrap physically accurate pale emerald-green
+  ambient skylight along the subject's hair, coat edges, and snow footprints—never looks pasted on.
+finishing:
+  preset: cool_editorial
+  grain: 0.018
+  contrast: 1.09
+  saturation: 1.05
+  warmth: -0.05
+  sharpen: 0.38
+  vignette: 0.14

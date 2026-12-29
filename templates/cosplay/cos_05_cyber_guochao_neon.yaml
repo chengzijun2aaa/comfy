@@ -1,0 +1,50 @@
+id: cos_05_cyber_guochao_neon
+code: C05
+name: 赛博国潮霓虹古街
+category: cosplay
+category_label: COS与二次元
+subcategory: guofeng_vfx
+subcategory_label: 国风仙侠特效
+description: 飞檐斗拱+雨夜青红霓虹灯牌+赛博全息光幕，机能汉服、赛博国风与游戏联动绝配。
+viral_hook: 机能汉服×赛博古街，青红霓虹打在脸上绝不塑料！
+vfx_elements:
+- 霓虹古街
+- 雨夜反光
+- 全息微光
+- 色散镜头
+difficulty: 高定爆款
+ref_guide: 可附 1 张赛博街道/灯牌色彩参考图
+tags:
+- 赛博国潮
+- 机能风
+- 夜景
+- 游戏COS
+default_provider: openai_gpt
+recommended_providers:
+- openai_gpt
+- flux_fal
+default_quality: medium
+default_aspect_ratio: '3:4'
+default_fx_intensity: 电影强化
+est_cost_usd: 0.053
+suggested_price_cny: 59
+accent_from: '#2d3e6e'
+accent_to: '#1d1124'
+sort_order: 50
+preserve_defaults: 严格保留 coser 本人五官、妆容眼线与美瞳花纹、假发发色与造型、服装纹样/配饰/道具形状不变
+prompt_template: Relight and place this exact cosplayer on a rain-slicked futuristic neo-Chinese ancient
+  alley at night. Traditional upturned eaves and wooden lanterns coexist with subtle glowing cyan, vermilion,
+  and amber holographic signage far behind. Wet cobblestone ground mirrors crisp distorted neon reflections.
+  Realistic dual-tone cyan and warm red rim light sculpt the subject's hair, costume metallic trims, and
+  skin texture with subtle anamorphic cinematic flare.
+finishing:
+  preset: cool_editorial
+  grain: 0.022
+  contrast: 1.1
+  saturation: 1.12
+  warmth: -0.03
+  sharpen: 0.4
+  vignette: 0.16
+negative_constraints: Do not change coser face identity, contact lens pattern, wig color, character costume
+  symbols, weapon geometry, or prop engravings. Avoid plastic anime-doll flattening, blurry smeared hands,
+  or cheap neon clip-art glow.

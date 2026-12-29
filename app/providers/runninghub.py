@@ -66,11 +66,27 @@ class RunningHubProvider(RetouchProvider):
             if not uploaded_name:
                 raise ProviderError(f"RunningHub 上传缺少 fileName: {up_json}")
 
+            # Optional secondary reference image (scene / costume / prop)
+            uploaded_ref_name: Optional[str] = None
+            if req.extra_image_paths and req.extra_image_paths[0].is_file():
+                ref_p = req.extra_image_paths[0]
+                ref_resp = await client.post(
+                    upload_url,
+                    data=form,
+                    files={"file": (ref_p.name, ref_p.read_bytes(), guess_mime(ref_p))},
+                )
+                if ref_resp.status_code < 400 and ref_resp.json().get("code") == 0:
+                    uploaded_ref_name = (ref_resp.json().get("data") or {}).get("fileName")
+
             # Step 2: 构造 nodeInfoList 参数注入
             node_info_list: List[Dict[str, Any]] = []
             for binding in req.template.runninghub.bindings:
                 if binding.source == "input_image":
                     val: Any = uploaded_name
+                elif binding.source == "ref_image":
+                    if not uploaded_ref_name:
+                        continue
+                    val = uploaded_ref_name
                 elif binding.source == "prompt":
                     val = req.prompt
                 elif binding.source == "negative_prompt":
