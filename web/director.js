@@ -145,7 +145,7 @@ ${flowPanel}
       <span class="q-work-badge">支持 3 种水印</span>
     </label>
     <div class="wm-quick-inputs">
-      <input id="dc-wm-text" type="text" maxlength="40" placeholder="自定义水印文案（留空用设置默认值）">
+      <input id="dc-wm-text" type="text" maxlength="40" placeholder="水印文案（留空用默认）">
       <select id="dc-wm-style" aria-label="水印样式">
         <option value="diagonal">斜向满屏</option>
         <option value="corner">角标落款</option>

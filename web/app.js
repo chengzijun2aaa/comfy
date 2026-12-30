@@ -1742,6 +1742,20 @@ function renderSettingField(item, providerLabels) {
       .join("");
     return `<div class="field"><label>${esc(item.label)}</label><select data-skey="${item.key}">${opts}</select></div>`;
   }
+  if (item.key === "enable_vision_qa") {
+    const checked = ["true", "1", "yes"].includes(String(item.value || "").toLowerCase());
+    return `
+      <div class="field">
+        <label>${esc(item.label)}</label>
+        <label class="switch-row">
+          <span class="switch">
+            <input type="checkbox" data-skey="${item.key}" ${checked ? "checked" : ""} />
+            <span class="switch-slider"></span>
+          </span>
+          <span class="muted" style="font-size:12px;">${checked ? "已开启（需配置 OpenAI Key）" : "已关闭（默认本地 CPU 质检）"}</span>
+        </label>
+      </div>`;
+  }
   const placeholder = item.secret && item.configured ? `已配置 (${item.value})，留空不修改` : item.secret ? "粘贴你的 API Key" : "";
   const val = item.secret ? "" : item.value;
   return `
@@ -1808,12 +1822,24 @@ async function loadSettings() {
         </div>`;
     })
     .join("");
+
+  const qaToggle = $('#settings-form [data-skey="enable_vision_qa"]');
+  if (qaToggle) {
+    qaToggle.addEventListener("change", () => {
+      const hint = qaToggle.closest(".switch-row")?.querySelector(".muted");
+      if (hint) hint.textContent = qaToggle.checked ? "已开启（需配置 OpenAI Key）" : "已关闭（默认本地 CPU 质检）";
+    });
+  }
 }
 
 async function saveSettings() {
   const values = {};
   $$("#settings-form [data-skey]").forEach((el) => {
     const key = el.dataset.skey;
+    if (el.type === "checkbox") {
+      values[key] = el.checked ? "true" : "false";
+      return;
+    }
     if (el.type === "password" && !el.value.trim()) return;
     values[key] = el.value;
   });

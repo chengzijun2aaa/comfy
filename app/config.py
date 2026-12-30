@@ -81,7 +81,7 @@ SETTING_DEFS: Dict[str, Dict[str, object]] = {
         "env": "STUDIO_ENABLE_VISION_QA",
         "default": "false",
         "secret": False,
-        "label": "开启 VLM 视觉毒舌质检 (true/false)",
+        "label": "开启 VLM 视觉毒舌质检",
     },
     "vision_qa_model": {
         "env": "STUDIO_VISION_QA_MODEL",

@@ -414,12 +414,13 @@ input:focus, select:focus, textarea:focus {
 
 .wm-quick-inputs {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
 }
 
 .wm-quick-inputs input,
 .wm-quick-inputs select {
+  min-width: 0;
   padding: 6px 9px;
   font-size: 12px;
   border-radius: 8px;

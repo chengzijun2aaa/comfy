@@ -336,6 +336,8 @@ class StudioEndToEndTests(unittest.TestCase):
         r_index = self.client.get("/")
         self.assertEqual(r_index.status_code, 200)
         self.assertIn("AI 视觉工坊", r_index.text)
+        self.assertIn('rel="icon"', r_index.text)
+        self.assertEqual(self.client.get("/favicon.ico").status_code, 204)
 
         self.assertEqual(self.client.get("/static/styles.css").status_code, 200)
         self.assertEqual(self.client.get("/static/app.js").status_code, 200)
