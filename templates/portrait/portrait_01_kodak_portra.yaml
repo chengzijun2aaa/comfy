@@ -44,4 +44,4 @@ finishing:
   warmth: 0.05
   sharpen: 0.25
   vignette: 0.1
-workflow_ref: wf_01_hybrid_portrait_relight
+workflow_ref: wf_06_film_editorial_grade

@@ -8,6 +8,7 @@ const state = {
   workflows: [],
   profiles: [],
   activeWorkflowId: null,
+  focusedTemplateId: null,
   tplCategory: "all",
   tplSubcategory: "all",
   tplMacro: "all",
@@ -1251,7 +1252,7 @@ function renderTemplates() {
           <div class="tpl-actions">
             <button class="btn btn-sm btn-primary" style="flex:1" data-use-tpl="${esc(t.id)}">开单</button>
             <button class="btn btn-sm" data-direct="${esc(t.id)}">自由创作</button>
-            <button class="btn btn-sm" data-open-wf="${esc(t.workflow_ref || "")}">节点</button>
+            <button class="btn btn-sm" data-open-wf="${esc(t.workflow_ref || "")}" data-open-tpl="${esc(t.id)}">节点</button>
             <button class="btn btn-sm" data-edit-tpl="${esc(t.id)}">YAML</button>
           </div>
         </div>
@@ -1272,6 +1273,7 @@ function renderTemplates() {
   $$("[data-open-wf]", grid).forEach((btn) => {
     btn.addEventListener("click", async () => {
       if (btn.dataset.openWf) state.activeWorkflowId = btn.dataset.openWf;
+      state.focusedTemplateId = btn.dataset.openTpl || null;
       switchView("workflows");
     });
   });
@@ -1385,16 +1387,22 @@ function renderWorkflowsView() {
   if (!wf) return;
 
   detailEl.innerHTML = `<div class="muted" style="padding:18px;">正在加载可编辑节点图…</div>`;
-  import("./workflow-editor.js?v=20261230d").then(({ mountWorkflowEditor }) => {
+  import("./workflow-editor.js?v=20261230e").then(({ mountWorkflowEditor }) => {
     mountWorkflowEditor(detailEl, wf, {
       api,
       toast,
       openModal,
       closeModal,
+      focusedTemplateId: state.focusedTemplateId,
+      templates: state.templates,
+      setFocusedTemplateId: (tid) => {
+        state.focusedTemplateId = tid || null;
+      },
       buildTemplateOptions: (wfId) =>
-        buildGroupedTemplateOptions(state.templates.find((t) => t.workflow_ref === wfId)?.id || ""),
-      reloadAll: async (nextId) => {
+        buildGroupedTemplateOptions(state.focusedTemplateId || state.templates.find((t) => t.workflow_ref === wfId)?.id || ""),
+      reloadAll: async (nextId, nextFocusedTpl) => {
         if (nextId !== undefined) state.activeWorkflowId = nextId;
+        if (nextFocusedTpl !== undefined) state.focusedTemplateId = nextFocusedTpl;
         await Promise.all([loadTemplates(), loadWorkflows()]);
       },
       switchToDirectorPipeline: (wfId) => {

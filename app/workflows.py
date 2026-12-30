@@ -74,6 +74,52 @@ BUILTIN_WORKFLOW_META: Dict[str, Dict[str, Any]] = {
             "ComfyUI-Detail-Daemon",
         ],
     },
+    "wf_05_white_studio_clean": {
+        "name": "纯白无影墙 / 证件照棚拍流",
+        "category": "白棚写真 / 职业形象",
+        "engine": "RunningHub ComfyUI",
+        "summary": "发丝级 BiRefNet-Portrait 抠图 → 高调蝴蝶柔光 → 低重绘保骨相与领口 → 中性白平衡校准（不发灰不偏黄）",
+        "required_nodes": [
+            "ComfyUI-RMBG (BiRefNet-Portrait)",
+            "ComfyUI-IC-Light",
+            "ComfyUI-Impact-Pack",
+            "ComfyUI_LayerStyle",
+        ],
+    },
+    "wf_06_film_editorial_grade": {
+        "name": "胶片颗粒 / 复古直闪调色流",
+        "category": "胶片氛围 / 街拍旅拍",
+        "engine": "RunningHub ComfyUI",
+        "summary": "直闪/夕阳光影塑形 → 轻重绘保街景文字与真容 → 五官眼神光回贴 → 35mm LUT + Halation 光晕 + 银盐颗粒",
+        "required_nodes": [
+            "ComfyUI-IC-Light",
+            "ComfyUI-Impact-Pack",
+            "ComfyUI_LayerStyle",
+            "FilmLUTAndGrain",
+        ],
+    },
+    "wf_07_pet_fur_detail": {
+        "name": "萌宠毛发 / 眼神光精修流",
+        "category": "萌宠专区",
+        "engine": "RunningHub ComfyUI",
+        "summary": "BiRefNet-Animal 胡须绒毛抠图 → 瞳色/花纹/胡须绝对保护 → 毛发根根锐化与奶油柔化背景（绝不套用人脸节点）",
+        "required_nodes": [
+            "ComfyUI-RMBG (BiRefNet-Animal)",
+            "ComfyUI_LayerStyle",
+            "Detail-Daemon / FurEnhancer",
+        ],
+    },
+    "wf_08_food_interior_polish": {
+        "name": "美食食欲 / 空间采光翻新流",
+        "category": "餐饮美食 / 民宿空间",
+        "engine": "RunningHub ComfyUI",
+        "summary": "横平竖直透视校正 → 自然窗光与食欲高光重塑 → 低重绘严锁食材与户型 → 材质微对比增强",
+        "required_nodes": [
+            "PerspectiveLineFix",
+            "ComfyUI-IC-Light",
+            "ComfyUI-Detail-Daemon",
+        ],
+    },
 }
 
 

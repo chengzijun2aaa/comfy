@@ -1,0 +1,126 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "film_input.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "街拍/旅拍/闪光原图"
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "film_tone_ref.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "胶片色调参考图 (Optional)"
+    }
+  },
+  "12": {
+    "class_type": "FaceParsingMask",
+    "inputs": {
+      "image": ["10", 0],
+      "keep_regions": "eyes,iris,eyebrows,lips,moles"
+    },
+    "_meta": {
+      "title": "五官神韵保护蒙版"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Authentic 35mm analog film photograph, natural optical halation, rich shadow rolloff, subtle organic grain, true-to-life candid atmosphere",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "胶片氛围提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "digital HDR sheen, fake vignette sticker, smeared background text, altered face, over-smoothed plastic skin",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_analog_film.safetensors"
+    },
+    "_meta": {
+      "title": "胶片质感底模"
+    }
+  },
+  "25": {
+    "class_type": "ICLightRelight",
+    "inputs": {
+      "foreground": ["10", 0],
+      "reference": ["11", 0],
+      "positive": ["6", 0],
+      "lighting_mode": "Direct Flash / Golden Sunset"
+    },
+    "_meta": {
+      "title": "直闪/夕阳自然光影塑形"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["25", 0],
+      "seed": 44556677,
+      "steps": 22,
+      "cfg": 3.0,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.35
+    },
+    "_meta": {
+      "title": "轻重绘采样器 (保街景与真容)"
+    }
+  },
+  "35": {
+    "class_type": "LayerStyleAlphaBlend",
+    "inputs": {
+      "base_image": ["3", 0],
+      "overlay_image": ["10", 0],
+      "mask": ["12", 0],
+      "opacity": 0.86,
+      "feather_px": 14
+    },
+    "_meta": {
+      "title": "原图眼神光与五官回贴"
+    }
+  },
+  "40": {
+    "class_type": "FilmLUTAndGrain",
+    "inputs": {
+      "image": ["35", 0],
+      "lut": "kodak_portra_400_fuji_nc",
+      "iso_grain": 0.032,
+      "halation": 0.18
+    },
+    "_meta": {
+      "title": "胶片 LUT · 光晕与银盐颗粒"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["40", 0],
+      "filename_prefix": "film_editorial"
+    },
+    "_meta": {
+      "title": "输出胶片大片 (SaveImage)"
+    }
+  }
+}

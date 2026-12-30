@@ -1,0 +1,113 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "pet_input.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "萌宠原照 (LoadImage)"
+    }
+  },
+  "14": {
+    "class_type": "RMBGSubjectMask",
+    "inputs": {
+      "image": ["10", 0],
+      "model": "BiRefNet-Animal-Fur"
+    },
+    "_meta": {
+      "title": "胡须与绒毛精细抠图"
+    }
+  },
+  "15": {
+    "class_type": "PetFeatureMask",
+    "inputs": {
+      "image": ["10", 0],
+      "keep_regions": "eyes,iris,nose,fur_markings,ears,whiskers"
+    },
+    "_meta": {
+      "title": "瞳色/花纹/胡须绝对保护蒙版"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Clean soft commercial pet portrait, crisp individual fur strands, bright natural eye catchlights, accurate breed coat markings, creamy soft backdrop",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "萌宠提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "human face, altered fur markings, wrong eye color, plastic plush look, missing whiskers, extra paws, cartoon style",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_realistic_pet.safetensors"
+    },
+    "_meta": {
+      "title": "写实摄影底模"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["14", 0],
+      "seed": 77889900,
+      "steps": 24,
+      "cfg": 3.4,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.45
+    },
+    "_meta": {
+      "title": "环境光影与背景柔化采样"
+    }
+  },
+  "30": {
+    "class_type": "FurDetailEnhancer",
+    "inputs": {
+      "image": ["3", 0],
+      "fur_sharpness": 0.42,
+      "eye_catchlight": 0.35
+    },
+    "_meta": {
+      "title": "毛发根根分明与眼神光精修"
+    }
+  },
+  "35": {
+    "class_type": "LayerStyleAlphaBlend",
+    "inputs": {
+      "base_image": ["30", 0],
+      "overlay_image": ["10", 0],
+      "mask": ["15", 0],
+      "opacity": 0.92,
+      "feather_px": 8
+    },
+    "_meta": {
+      "title": "原图瞳色/花纹/胡须无损回贴"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["35", 0],
+      "filename_prefix": "pet_fur_master"
+    },
+    "_meta": {
+      "title": "输出萌宠成片 (SaveImage)"
+    }
+  }
+}

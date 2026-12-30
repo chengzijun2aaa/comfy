@@ -1,0 +1,136 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "white_studio_input.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "人像/证件照原图"
+    }
+  },
+  "14": {
+    "class_type": "RMBGSubjectMask",
+    "inputs": {
+      "image": ["10", 0],
+      "model": "BiRefNet-Portrait"
+    },
+    "_meta": {
+      "title": "发丝级人物精细抠图"
+    }
+  },
+  "12": {
+    "class_type": "FaceParsingMask",
+    "inputs": {
+      "image": ["10", 0],
+      "keep_regions": "eyes,iris,eyebrows,lips,jawline,collar"
+    },
+    "_meta": {
+      "title": "五官骨相与领口保护蒙版"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Seamless pure white cyclorama photography studio, airy butterfly softbox lighting, clean commercial portrait, crisp hair strands, natural skin micro-texture",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "白棚提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "dirty gray backdrop, yellow cast, harsh flash shadows, waxy airbrushed skin, altered facial identity, distorted collar",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_or_studio_portrait.safetensors"
+    },
+    "_meta": {
+      "title": "白棚人像底模"
+    }
+  },
+  "25": {
+    "class_type": "ICLightRelight",
+    "inputs": {
+      "foreground": ["10", 0],
+      "mask": ["14", 0],
+      "positive": ["6", 0],
+      "lighting_mode": "Pure White Butterfly Softbox"
+    },
+    "_meta": {
+      "title": "高调白棚无影柔光"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["25", 0],
+      "seed": 11223344,
+      "steps": 24,
+      "cfg": 3.2,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.34
+    },
+    "_meta": {
+      "title": "低重绘采样器 (白棚高保真)"
+    }
+  },
+  "30": {
+    "class_type": "SRPOSkinDetailer",
+    "inputs": {
+      "image": ["3", 0],
+      "pore_strength": 0.28,
+      "remove_plastic_sheen": true
+    },
+    "_meta": {
+      "title": "通透中性肤质微纹理重建"
+    }
+  },
+  "35": {
+    "class_type": "LayerStyleAlphaBlend",
+    "inputs": {
+      "base_image": ["30", 0],
+      "overlay_image": ["10", 0],
+      "mask": ["12", 0],
+      "opacity": 0.88,
+      "feather_px": 12
+    },
+    "_meta": {
+      "title": "原图五官/眼神光无损回贴"
+    }
+  },
+  "42": {
+    "class_type": "NeutralWhiteBalance",
+    "inputs": {
+      "image": ["35", 0],
+      "target_bg_luma": 248,
+      "protect_highlights": true
+    },
+    "_meta": {
+      "title": "纯白底色校准 (防过曝发灰)"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["42", 0],
+      "filename_prefix": "white_studio_master"
+    },
+    "_meta": {
+      "title": "输出白棚成片 (SaveImage)"
+    }
+  }
+}

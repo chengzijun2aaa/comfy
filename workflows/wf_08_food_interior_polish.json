@@ -1,0 +1,113 @@
+{
+  "10": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "food_or_room_input.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "菜品/民宿空间原照"
+    }
+  },
+  "11": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "light_mood_ref.png",
+      "upload": "image"
+    },
+    "_meta": {
+      "title": "采光/餐桌氛围参考图 (Optional)"
+    }
+  },
+  "16": {
+    "class_type": "PerspectiveLineFix",
+    "inputs": {
+      "image": ["10", 0],
+      "auto_vertical_align": true,
+      "strength": 0.72
+    },
+    "_meta": {
+      "title": "建筑横平竖直畸变校正"
+    }
+  },
+  "6": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "Authentic commercial food and architectural photography, appetizing natural glaze and steam, airy window daylight, accurate room layout and materials",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "商业采光/食欲提示词 (Prompt)"
+    }
+  },
+  "7": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "text": "fake dishes, extra furniture, altered room layout, warped walls, neon oversaturation, greasy artificial shine",
+      "clip": ["20", 1]
+    },
+    "_meta": {
+      "title": "负向约束 (Negative)"
+    }
+  },
+  "20": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "flux_commercial_arch_food.safetensors"
+    },
+    "_meta": {
+      "title": "商业静物/空间底模"
+    }
+  },
+  "25": {
+    "class_type": "ICLightRelight",
+    "inputs": {
+      "foreground": ["16", 0],
+      "reference": ["11", 0],
+      "positive": ["6", 0],
+      "lighting_mode": "Natural Window Daylight"
+    },
+    "_meta": {
+      "title": "自然窗光与明暗层次重塑"
+    }
+  },
+  "3": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": ["20", 0],
+      "positive": ["6", 0],
+      "negative": ["7", 0],
+      "latent_image": ["25", 0],
+      "seed": 66778899,
+      "steps": 24,
+      "cfg": 3.2,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 0.36
+    },
+    "_meta": {
+      "title": "低重绘保真采样器 (不篡改食材/户型)"
+    }
+  },
+  "30": {
+    "class_type": "DetailDaemonTexture",
+    "inputs": {
+      "image": ["3", 0],
+      "micro_contrast": 0.32,
+      "specular_rolloff": true
+    },
+    "_meta": {
+      "title": "食材/木纹/织物微质感增强"
+    }
+  },
+  "50": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": ["30", 0],
+      "filename_prefix": "food_interior_master"
+    },
+    "_meta": {
+      "title": "输出商业成片 (SaveImage)"
+    }
+  }
+}

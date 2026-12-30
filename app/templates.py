@@ -90,12 +90,21 @@ FX_INTENSITY_INSTRUCTIONS = {
 def default_workflow_ref_for(spec: TemplateSpec) -> str:
     if spec.workflow_ref:
         return spec.workflow_ref
+    code = spec.code or ""
     if spec.id == "rh_02_cos_hair_vfx_pipeline" or spec.category == "cosplay":
         return "wf_02_cosplay_vfx_2stage"
-    if spec.id == "rh_03_ecom_logo_lock" or spec.category in ("ecommerce", "local_biz", "food", "interior"):
+    if spec.subcategory == "easy_u" or code.startswith("U"):
+        return "wf_07_pet_fur_detail"
+    if spec.id == "rh_03_ecom_logo_lock" or spec.category == "ecommerce" or spec.subcategory == "easy_g" or code in ("H03", "E04"):
         return "wf_03_ecom_logo_lock"
+    if spec.category in ("local_biz", "food", "interior") or spec.subcategory in ("easy_y", "easy_i"):
+        return "wf_08_food_interior_polish"
     if spec.category == "scene_vfx":
         return "wf_04_scene_atmosphere_vfx"
+    if spec.subcategory in ("white_studio", "studio_ip", "easy_j") or code.startswith("S") or code in ("M07", "J07", "J08"):
+        return "wf_05_white_studio_clean"
+    if spec.subcategory in ("film", "easy_f", "easy_t") or code in ("P01", "P02", "P03", "P04", "H11", "H12", "H18", "H20", "M08"):
+        return "wf_06_film_editorial_grade"
     return "wf_01_hybrid_portrait_relight"
 
 

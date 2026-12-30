@@ -1,7 +1,7 @@
 // Interactive ComfyUI / RunningHub Blueprint Node Editor
-// Supports clicking nodes to edit parameters, wires, dynamic bindings, adding/deleting nodes,
-// raw JSON editing, duplicating protected graphs, previewing exact RunningHub nodeInfoList,
-// and syncing updated bindings to linked templates.
+// Supports per-template focused context & parameter overrides, cloning dedicated blueprints
+// per template, clicking nodes to edit parameters/wires/dynamic bindings, raw JSON editing,
+// previewing exact RunningHub nodeInfoList, and syncing updated bindings to linked templates.
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -19,7 +19,7 @@ const BIND_SOURCES = [
 const NODE_PRESETS = [
   { label: 'LoadImage (加载图片)', class_type: 'LoadImage', title: '加载原图/参考图', inputs: { image: 'input.png', upload: 'image' } },
   { label: 'CLIPTextEncode (提示词)', class_type: 'CLIPTextEncode', title: '提示词编码', inputs: { text: '' } },
-  { label: 'KSampler (采样器)', class_type: 'KSampler', title: 'KSampler 采样', inputs: { seed: 42, steps: 24, cfg: 6.5, sampler_name: 'euler', scheduler: 'normal', denoise: 0.6 } },
+  { label: 'KSampler (采样器)', class_type: 'KSampler', title: 'KSampler 采样', inputs: { seed: 42, steps: 24, cfg: 3.5, sampler_name: 'euler', scheduler: 'simple', denoise: 0.45 } },
   { label: 'ImageUpscale (放大)', class_type: 'ImageUpscaleWithModel', title: '高清放大', inputs: { scale_by: 2.0 } },
   { label: 'ICLight (重打光)', class_type: 'ICLightApply', title: 'IC-Light 物理重打光', inputs: { strength: 0.75 } },
   { label: 'LayerStyle (融合回贴)', class_type: 'LayerUtility: ImageBlendAdvance', title: '五官/Logo 融合回贴', inputs: { opacity: 100, blend_mode: 'normal' } },
@@ -53,8 +53,8 @@ function parseLevels(rawJson) {
     let role = 'core';
     if (low.includes('loadimage')) role = 'input';
     else if (low.includes('saveimage') || low.includes('preview')) role = 'output';
-    else if (/mask|rmbg|seg|depth|blend|layer/.test(low)) role = 'mask';
-    else if (/iclight|relight|upscale|supir|seedvr|detail/.test(low)) role = 'vfx';
+    else if (/mask|rmbg|seg|depth|blend|layer|perspective/.test(low)) role = 'mask';
+    else if (/iclight|relight|upscale|supir|seedvr|detail|fur|whitebalance/.test(low)) role = 'vfx';
     else if (/cliptext|prompt/.test(low)) role = 'prompt';
 
     const params = {};
@@ -114,8 +114,17 @@ function drawEdges(container, edges, selectedNodeId) {
   }).join('');
 }
 
+function findSampler(rawJson) {
+  for (const [id, n] of Object.entries(rawJson || {})) {
+    if (String(n?.class_type || '').toLowerCase().includes('ksampler')) {
+      return { id, inputs: n.inputs || {} };
+    }
+  }
+  return null;
+}
+
 export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
-  const { api, toast, reloadAll, buildTemplateOptions, openModal, closeModal, switchToDirectorPipeline } = ctx;
+  const { api, toast, reloadAll, buildTemplateOptions, openModal, closeModal, switchToDirectorPipeline, focusedTemplateId, templates = [], setFocusedTemplateId } = ctx;
   const data = await api(`/api/workflows/${encodeURIComponent(wfSummary.id)}`);
   const wf = data.workflow;
   const controlled = !!wf.protected_graph;
@@ -125,6 +134,9 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
   let draftBindings = structuredClone(wf.effective_bindings || []);
   let selectedNodeId = Object.keys(draftJson)[0] || null;
   let dirty = false;
+
+  const focusedTpl = focusedTemplateId ? templates.find(t => t.id === focusedTemplateId) : null;
+  const linkedTemplates = templates.filter(t => t.workflow_ref === wf.id);
 
   const getBinding = (nid, fname) => draftBindings.find(b => String(b.node_id) === String(nid) && b.field_name === fname);
   const setBinding = (nid, fname, source, literalValue) => {
@@ -146,6 +158,68 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
     dirty = true;
     const badge = detailEl.querySelector('#wfe-dirty');
     if (badge) badge.hidden = false;
+  }
+
+  function renderFocusedTemplateCard() {
+    if (controlled) return '';
+    const sampler = findSampler(draftJson);
+    const tplChooser = `<select id="wfe-focus-sel" style="max-width:260px;">
+      <option value="">不聚焦单个模板（编辑公用蓝图）</option>
+      ${(linkedTemplates.length ? linkedTemplates : templates.slice(0, 40)).map(t =>
+        `<option value="${esc(t.id)}" ${focusedTpl?.id === t.id ? 'selected' : ''}>${esc(t.code)} · ${esc(t.name)}</option>`
+      ).join('')}
+    </select>`;
+
+    if (!focusedTpl) {
+      return `
+        <div class="card" style="margin-bottom:12px;padding:12px 14px;">
+          <div class="extra-card-head">
+            <span style="font-size:12.5px;color:#cbd5e1;"><strong>模板聚焦模式</strong>：想只改某一个模板的参数（不牵连同组其他 ${linkedTemplates.length} 个模板）？</span>
+            ${tplChooser}
+          </div>
+        </div>`;
+    }
+
+    const fin = focusedTpl.finishing || {};
+    const rhBindings = focusedTpl.runninghub?.bindings || [];
+    const getTplOverride = (field, fallback) => {
+      if (!sampler) return fallback;
+      const hit = rhBindings.find(b => String(b.node_id) === String(sampler.id) && b.field_name === field && b.source === 'literal');
+      return hit ? hit.literal_value : fallback;
+    };
+    const stepsVal = getTplOverride('steps', sampler?.inputs?.steps ?? 24);
+    const cfgVal = getTplOverride('cfg', sampler?.inputs?.cfg ?? 3.5);
+    const denoiseVal = getTplOverride('denoise', sampler?.inputs?.denoise ?? 0.42);
+
+    return `
+      <div class="card" style="margin-bottom:12px;border-color:rgba(96,165,250,.48);background:linear-gradient(135deg,rgba(37,99,235,.12),rgba(15,23,42,.65));">
+        <div class="extra-card-head">
+          <div>
+            <strong style="font-size:14px;">🎯 当前聚焦模板：<code>${esc(focusedTpl.code)}</code> ${esc(focusedTpl.name)}</strong>
+            <div class="muted" style="font-size:11.5px;margin-top:3px;">
+              默认引擎 <code>${esc(focusedTpl.default_provider)}</code> · 比例 <code>${esc(focusedTpl.default_aspect_ratio)}</code> · 质量 <code>${esc(focusedTpl.default_quality)}</code>
+              · 后处理(对比 ${fin.contrast ?? 1} / 饱和 ${fin.saturation ?? 1} / 颗粒 ${fin.grain ?? 0} / 锐化 ${fin.sharpen ?? 0})
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            ${tplChooser}
+            <button type="button" class="btn btn-sm btn-primary" id="wfe-clone-for-tpl">✨ 为此模板独立建蓝图</button>
+          </div>
+        </div>
+        <div class="muted" style="font-size:12px;margin:8px 0;line-height:1.5;">
+          <strong>该模板专属 Prompt：</strong>${esc(String(focusedTpl.prompt_template || '').slice(0, 160))}${String(focusedTpl.prompt_template || '').length > 160 ? '…' : ''}
+        </div>
+        ${sampler ? `
+          <div class="wfe-tpl-ov-grid">
+            <label>专属 Steps<input id="wfe-ov-steps" type="number" min="1" max="80" value="${esc(stepsVal)}" /></label>
+            <label>专属 CFG<input id="wfe-ov-cfg" type="number" step="0.1" min="1" max="15" value="${esc(cfgVal)}" /></label>
+            <label>专属 Denoise<input id="wfe-ov-denoise" type="number" step="0.01" min="0.05" max="1" value="${esc(denoiseVal)}" /></label>
+            <label>RunningHub ID<input id="wfe-ov-rhid" value="${esc(focusedTpl.runninghub?.workflow_id || '')}" placeholder="可选，留空用默认" /></label>
+            <button type="button" class="btn btn-sm btn-green" id="wfe-save-tpl-ov" style="align-self:end;">仅保存此模板覆写</button>
+          </div>
+          <div class="muted" style="font-size:11px;margin-top:6px;">提示：保存后仅写入 <code>${esc(focusedTpl.id)}.yaml</code>，不会影响共享此母版的其他 ${Math.max(0, linkedTemplates.length - 1)} 个模板。</div>
+        ` : ''}
+      </div>`;
   }
 
   function render() {
@@ -204,17 +278,19 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
         </div>
         <div class="header-actions">
           ${editable ? `<button class="btn btn-sm" id="wfe-add-node">＋ 添加节点</button>` : ''}
-          ${editable ? `<button class="btn btn-sm btn-primary" id="wfe-save">💾 保存节点改动</button>` : ''}
+          ${editable ? `<button class="btn btn-sm btn-primary" id="wfe-save">💾 保存母版改动</button>` : ''}
           <button class="btn btn-sm" id="wfe-duplicate">📋 另存为副本</button>
           <a class="btn btn-sm" href="/api/workflows/${esc(wf.id)}/download" download>↓ 下载 JSON</a>
           ${!wf.builtin ? `<button class="btn btn-sm btn-danger" id="wfe-delete">删除</button>` : ''}
         </div>
       </div>
 
+      ${renderFocusedTemplateCard()}
+
       <div class="wf-runtime-note">
         ${controlled
-          ? `<button class="btn btn-sm btn-primary" id="wf-open-control">打开自由创作可调管线</button> 这是<strong>自由创作内置节点图</strong>（保护不直接覆写）。你可以点「另存为副本」自由增删改节点，或直接去自由创作的管线面板调参执行。`
-          : `<strong>真实生效说明：</strong>点击任意节点即可直接修改参数、连线与绑定规则；点「保存节点改动」后，使用 <code>runninghub</code> 引擎跑图时会自动合并这里保存的参数与绑定规则（<code>nodeInfoList</code>）下发云端！<em>（若你走 GPT/Gemini/FLUX/Seedream/Qwen 单步 API，请点右上角「打开自由创作管线」执行实际多步调色与融合。）</em>`}
+          ? `<button class="btn btn-sm btn-primary" id="wf-open-control">打开自由创作可调管线</button> 这是<strong>自由创作内置节点图</strong>（保护不直接覆写）。你可以点「另存为副本」自由增删改节点，或直接去自由创作管线调参执行。`
+          : `<strong>真实生效说明：</strong>现在共 <strong>8 套场景母版蓝图</strong>（白棚/人像/胶片/萌宠/电商/美食空间/COS/特效已分离）。点下方节点可改母版；在上方「聚焦模板」可<strong>只覆写单个模板的 steps/cfg/denoise</strong> 或一键克隆专属蓝图！`}
       </div>
 
       <div class="wf-graph-shell">
@@ -230,7 +306,7 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
         <div class="card">
           <div class="extra-card-head">
             <h3>RunningHub 下发注入规则（${draftBindings.length} 条）</h3>
-            <button type="button" class="btn btn-sm" id="wfe-preview-payload">🔍 预览实际下发参数</button>
+            <button type="button" class="btn btn-sm" id="wfe-preview-payload">${focusedTpl ? `🔍 预览 ${esc(focusedTpl.code)} 真实参数` : '🔍 预览实际下发参数'}</button>
           </div>
           <div class="se-table-wrap">
             <table class="bind-table" style="margin-top:8px;">
@@ -253,7 +329,7 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
             </div>
             <div class="field">
               <label>RunningHub Workflow ID</label>
-              <input id="wf-bind-rhid" placeholder="例如：1904136902449209346" />
+              <input id="wf-bind-rhid" value="${esc(focusedTpl?.runninghub?.workflow_id || '')}" placeholder="例如：1904136902449209346" />
             </div>
             <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer;">
               <input type="checkbox" id="wf-bind-default" checked /> 同时把模板默认引擎切为 <code>runninghub</code>
@@ -453,6 +529,74 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
   }
 
   function bindTopEvents() {
+    detailEl.querySelector('#wfe-focus-sel')?.addEventListener('change', async (e) => {
+      const tid = e.target.value || null;
+      setFocusedTemplateId?.(tid);
+      const t = templates.find(x => x.id === tid);
+      await reloadAll(t?.workflow_ref || wf.id, tid);
+    });
+    detailEl.querySelector('#wfe-clone-for-tpl')?.addEventListener('click', async () => {
+      if (!focusedTpl) return;
+      const slug = focusedTpl.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const newId = `wf_tpl_${slug}_${Date.now().toString(36).slice(-4)}`;
+      try {
+        const res = await api(`/api/workflows/${encodeURIComponent(wf.id)}/duplicate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ new_id: newId, name: `${focusedTpl.code} ${focusedTpl.name} · 专属蓝图` }),
+        });
+        await api(`/api/templates/${encodeURIComponent(focusedTpl.id)}/bind-workflow`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workflow_ref: res.workflow.id,
+            runninghub_workflow_id: focusedTpl.runninghub?.workflow_id || '',
+            bindings: res.workflow.effective_bindings || [],
+            set_as_default_provider: false,
+          }),
+        });
+        toast(`已为 ${focusedTpl.code} 创建并绑定专属蓝图：${res.workflow.id}`);
+        await reloadAll(res.workflow.id, focusedTpl.id);
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+    detailEl.querySelector('#wfe-save-tpl-ov')?.addEventListener('click', async () => {
+      if (!focusedTpl) return;
+      const sampler = findSampler(draftJson);
+      if (!sampler) return;
+      const steps = Math.max(1, Math.min(80, Number(detailEl.querySelector('#wfe-ov-steps').value) || 24));
+      const cfg = Math.max(1, Math.min(15, Number(detailEl.querySelector('#wfe-ov-cfg').value) || 3.5));
+      const denoise = Math.max(0.05, Math.min(1, Number(detailEl.querySelector('#wfe-ov-denoise').value) || 0.42));
+      const rhId = detailEl.querySelector('#wfe-ov-rhid').value.trim();
+
+      const kept = (focusedTpl.runninghub?.bindings || []).filter(
+        b => !(String(b.node_id) === String(sampler.id) && ['steps', 'cfg', 'denoise'].includes(b.field_name))
+      );
+      const merged = [
+        ...kept,
+        { node_id: String(sampler.id), field_name: 'steps', source: 'literal', literal_value: steps },
+        { node_id: String(sampler.id), field_name: 'cfg', source: 'literal', literal_value: cfg },
+        { node_id: String(sampler.id), field_name: 'denoise', source: 'literal', literal_value: denoise },
+      ];
+      try {
+        await api(`/api/templates/${encodeURIComponent(focusedTpl.id)}/bind-workflow`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workflow_ref: wf.id,
+            runninghub_workflow_id: rhId,
+            bindings: merged,
+            set_as_default_provider: false,
+          }),
+        });
+        toast(`已保存 ${focusedTpl.code} 专属覆写（steps=${steps}, cfg=${cfg}, denoise=${denoise}）`);
+        await reloadAll(wf.id, focusedTpl.id);
+      } catch (err) {
+        toast(err.message, 'err');
+      }
+    });
+
     detailEl.querySelectorAll('.wf-node').forEach(nodeEl => {
       nodeEl.addEventListener('click', () => {
         selectedNodeId = nodeEl.dataset.nodeId;
@@ -481,8 +625,8 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
         draftJson = structuredClone(res.workflow.raw_json);
         draftBindings = structuredClone(res.workflow.effective_bindings || []);
         const warns = res.workflow.warnings || [];
-        toast(warns.length ? `已保存（提醒：${warns[0]}）` : '蓝图节点与注入规则已保存并生效！');
-        await reloadAll(wf.id);
+        toast(warns.length ? `已保存（提醒：${warns[0]}）` : '母版蓝图节点与注入规则已保存并生效！');
+        await reloadAll(wf.id, focusedTpl?.id || null);
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -542,7 +686,7 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
                 });
                 closeModal();
                 toast(`已创建可编辑副本：${res.workflow.id}`);
-                await reloadAll(res.workflow.id);
+                await reloadAll(res.workflow.id, focusedTpl?.id || null);
               } catch (err) {
                 toast(err.message, 'err');
               }
@@ -554,22 +698,20 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
     detailEl.querySelector('#wfe-delete')?.addEventListener('click', async () => {
       await api(`/api/workflows/${encodeURIComponent(wf.id)}`, { method: 'DELETE' });
       toast('工作流已删除');
-      await reloadAll(null);
+      await reloadAll(null, null);
     });
     detailEl.querySelector('#wfe-preview-payload')?.addEventListener('click', async () => {
       try {
-        // Save or preview unsaved edits clearly
-        if (dirty) {
-          toast('提示：当前预览基于已保存版本，请先点「保存节点改动」');
-        }
+        if (dirty) toast('提示：当前预览基于已保存版本，请先点「保存母版改动」');
+        const body = focusedTpl ? { template_id: focusedTpl.id } : {};
         const res = await api(`/api/workflows/${encodeURIComponent(wf.id)}/preview-payload`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({}),
+          body: JSON.stringify(body),
         });
         const out = detailEl.querySelector('#wfe-payload-out');
         out.hidden = false;
-        out.textContent = JSON.stringify({ nodeInfoList: res.nodeInfoList }, null, 2);
+        out.textContent = JSON.stringify({ template: focusedTpl?.code || null, nodeInfoList: res.nodeInfoList }, null, 2);
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -590,7 +732,7 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
           }),
         });
         toast(`已将蓝图绑定到模板 ${tid}`);
-        await reloadAll(wf.id);
+        await reloadAll(wf.id, tid);
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -606,7 +748,7 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
           }),
         });
         toast(`已同步 ${res.binding_count} 条规则至 ${res.synced_count} 个关联模板`);
-        await reloadAll(wf.id);
+        await reloadAll(wf.id, focusedTpl?.id || null);
       } catch (err) {
         toast(err.message, 'err');
       }
@@ -618,7 +760,7 @@ export async function mountWorkflowEditor(detailEl, wfSummary, ctx) {
         draftJson = parsed;
         markDirty();
         render();
-        toast('已应用源码到画布，记得点击「保存节点改动」');
+        toast('已应用源码到画布，记得点击「保存母版改动」');
       } catch (err) {
         toast(`JSON 解析失败：${err.message}`, 'err');
       }

@@ -186,6 +186,50 @@ runninghub:
         self.assertEqual(reloaded.runninghub.workflow_id, "999888")
         self.assertEqual(len(reloaded.runninghub.bindings), 3)
 
+    def test_eight_scene_master_blueprints_and_template_focus_preview(self) -> None:
+        from app.workflows import list_workflows, validate_comfy_graph, get_workflow_detail
+        wfs = {w["id"]: w for w in list_workflows()}
+        for expected in (
+            "wf_01_hybrid_portrait_relight",
+            "wf_02_cosplay_vfx_2stage",
+            "wf_03_ecom_logo_lock",
+            "wf_04_scene_atmosphere_vfx",
+            "wf_05_white_studio_clean",
+            "wf_06_film_editorial_grade",
+            "wf_07_pet_fur_detail",
+            "wf_08_food_interior_polish",
+        ):
+            self.assertIn(expected, wfs)
+            detail = get_workflow_detail(expected)
+            assert detail is not None
+            errors, _ = validate_comfy_graph(detail["raw_json"])
+            self.assertEqual(errors, [], f"Graph errors on {expected}: {errors}")
+
+        by_code = {t.code: t for t in templates.list_all()}
+        self.assertEqual(len(by_code), 180)
+        for t in by_code.values():
+            self.assertIn(t.workflow_ref, wfs)
+        # Pets MUST NOT use human face-parsing blueprint
+        for pcode in ("U01", "U02", "U03", "U04", "U05", "U06"):
+            self.assertEqual(by_code[pcode].workflow_ref, "wf_07_pet_fur_detail")
+        self.assertEqual(by_code["S01"].workflow_ref, "wf_05_white_studio_clean")
+        self.assertEqual(by_code["J07"].workflow_ref, "wf_05_white_studio_clean")
+        self.assertEqual(by_code["P01"].workflow_ref, "wf_06_film_editorial_grade")
+        self.assertEqual(by_code["L01"].workflow_ref, "wf_08_food_interior_polish")
+        self.assertEqual(by_code["I01"].workflow_ref, "wf_08_food_interior_polish")
+
+        # Preview with template_id injects that template's real composed prompt
+        s01 = by_code["S01"]
+        prev = self.client.post(
+            f"/api/workflows/{s01.workflow_ref}/preview-payload",
+            json={"template_id": s01.id, "seed": 9001},
+        )
+        self.assertEqual(prev.status_code, 200)
+        items = {(x["nodeId"], x["fieldName"]): x["fieldValue"] for x in prev.json()["nodeInfoList"]}
+        self.assertIn("6", {k[0] for k in items})
+        self.assertIn(s01.prompt_template[:20], str(items[("6", "text")]))
+        self.assertEqual(items[("3", "seed")], 9001)
+
 
 if __name__ == "__main__":
     unittest.main()

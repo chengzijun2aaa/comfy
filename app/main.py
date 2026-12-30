@@ -624,6 +624,7 @@ class WorkflowPreviewPayloadRequest(BaseModel):
     negative_prompt: str = Field(default="避免假面磨皮、畸变手指")
     seed: int = Field(default=20261230)
     aspect_ratio: str = Field(default="3:4")
+    template_id: Optional[str] = None
 
 
 class WorkflowSyncTemplatesRequest(BaseModel):
@@ -668,13 +669,40 @@ async def api_duplicate_workflow(wf_id: str, body: WorkflowDuplicateRequest) -> 
 @app.post("/api/workflows/{wf_id}/preview-payload")
 async def api_preview_workflow_payload(wf_id: str, body: WorkflowPreviewPayloadRequest) -> dict:
     try:
-        return preview_node_info_list(
+        prompt = body.prompt
+        neg = body.negative_prompt
+        ratio = body.aspect_ratio
+        tpl_bindings: Optional[List[Dict[str, Any]]] = None
+        if body.template_id:
+            spec = templates.get(body.template_id)
+            if spec:
+                prompt = templates.compose_prompt(spec)
+                neg = spec.negative_constraints
+                ratio = spec.default_aspect_ratio
+                if spec.runninghub.bindings:
+                    # Merge template explicit bindings over blueprint effective bindings
+                    bp_list = get_effective_bindings(wf_id)
+                    exp_map = {(str(b.node_id), b.field_name): b.model_dump() for b in spec.runninghub.bindings}
+                    merged = list(exp_map.values())
+                    for bp in bp_list:
+                        if (str(bp["node_id"]), str(bp["field_name"])) not in exp_map:
+                            merged.append(bp)
+                    tpl_bindings = merged
+        res = preview_node_info_list(
             wf_id,
-            prompt=body.prompt,
-            negative_prompt=body.negative_prompt,
+            prompt=prompt,
+            negative_prompt=neg,
             seed=body.seed,
-            aspect_ratio=body.aspect_ratio,
+            aspect_ratio=ratio,
         )
+        if tpl_bindings is not None:
+            from .workflows import build_node_info_list
+            res["bindings"] = tpl_bindings
+            res["nodeInfoList"] = build_node_info_list(
+                tpl_bindings, prompt=prompt, negative_prompt=neg, seed=body.seed, aspect_ratio=ratio
+            )
+            res["template_id"] = body.template_id
+        return res
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
