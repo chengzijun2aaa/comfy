@@ -10,7 +10,7 @@ import httpx
 from playwright.sync_api import sync_playwright, expect
 
 
-def smoke():
+def smoke(board=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -25,17 +25,22 @@ def smoke():
                         break
                 except httpx.HTTPError:
                     time.sleep(.2)
-            browser = pw.chromium.launch(channel=os.getenv("TEST_BROWSER","chrome"))
+            browser = pw.chromium.launch(args=["--disable-gpu","--renderer-process-limit=2"],channel=os.getenv("TEST_BROWSER","chrome"))
             page = browser.new_page()
             page.set_default_timeout(15000)
             page.on("pageerror", lambda e: print("PAGE",e))
             page.on("response",lambda r: print(r.status,r.url) if r.status>=400 else None)
-            page.goto(url+"/#director")
+            page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()
             page.locator("#dc-file-source").set_input_files("web/samples/coffee.png")
             expect(page.locator("#dc-review")).to_be_visible()
             expect(field).to_be_enabled()
+            if board:
+                from board_flow import check_board
+                check_board(page,tmp)
+                browser.close()
+                return
             for sentence in ("提亮10%，稍微暖一点","再降低饱和度5%","背景换成日落海边"):
                 field.fill(sentence)
                 page.locator("#dc-ask").click()
@@ -58,4 +63,4 @@ def smoke():
 
 
 if __name__=="__main__":
-    smoke()
+    smoke("--board" in sys.argv)

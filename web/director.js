@@ -33,7 +33,7 @@ const slot=([key,title,path])=>`<div class="dc-ref" id="dc-slot-${key}">
   <button data-remove="${key}" aria-label="移除${title}参考图" hidden>×</button></div>`
 
 el.innerHTML=`<div class="dir">
-<header><h1>自由创作</h1><p>上传一张照片即可生成，也可以选个预设换种风格。</p></header>
+<header><button id="dc-board" style="float:right" disabled>↗ 无限画布</button><h1>自由创作</h1><p>上传一张照片即可生成，也可以选个预设换种风格。</p></header>
 <fieldset id="dc-active" disabled>
 ${flowPanel}
 <div class="dc-grid">
@@ -226,7 +226,7 @@ const runningHub=()=>$('engine').value==='runninghub'
 const graph=()=>'studio_'+flow+'_'+mode
 const template=()=>data?.templates.find(t=>t.id===$('template_id').value)
 const resetAssistant=mountAssistant({$,plan,work,post,capture,update})
-const pipeline=mountPipeline({$,work,plan,restore,capture,update,msg})
+const pipeline=mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource:file=>addFile('source',file)})
 const workflow=wireWorkflow({pipeline,el,$,update,work,applyTemplate,template,post,readPlan,msg})
 const canvas=$('mask'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 const storage=k=>JSON.parse(localStorage.getItem('director-v2-'+k)||'[]')
@@ -369,9 +369,9 @@ async function refresh(){
 }
 async function work(fn){
   if(pending)return
-  pending=true;$('active').disabled=true
+  pending=true;$('active').disabled=$('board').disabled=true
   try{await fn()}catch(e){msg(e.message,true)}
-  finally{pending=false;$('active').disabled=!data}
+  finally{pending=false;$('active').disabled=$('board').disabled=!data}
 }
 async function post(route,body,blob=false){
  const form=body instanceof FormData

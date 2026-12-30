@@ -1,3 +1,4 @@
+import {mountBoard} from './board.js'
 
 const kinds={ai:'主预设生成',style:'搭配预设生成',tone:'基础调色',detail:'细节锐化',blend:'双路融合',resize:'本地放大'}
 const engines={mock:'Mock 演示',openai_gpt:'GPT Image',gemini:'Gemini',flux_fal:'FLUX (fal.ai)',seedream:'Seedream',qwen_wan:'Qwen/Wan',runninghub:'RunningHub'}
@@ -11,7 +12,7 @@ const presets={
  two:()=>[node('main','ai','source'),node('second','style','main'),node('fine','detail','second')],
  fork:()=>[node('main','ai','source'),node('base','tone','source',{contrast:1.06}),node('merge','blend','main',{inputs:['main','base']})]
 }
-function mountPipeline({$,work,plan,restore,capture,update,msg}){
+function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
  const host=document.createElement('div')
  host.id='pipe'
  $('instructions').before(host)
@@ -130,6 +131,15 @@ function mountPipeline({$,work,plan,restore,capture,update,msg}){
    nodes.push(n);changed()
  }
  get('run').onclick=()=>execute()
+ $('board').onclick=mountBoard({$,node,kinds,engines,presets,getNodes:()=>nodes,execute,uploadSource,
+   results:()=>dirty||!run||$('img').getAttribute('src')!==url(run.graph.plan.source)?{}:Object.fromEntries((run?.steps||[]).filter(s=>s.output).map(s=>[s.id,url(s.output)])),
+   apply:path=>{
+     nodes=path
+     changed()
+     $('workflow').open=true
+     host.scrollIntoView({block:'start'})
+   }
+ })
  $('workflow').addEventListener('toggle',()=>{if($('workflow').open)refresh().catch(()=>status('无法加载运行记录'));update()})
  draw()
  function path(){
