@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/styles.css?v=20261229b" />
   <link rel="stylesheet" href="/static/director.css" />
   <link rel="stylesheet" href="/static/quick.css" />
-  <link rel="stylesheet" href="/static/studio-modern.css?v=20261230d" />
+  <link rel="stylesheet" href="/static/studio-modern.css?v=20261230h" />
   <link rel="stylesheet" href="/static/production.css" />
 </head>
 <body>
@@ -105,15 +105,27 @@
                 <div class="quick-head"><b id="q-name">已选风格</b><span id="q-code"></span></div>
                 <p id="q-desc"></p>
                 <input id="q-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-                <button id="q-drop">
-                  <span id="q-empty"><svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="7" width="29" height="27" rx="5"/><circle cx="13" cy="15" r="3"/><path d="m5 30 9-8 5 4 7-9 7 9M34 2v10M29 7h10"/></svg>
-                  <strong>上传一张照片</strong>点击、拖入或粘贴</span>
+                <button id="q-drop" type="button">
+                  <span id="q-empty" class="u-drop-empty">
+                    <span class="u-drop-icon">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    </span>
+                    <strong>上传一张照片</strong>
+                    <span class="u-drop-sub">点击选择、拖入此处，或 Ctrl+V 粘贴</span>
+                    <span class="u-drop-chips"><span>JPG / PNG / WebP</span><span>≤ 20 MB</span></span>
+                  </span>
                   <img id="q-original" hidden alt="已选原照">
                 </button>
-                <div class="quick-head" id="q-replace" hidden><button id="q-change">更换照片</button><button id="q-remove">移除</button></div>
+                <div class="u-file-bar" id="q-replace" hidden>
+                  <div class="u-file-meta" id="q-file-meta"></div>
+                  <div class="u-file-actions">
+                    <button type="button" class="btn btn-sm" id="q-change">↻ 更换</button>
+                    <button type="button" class="btn btn-sm btn-danger" id="q-remove">移除</button>
+                  </div>
+                </div>
                 <p id="q-guide"></p>
                 <div id="q-person">
-                  <label><input id="q-keep" type="checkbox" checked> 保留原姿势和穿搭</label>
+                  <label class="u-check-row"><input id="q-keep" type="checkbox" checked><span>保留原姿势和穿搭</span></label>
                   <div class="retouch-box" id="q-retouch-box" style="margin-top:10px">
                     <div class="retouch-head">
                       <span>✦ 人像精修与颜值微调</span>
@@ -137,12 +149,12 @@
                   </div>
                 </div>
                 <div class="wm-quick-box">
-                  <label class="wm-quick-toggle">
-                    <span><input id="q-wm-default" type="checkbox"> 生图后默认打开水印预览</span>
-                    <span class="q-work-badge">支持 3 种水印</span>
+                  <label class="wm-quick-toggle u-check-row">
+                    <span class="u-check-left"><input id="q-wm-default" type="checkbox"><span>生图后默认打开水印预览</span></span>
+                    <span class="q-work-badge">3 种样式</span>
                   </label>
                   <div class="wm-quick-inputs" id="q-wm-opts">
-                    <input id="q-wm-text" type="text" maxlength="40" placeholder="水印文案（留空用默认）">
+                    <input id="q-wm-text" type="text" maxlength="40" placeholder="自定义水印文案">
                     <select id="q-wm-style" aria-label="水印样式">
                       <option value="diagonal">斜向满屏</option>
                       <option value="corner">角标落款</option>
@@ -150,7 +162,7 @@
                     </select>
                   </div>
                 </div>
-                <details><summary>补充要求（选填）</summary><textarea maxlength="240" id="q-note" placeholder="例如，不要改变发型，光线柔和一点"></textarea></details>
+                <details class="u-accordion"><summary>补充要求（选填）</summary><textarea maxlength="240" id="q-note" placeholder="例如，不要改变发型，光线柔和一点"></textarea></details>
                 <div class="q-engine-row">
                   <label for="q-engine">出图引擎</label>
                   <select id="q-engine" aria-label="选择出图引擎"></select>
@@ -487,7 +499,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="/static/app.js?v=20261230e"></script>
-  <script type="module" src="/static/quick.js?v=20261230b"></script>
+  <script type="module" src="/static/quick.js?v=20261230f"></script>
   <script type="module" src="/static/director.js?v=20261230"></script>
   <script type="module" src="/static/series.js?v=20261230"></script>
   <script type="module" src="/static/production.js?v=20261230"></script>

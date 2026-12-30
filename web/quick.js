@@ -43,7 +43,7 @@ function appConfirm(title, message, okLabel='确认'){
   })
 }
 
-let data,selected,source,macro='featured',subGroup='all',limit=24,busy=false,lastResult,catalogRequest
+let data,selected,source,sourceInfo=null,macro='featured',subGroup='all',limit=24,busy=false,lastResult,catalogRequest
 let activeEngine=localStorage.getItem('quick-engine')||''
 let retouchLevel='natural'
 const retouchTags=new Set(['brighten','clean_skin'])
@@ -160,8 +160,28 @@ function desk(){
     :'未配置云端 API，点击上方按钮前往设置。'
   $('original').hidden=$('replace').hidden=!source
   $('empty').hidden=!!source
-  if(source)$('original').src=media(source)
-  else $('original').removeAttribute('src')
+  $('drop').classList.toggle('has-photo',!!source)
+  if(source){
+    $('original').src=media(source)
+    const metaBox=$('file-meta')
+    if(metaBox){
+      if(sourceInfo){
+        const kb=sourceInfo.size>=1048576?(sourceInfo.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(sourceInfo.size/1024))+' KB'
+        const dims=sourceInfo.width&&sourceInfo.height?`${sourceInfo.width}×${sourceInfo.height}`:''
+        const tip=sourceInfo.tip||''
+        metaBox.replaceChildren()
+        const nameEl=document.createElement('strong');nameEl.textContent=sourceInfo.name||'已选照片';nameEl.title=sourceInfo.name||''
+        const subEl=document.createElement('small');subEl.textContent=[dims,kb,tip?'⚠ '+tip:'✓ 已就绪'].filter(Boolean).join(' · ')
+        if(tip)subEl.classList.add('warn')
+        metaBox.append(nameEl,subEl)
+      }else{
+        metaBox.textContent='已载入原照'
+      }
+    }
+  }else{
+    $('original').removeAttribute('src')
+    if($('file-meta'))$('file-meta').replaceChildren()
+  }
 }
 function pick(t,scroll=true){
   if(busy||!t)return
@@ -291,14 +311,22 @@ function upload(file){
     status('正在读取照片…')
     const form=new FormData()
     form.append('file',file)
-    source=(await api('series/upload',form)).id
+    const up=await api('series/upload',form)
+    source=up.id
     const review=await api('director/source/'+source).catch(()=>null)
+    sourceInfo={
+      name:file.name||'粘贴图片',
+      size:file.size||0,
+      width:up.width||review?.metrics?.width||0,
+      height:up.height||review?.metrics?.height||0,
+      tip:review?.tips?.[0]||'',
+    }
     status(review?.tips[0]?'原图检查 · '+review.tips[0]:'已载入本机，点击生成才会发送照片。')
   })
 }
 $('drop').onclick=$('change').onclick=()=>$('file').click()
 $('file').onchange=()=>{upload($('file').files[0]);$('file').value=''}
-$('remove').onclick=()=>{source=null;desk();status('')}
+$('remove').onclick=()=>{source=null;sourceInfo=null;desk();status('')}
 quick.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')}
 quick.ondragleave=()=>$('drop').classList.remove('over')
 quick.ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');upload(e.dataTransfer.files[0])}
