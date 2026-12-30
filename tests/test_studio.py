@@ -375,10 +375,15 @@ class StudioEndToEndTests(unittest.TestCase):
         r_q2 = self.client.get("/api/templates?q=极光")
         self.assertGreaterEqual(len(r_q2.json()["items"]), 1)
 
-        # Menu text export
+        # Menu text export (featured concise by default, full catalog via ?scope=all)
         r_menu = self.client.get("/api/templates/menu-text")
         self.assertEqual(r_menu.status_code, 200)
-        text = r_menu.json()["text"]
+        feat_text = r_menu.json()["text"]
+        self.assertIn("精选 32 款", feat_text)
+        self.assertIn("C01 仙侠御剑云海流光", feat_text)
+        r_menu_all = self.client.get("/api/templates/menu-text?scope=all")
+        self.assertEqual(r_menu_all.status_code, 200)
+        text = r_menu_all.json()["text"]
         self.assertIn("COS与二次元", text)
         self.assertIn("C01 仙侠御剑云海流光", text)
         self.assertIn("P04 CCD 千禧闪光灯直出感", text)

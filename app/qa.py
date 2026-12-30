@@ -1,14 +1,14 @@
 from __future__ import annotations
 
+import base64
 import json
-import math
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import httpx
 from PIL import Image, ImageFilter, ImageOps, ImageStat
 
-from .providers.base import image_to_data_url
+from .providers.base import guess_mime, image_to_data_url
 
 
 def _laplacian_sharpness(gray: Image.Image) -> float:
@@ -75,7 +75,7 @@ def photo_review(path: Path, original: Path | None = None) -> dict:
     return {"metrics": m, "tips": tips, "effects": effects, "suggestion": "，".join(edits)}
 
 
-def evaluate_local_qa(original_path: Path, output_path: Path) -> Dict[str, Any]:
+def evaluate_local_qa(original_path: Path, output_path: Path, fallback_reason: str = "") -> Dict[str, Any]:
     """Zero-cost CPU objective image QA checking sharpness, exposure clipping, saturation, and resolution."""
     flags: List[str] = []
     score = 92
@@ -116,13 +116,59 @@ def evaluate_local_qa(original_path: Path, output_path: Path) -> Dict[str, Any]:
     level = "pass" if score >= 82 else ("warn" if score >= 65 else "risk")
     summary = "客观体检通过" if not flags else "；".join(flags[:3])
 
-    return {
+    out: Dict[str, Any] = {
         "score": score,
         "level": level,
         "mode": "local_cpu",
         "flags": flags,
         "summary": summary,
         "metrics": metrics,
+    }
+    if fallback_reason:
+        out["fallback_reason"] = fallback_reason
+    return out
+
+
+def _pick_qa_channel(settings: Dict[str, str]) -> Tuple[str, str]:
+    pref = (settings.get("vision_qa_provider") or "auto").strip().lower()
+    has_openai = bool((settings.get("openai_api_key") or "").strip())
+    has_gemini = bool((settings.get("gemini_api_key") or "").strip())
+    has_dash = bool((settings.get("dashscope_api_key") or "").strip())
+    if pref == "openai":
+        return ("openai", "") if has_openai else ("", "已指定 OpenAI 视觉质检，但未配置 OpenAI Key")
+    if pref == "gemini":
+        return ("gemini", "") if has_gemini else ("", "已指定 Gemini 视觉质检，但未配置 Gemini Key")
+    if pref == "dashscope":
+        return ("dashscope", "") if has_dash else ("", "已指定百炼视觉质检，但未配置 DashScope Key")
+    if has_openai:
+        return "openai", ""
+    if has_gemini:
+        return "gemini", ""
+    if has_dash:
+        return "dashscope", ""
+    return "", "已开启视觉质检，但未配置 OpenAI / Gemini / 百炼任一可用 Key"
+
+
+def _parse_qa_json(content: str, mode_label: str) -> Dict[str, Any]:
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        cleaned = cleaned.strip("`").strip()
+        if cleaned.lower().startswith("json"):
+            cleaned = cleaned[4:].strip()
+    parsed = json.loads(cleaned)
+    score = max(0, min(100, int(parsed.get("score", 80))))
+    flags = [str(x) for x in (parsed.get("artifact_flags") or [])]
+    if parsed.get("plastic_risk"):
+        flags.append("检测到塑料/蜡像磨皮风险")
+    if parsed.get("identity_ok") is False:
+        flags.append("五官或商品主体一致性存疑")
+    level = "pass" if score >= 82 else ("warn" if score >= 65 else "risk")
+    return {
+        "score": score,
+        "level": level,
+        "mode": mode_label,
+        "flags": flags,
+        "summary": str(parsed.get("summary") or "；".join(flags) or "视觉质检通过"),
     }
 
 
@@ -131,64 +177,117 @@ async def evaluate_vision_qa(
     output_path: Path,
     preserve_notes: str,
     settings: Dict[str, str],
-) -> Optional[Dict[str, Any]]:
-    """Optional VLM inspection (OpenAI-compatible /chat/completions) when enabled in settings."""
+) -> Tuple[Optional[Dict[str, Any]], str]:
+    """Optional VLM inspection supporting OpenAI-compatible, Gemini, or DashScope channels."""
     if str(settings.get("enable_vision_qa", "false")).lower() not in ("true", "1", "yes"):
-        return None
-    api_key = (settings.get("openai_api_key") or "").strip()
-    if not api_key:
-        return None
-    base_url = (settings.get("openai_base_url") or "https://api.openai.com/v1").rstrip("/")
-    model = (settings.get("vision_qa_model") or "gpt-4.1-mini").strip()
+        return None, ""
+
+    channel, reason = _pick_qa_channel(settings)
+    if not channel:
+        return None, reason
 
     prompt = (
-        "你是商业修图质检总监。请对比图1(原图)和图2(修图成片)，严格按JSON返回：\n"
+        "你是商业修图质检总监。请对比图1(原图)和图2(修图成片)，严格只返回JSON：\n"
         '{"score": 0-100整数, "identity_ok": true/false, "plastic_risk": true/false, '
         '"artifact_flags": ["具体中文问题，没有则空数组"], "summary": "一句中文质检结论"}\n'
         f"客户要求必须保留：{preserve_notes or '五官/文字Logo/材质纹理'}。"
     )
-    payload = {
-        "model": model,
-        "temperature": 0.1,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": image_to_data_url(original_path)}},
-                    {"type": "image_url", "image_url": {"url": image_to_data_url(output_path)}},
-                ],
-            }
-        ],
-    }
     try:
         async with httpx.AsyncClient(timeout=httpx.Timeout(45.0, connect=10.0)) as client:
+            if channel == "gemini":
+                api_key = settings["gemini_api_key"].strip()
+                base_url = (settings.get("gemini_base_url") or "https://generativelanguage.googleapis.com/v1beta").rstrip("/")
+                model = (settings.get("vision_qa_model") or "").strip()
+                if not model or model.startswith("gpt-"):
+                    model = "gemini-2.5-flash"
+                mpath = model if model.startswith("models/") else f"models/{model}"
+                payload = {
+                    "contents": [
+                        {
+                            "role": "user",
+                            "parts": [
+                                {"text": prompt},
+                                {"inlineData": {"mimeType": guess_mime(original_path), "data": base64.b64encode(original_path.read_bytes()).decode("ascii")}},
+                                {"inlineData": {"mimeType": guess_mime(output_path), "data": base64.b64encode(output_path.read_bytes()).decode("ascii")}},
+                            ],
+                        }
+                    ],
+                    "generationConfig": {"responseMimeType": "application/json", "temperature": 0.1},
+                }
+                resp = await client.post(
+                    f"{base_url}/{mpath}:generateContent",
+                    headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                    json=payload,
+                )
+                if resp.status_code >= 400:
+                    return None, f"Gemini 视觉质检调用失败 (HTTP {resp.status_code})，已退回本地客观检测"
+                parts = ((resp.json().get("candidates") or [{}])[0].get("content") or {}).get("parts") or []
+                content = next((str(p.get("text")) for p in parts if p.get("text")), "")
+                return _parse_qa_json(content, f"vision:gemini:{model}"), ""
+
+            if channel == "dashscope":
+                api_key = settings["dashscope_api_key"].strip()
+                base_url = (settings.get("dashscope_base_url") or "https://dashscope.aliyuncs.com/api/v1").rstrip("/")
+                # Use DashScope OpenAI-compatible endpoint if on official host
+                compat = base_url.replace("/api/v1", "/compatible-mode/v1") if "/api/v1" in base_url else base_url
+                model = (settings.get("vision_qa_model") or "").strip()
+                if not model or model.startswith("gpt-"):
+                    model = "qwen-vl-max-latest"
+                payload = {
+                    "model": model,
+                    "temperature": 0.1,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": prompt},
+                                {"type": "image_url", "image_url": {"url": image_to_data_url(original_path)}},
+                                {"type": "image_url", "image_url": {"url": image_to_data_url(output_path)}},
+                            ],
+                        }
+                    ],
+                }
+                resp = await client.post(
+                    f"{compat}/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    json=payload,
+                )
+                if resp.status_code >= 400:
+                    return None, f"百炼视觉质检调用失败 (HTTP {resp.status_code})，已退回本地客观检测"
+                content = resp.json()["choices"][0]["message"]["content"]
+                return _parse_qa_json(content, f"vision:dashscope:{model}"), ""
+
+            # Default: OpenAI-compatible
+            api_key = settings["openai_api_key"].strip()
+            base_url = (settings.get("openai_base_url") or "https://api.openai.com/v1").rstrip("/")
+            model = (settings.get("vision_qa_model") or "gpt-4.1-mini").strip()
+            payload = {
+                "model": model,
+                "temperature": 0.1,
+                "response_format": {"type": "json_object"},
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {"type": "image_url", "image_url": {"url": image_to_data_url(original_path)}},
+                            {"type": "image_url", "image_url": {"url": image_to_data_url(output_path)}},
+                        ],
+                    }
+                ],
+            }
             resp = await client.post(
                 f"{base_url}/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
                 json=payload,
             )
             if resp.status_code >= 400:
-                return None
+                return None, f"OpenAI 视觉质检调用失败 (HTTP {resp.status_code})，已退回本地客观检测"
             content = resp.json()["choices"][0]["message"]["content"]
-            parsed = json.loads(content)
-            score = max(0, min(100, int(parsed.get("score", 80))))
-            flags = [str(x) for x in (parsed.get("artifact_flags") or [])]
-            if parsed.get("plastic_risk"):
-                flags.append("检测到塑料/蜡像磨皮风险")
-            if parsed.get("identity_ok") is False:
-                flags.append("五官或商品主体一致性存疑")
-            level = "pass" if score >= 82 else ("warn" if score >= 65 else "risk")
-            return {
-                "score": score,
-                "level": level,
-                "mode": f"vision:{model}",
-                "flags": flags,
-                "summary": str(parsed.get("summary") or "；".join(flags) or "视觉质检通过"),
-            }
+            return _parse_qa_json(content, f"vision:{model}"), ""
     except Exception:
-        return None
+        return None, "视觉质检响应解析或网络异常，已退回本地客观检测"
 
 
 async def run_qa_check(
@@ -197,7 +296,7 @@ async def run_qa_check(
     preserve_notes: str,
     settings: Dict[str, str],
 ) -> Dict[str, Any]:
-    vision = await evaluate_vision_qa(original_path, output_path, preserve_notes, settings)
+    vision, fallback_reason = await evaluate_vision_qa(original_path, output_path, preserve_notes, settings)
     if vision:
         return vision
-    return evaluate_local_qa(original_path, output_path)
+    return evaluate_local_qa(original_path, output_path, fallback_reason=fallback_reason)

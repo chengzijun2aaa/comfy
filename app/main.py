@@ -1,22 +1,27 @@
 from __future__ import annotations
 
+import json
 import random
 import re
+import shutil
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator, List, Optional
+from typing import Any, AsyncIterator, Dict, List, Optional
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
-from . import __version__
+from . import __version__, auth, ops, series
 from .series import router as series_router
-from .director import router as director_router
-from .quick import router as quick_router
+from .director import active_render_count, router as director_router
+from .quick import load_template_sample_urls, router as quick_router
 from .production import router as production_router
+from .share import router as share_router
 from .config import PROVIDER_LABELS, SETTING_DEFS, WEB_DIR, config, mask_secret
 from .database import db, new_id
+from .diagnostics import test_provider_connectivity
 from .exporter import build_order_export_zip
 from .models import (
     ExportRequest,
@@ -36,9 +41,20 @@ from .models import (
 )
 from .postprocess import create_xhs_cover, inspect_image_size
 from .providers import provider_status_list
-from .templates import templates
+from .providers.custom_api import ALLOWED_PROTOCOLS, parse_custom_channels
+from .templates import FEATURED_CODES, FEATURED_SET, macro_category_for, templates
 from .worker import resolve_provider_for_group, worker
-from .workflows import WORKFLOWS_DIR, delete_workflow, get_workflow_detail, list_workflows, save_workflow_json
+from .workflows import (
+    WORKFLOWS_DIR,
+    delete_workflow,
+    duplicate_workflow,
+    get_effective_bindings,
+    get_workflow_detail,
+    list_workflows,
+    preview_node_info_list,
+    save_workflow_json,
+    update_workflow_full,
+)
 from .xhs_copy import estimate_order_quote, generate_xhs_content_kit
 
 ALLOWED_IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
@@ -78,12 +94,70 @@ app.include_router(series_router)
 app.include_router(director_router)
 app.include_router(quick_router)
 app.include_router(production_router)
+app.include_router(share_router)
+
+
+class LoginRequest(BaseModel):
+    password: str = Field(default="", max_length=200)
+
+
+class CustomChannelPayload(BaseModel):
+    id: Optional[str] = None
+    name: str = Field(..., min_length=1, max_length=60)
+    protocol: str = Field(default="openai_images")
+    base_url: str = Field(..., min_length=8, max_length=300)
+    api_key: str = Field(default="", max_length=400)
+    model: str = Field(..., min_length=1, max_length=120)
+    flat_cost_cny: float = Field(default=0.0, ge=0.0, le=50.0)
+    enabled: bool = True
+
+
+class TemplateSampleBind(BaseModel):
+    source_type: str = Field(..., pattern=r"^(series|job)$")
+    source_id: str = Field(..., min_length=2, max_length=80)
+
+
+class CleanupRequest(BaseModel):
+    dry_run: bool = True
+    clean_exports: bool = True
+    clean_orphan_cache: bool = True
+
+
+def _redact_channels(settings: Dict[str, str]) -> List[Dict[str, Any]]:
+    out = []
+    for ch in parse_custom_channels(settings):
+        out.append(
+            {
+                **ch,
+                "configured": bool(ch["api_key"] and ch["base_url"] and ch["model"]),
+                "api_key": mask_secret(ch["api_key"]),
+            }
+        )
+    return out
+
+
+def _all_provider_labels(settings: Dict[str, str]) -> Dict[str, str]:
+    labels = dict(PROVIDER_LABELS)
+    for ch in parse_custom_channels(settings):
+        if ch["enabled"]:
+            labels[f"custom:{ch['id']}"] = f"自定义 · {ch['name']}"
+    return labels
 
 
 @app.middleware("http")
-async def disable_static_cache(request, call_next):
+async def auth_and_cache_middleware(request: Request, call_next):
+    path = request.url.path
+    if not auth.is_public_path(path):
+        settings = db.get_effective_settings()
+        pw_hash = (settings.get("studio_access_password") or "").strip()
+        if pw_hash:
+            token = request.cookies.get(auth.COOKIE_NAME, "")
+            if not auth.verify_session_token(token, pw_hash):
+                if path.startswith("/api/"):
+                    return JSONResponse(status_code=401, content={"detail": "需要输入工作台访问密码"})
+                return RedirectResponse(url="/login", status_code=302)
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/static/"):
+    if path == "/" or path.startswith("/static/") or path.startswith("/share/") or path == "/login":
         response.headers["Cache-Control"] = "no-cache"
     return response
 
@@ -94,6 +168,47 @@ app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 @app.get("/")
 async def index() -> FileResponse:
     return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/login")
+async def login_page() -> FileResponse:
+    return FileResponse(WEB_DIR / "login.html")
+
+
+@app.get("/api/auth/status")
+async def auth_status(request: Request) -> dict:
+    settings = db.get_effective_settings()
+    pw_hash = (settings.get("studio_access_password") or "").strip()
+    enabled = bool(pw_hash)
+    authenticated = True if not enabled else auth.verify_session_token(request.cookies.get(auth.COOKIE_NAME, ""), pw_hash)
+    return {"enabled": enabled, "authenticated": authenticated}
+
+
+@app.post("/api/auth/login")
+async def auth_login(body: LoginRequest) -> JSONResponse:
+    settings = db.get_effective_settings()
+    pw_hash = (settings.get("studio_access_password") or "").strip()
+    if not pw_hash:
+        return JSONResponse({"ok": True, "enabled": False})
+    if not auth.verify_password(body.password, pw_hash):
+        raise HTTPException(status_code=401, detail="访问密码不正确")
+    token = auth.issue_session_token(pw_hash)
+    resp = JSONResponse({"ok": True, "enabled": True})
+    resp.set_cookie(
+        key=auth.COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        max_age=auth.SESSION_TTL_SECONDS,
+    )
+    return resp
+
+
+@app.post("/api/auth/logout")
+async def auth_logout() -> JSONResponse:
+    resp = JSONResponse({"ok": True})
+    resp.delete_cookie(auth.COOKIE_NAME)
+    return resp
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -118,9 +233,12 @@ async def dashboard() -> dict:
     settings = db.get_effective_settings()
     return {
         "stats": db.get_dashboard_stats(),
-        "providers": provider_status_list(settings),
+        "providers": provider_status_list(settings, include_custom_channels=True),
+        "provider_labels": _all_provider_labels(settings),
         "default_provider": settings.get("default_provider", "mock"),
         "templates_count": len(templates.list_all()),
+        "featured_count": len(FEATURED_CODES),
+        "active_renders": active_render_count(),
     }
 
 
@@ -130,6 +248,8 @@ async def get_settings() -> dict:
     effective = db.get_effective_settings()
     items = []
     for key, meta in SETTING_DEFS.items():
+        if key == "custom_channels_json":
+            continue
         val = effective.get(key, "")
         is_secret = bool(meta["secret"])
         items.append(
@@ -143,8 +263,9 @@ async def get_settings() -> dict:
         )
     return {
         "items": items,
-        "providers": provider_status_list(effective),
-        "provider_labels": PROVIDER_LABELS,
+        "providers": provider_status_list(effective, include_custom_channels=True),
+        "provider_labels": _all_provider_labels(effective),
+        "custom_channels": _redact_channels(effective),
     }
 
 
@@ -162,25 +283,232 @@ async def delete_setting(key: str) -> dict:
     return await get_settings()
 
 
+# ---------------- Custom Multi-Channel Gateway ----------------
+@app.get("/api/custom-channels")
+async def list_custom_channels() -> dict:
+    return {"items": _redact_channels(db.get_effective_settings()), "protocols": list(ALLOWED_PROTOCOLS)}
+
+
+@app.post("/api/custom-channels")
+async def upsert_custom_channel(body: CustomChannelPayload) -> dict:
+    proto = body.protocol if body.protocol in ALLOWED_PROTOCOLS else "openai_images"
+    settings = db.get_effective_settings()
+    existing = parse_custom_channels(settings)
+    cid = (body.id or "").strip() or new_id("ch")
+    if not re.match(r"^[a-zA-Z0-9_-]{2,40}$", cid):
+        raise HTTPException(status_code=400, detail="渠道 ID 仅允许字母、数字、下划线或短横线")
+
+    updated = False
+    new_list: List[Dict[str, Any]] = []
+    for ch in existing:
+        if ch["id"] == cid:
+            api_key = body.api_key.strip()
+            if not api_key or "****" in api_key:
+                api_key = ch["api_key"]
+            new_list.append(
+                {
+                    "id": cid,
+                    "name": body.name.strip(),
+                    "protocol": proto,
+                    "base_url": body.base_url.strip().rstrip("/"),
+                    "api_key": api_key,
+                    "model": body.model.strip(),
+                    "flat_cost_cny": max(0.0, float(body.flat_cost_cny or 0.0)),
+                    "enabled": bool(body.enabled),
+                }
+            )
+            updated = True
+        else:
+            new_list.append(ch)
+    if not updated:
+        new_list.append(
+            {
+                "id": cid,
+                "name": body.name.strip(),
+                "protocol": proto,
+                "base_url": body.base_url.strip().rstrip("/"),
+                "api_key": body.api_key.strip(),
+                "model": body.model.strip(),
+                "flat_cost_cny": max(0.0, float(body.flat_cost_cny or 0.0)),
+                "enabled": bool(body.enabled),
+            }
+        )
+    db.update_settings({"custom_channels_json": json.dumps(new_list, ensure_ascii=False)})
+    return {"id": cid, "items": _redact_channels(db.get_effective_settings())}
+
+
+@app.delete("/api/custom-channels/{channel_id}")
+async def remove_custom_channel(channel_id: str) -> dict:
+    settings = db.get_effective_settings()
+    remaining = [ch for ch in parse_custom_channels(settings) if ch["id"] != channel_id]
+    db.update_settings({"custom_channels_json": json.dumps(remaining, ensure_ascii=False)})
+    return {"deleted": True, "items": _redact_channels(db.get_effective_settings())}
+
+
+@app.post("/api/custom-channels/{channel_id}/test")
+async def test_custom_channel(channel_id: str) -> dict:
+    settings = db.get_effective_settings()
+    return await test_provider_connectivity(f"custom:{channel_id}", settings)
+
+
+# ---------------- Provider Connectivity, Diagnostics & Analytics ----------------
+@app.post("/api/providers/{provider_id}/test")
+async def test_provider(provider_id: str) -> dict:
+    settings = db.get_effective_settings()
+    return await test_provider_connectivity(provider_id, settings)
+
+
+@app.get("/api/diagnostics")
+async def get_diagnostics(limit: int = 40) -> dict:
+    return {
+        "logs": db.list_diagnostic_logs(limit),
+        "analytics": db.get_provider_analytics(),
+    }
+
+
+@app.get("/api/analytics/providers")
+async def get_provider_analytics() -> dict:
+    settings = db.get_effective_settings()
+    labels = _all_provider_labels(settings)
+    items = db.get_provider_analytics()
+    for it in items:
+        it["label"] = labels.get(it["provider"], it["provider"])
+    return {"items": items}
+
+
+# ---------------- System Ops & Backup ----------------
+@app.get("/api/system/status")
+async def api_system_status() -> dict:
+    return ops.system_status(active_renders=active_render_count())
+
+
+@app.post("/api/system/backup")
+async def api_system_backup() -> FileResponse:
+    zip_path = ops.create_backup_zip()
+    return FileResponse(zip_path, filename=zip_path.name, media_type="application/zip")
+
+
+@app.post("/api/system/cleanup")
+async def api_system_cleanup(body: CleanupRequest) -> dict:
+    return ops.run_cleanup(
+        dry_run=body.dry_run,
+        clean_exports=body.clean_exports,
+        clean_orphan_cache=body.clean_orphan_cache,
+    )
+
+
 # ---------------- Templates ----------------
 @app.get("/api/templates")
 async def list_templates(
     category: Optional[str] = None,
     subcategory: Optional[str] = None,
     q: Optional[str] = None,
+    featured_only: bool = False,
+    macro: Optional[str] = None,
 ) -> dict:
-    items = [t.model_dump() for t in templates.list_all(category, subcategory, q)]
-    return {"items": items, "tree": templates.category_tree(), "total": len(templates.list_all())}
+    sample_urls = load_template_sample_urls()
+    items = []
+    for t in templates.list_all(category, subcategory, q, featured_only=featured_only, macro=macro):
+        d = t.model_dump()
+        mid, mlabel = macro_category_for(t)
+        d["featured"] = t.code in FEATURED_SET
+        d["macro"] = mid
+        d["macro_label"] = mlabel
+        d["sample_url"] = sample_urls.get(t.id, "")
+        items.append(d)
+    return {
+        "items": items,
+        "tree": templates.category_tree(),
+        "macro_tree": templates.macro_tree(),
+        "featured_codes": FEATURED_CODES,
+        "total": len(templates.list_all()),
+        "featured_total": len(FEATURED_CODES),
+    }
 
 
 @app.get("/api/templates/tree")
 async def template_tree() -> dict:
-    return {"tree": templates.category_tree(), "total": len(templates.list_all())}
+    return {
+        "tree": templates.category_tree(),
+        "macro_tree": templates.macro_tree(),
+        "featured_total": len(FEATURED_CODES),
+        "total": len(templates.list_all()),
+    }
 
 
 @app.get("/api/templates/menu-text")
-async def template_menu_text() -> dict:
-    return {"text": templates.render_menu_text()}
+async def template_menu_text(scope: str = "featured") -> dict:
+    return {"text": templates.render_menu_text(scope="all" if scope == "all" else "featured"), "scope": scope}
+
+
+@app.get("/api/templates/{template_id}/sample")
+async def get_template_sample(template_id: str) -> FileResponse:
+    if not templates.get(template_id):
+        raise HTTPException(status_code=404, detail="模板不存在")
+    meta_file = config.data_dir / "template_samples" / "index.json"
+    if meta_file.is_file():
+        try:
+            mapping = json.loads(meta_file.read_text(encoding="utf-8"))
+            filename = mapping.get(template_id)
+            if filename:
+                target = _verify_inside_data(config.data_dir / "template_samples" / filename)
+                return FileResponse(target)
+        except (OSError, ValueError):
+            pass
+    raise HTTPException(status_code=404, detail="该模板暂无自定义样片")
+
+
+@app.post("/api/templates/{template_id}/sample")
+async def set_template_sample(template_id: str, body: TemplateSampleBind) -> dict:
+    if not templates.get(template_id):
+        raise HTTPException(status_code=404, detail="模板不存在")
+    if body.source_type == "series":
+        src_path = series.path(body.source_id)
+        if not src_path.is_file():
+            raise HTTPException(status_code=404, detail="成片文件不存在")
+    else:
+        job = db.get_job(body.source_id)
+        if not job or not job.get("output_path"):
+            raise HTTPException(status_code=404, detail="任务成片不存在")
+        src_path = _verify_inside_data(Path(job["output_path"]))
+
+    dest_dir = config.data_dir / "template_samples"
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    # Create compact crisp WebP thumbnail so cards load super fast
+    from PIL import Image, ImageOps
+    dest_name = f"{template_id}.webp"
+    dest_path = dest_dir / dest_name
+    with Image.open(src_path) as im:
+        thumb = ImageOps.exif_transpose(im).convert("RGB")
+        thumb.thumbnail((720, 720), Image.Resampling.LANCZOS)
+        thumb.save(dest_path, "WEBP", quality=86)
+
+    meta_file = dest_dir / "index.json"
+    mapping: Dict[str, str] = {}
+    if meta_file.is_file():
+        try:
+            mapping = json.loads(meta_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            mapping = {}
+    mapping[template_id] = dest_name
+    meta_file.write_text(json.dumps(mapping, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True, "sample_url": f"/api/templates/{template_id}/sample"}
+
+
+@app.delete("/api/templates/{template_id}/sample")
+async def delete_template_sample(template_id: str) -> dict:
+    dest_dir = config.data_dir / "template_samples"
+    meta_file = dest_dir / "index.json"
+    if meta_file.is_file():
+        try:
+            mapping = json.loads(meta_file.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            mapping = {}
+        fname = mapping.pop(template_id, None)
+        if fname:
+            (dest_dir / fname).unlink(missing_ok=True)
+        meta_file.write_text(json.dumps(mapping, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"deleted": True}
 
 
 @app.post("/api/templates/reload")
@@ -277,6 +605,105 @@ async def api_import_workflow(body: WorkflowImportRequest) -> dict:
     except Exception as exc:
         raise HTTPException(status_code=400, detail=f"导入失败: {exc}")
     return {"workflow": wf}
+
+
+class WorkflowUpdateRequest(BaseModel):
+    raw_json: Optional[Any] = None
+    bindings: Optional[List[Dict[str, Any]]] = None
+    name: Optional[str] = None
+    summary: Optional[str] = None
+
+
+class WorkflowDuplicateRequest(BaseModel):
+    new_id: str = Field(..., min_length=2, max_length=64)
+    name: Optional[str] = None
+
+
+class WorkflowPreviewPayloadRequest(BaseModel):
+    prompt: str = Field(default="自然柔光棚拍，保留真实毛孔与五官")
+    negative_prompt: str = Field(default="避免假面磨皮、畸变手指")
+    seed: int = Field(default=20261230)
+    aspect_ratio: str = Field(default="3:4")
+
+
+class WorkflowSyncTemplatesRequest(BaseModel):
+    runninghub_workflow_id: str = Field(default="")
+    template_ids: Optional[List[str]] = None
+    set_as_default_provider: bool = False
+
+
+@app.put("/api/workflows/{wf_id}")
+async def api_update_workflow(wf_id: str, body: WorkflowUpdateRequest) -> dict:
+    try:
+        wf = update_workflow_full(
+            wf_id,
+            raw_json=body.raw_json,
+            bindings=body.bindings,
+            name=body.name,
+            summary=body.summary,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"保存失败: {exc}")
+    return {"workflow": wf}
+
+
+@app.put("/api/workflows/{wf_id}/bindings")
+async def api_update_workflow_bindings(wf_id: str, body: WorkflowUpdateRequest) -> dict:
+    try:
+        wf = update_workflow_full(wf_id, bindings=body.bindings or [])
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"保存绑定失败: {exc}")
+    return {"workflow": wf}
+
+
+@app.post("/api/workflows/{wf_id}/duplicate")
+async def api_duplicate_workflow(wf_id: str, body: WorkflowDuplicateRequest) -> dict:
+    try:
+        wf = duplicate_workflow(wf_id, body.new_id.strip(), body.name)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"复制失败: {exc}")
+    return {"workflow": wf}
+
+
+@app.post("/api/workflows/{wf_id}/preview-payload")
+async def api_preview_workflow_payload(wf_id: str, body: WorkflowPreviewPayloadRequest) -> dict:
+    try:
+        return preview_node_info_list(
+            wf_id,
+            prompt=body.prompt,
+            negative_prompt=body.negative_prompt,
+            seed=body.seed,
+            aspect_ratio=body.aspect_ratio,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/workflows/{wf_id}/sync-templates")
+async def api_sync_workflow_to_templates(wf_id: str, body: WorkflowSyncTemplatesRequest) -> dict:
+    detail = get_workflow_detail(wf_id)
+    if not detail:
+        raise HTTPException(status_code=404, detail="工作流不存在")
+    if detail.get("protected_graph"):
+        raise HTTPException(status_code=400, detail="自由创作内置节点图请先另存为副本后再同步")
+    bindings = get_effective_bindings(wf_id)
+    targets = (
+        [t for t in templates.list_all() if t.id in set(body.template_ids)]
+        if body.template_ids
+        else [t for t in templates.list_all() if t.workflow_ref == wf_id]
+    )
+    updated_ids: List[str] = []
+    for t in targets:
+        rh_id = body.runninghub_workflow_id.strip() or t.runninghub.workflow_id
+        templates.bind_workflow(
+            template_id=t.id,
+            workflow_ref=wf_id,
+            runninghub_workflow_id=rh_id,
+            bindings=bindings,
+            set_as_default_provider=body.set_as_default_provider,
+        )
+        updated_ids.append(t.id)
+    return {"synced_count": len(updated_ids), "template_ids": updated_ids, "binding_count": len(bindings)}
 
 
 @app.delete("/api/workflows/{wf_id}")
@@ -589,6 +1016,18 @@ async def run_order(order_id: str, body: RunOrderRequest) -> dict:
     if not enqueued:
         return JSONResponse({"enqueued": 0, "job_ids": [], "message": "没有需要执行或重试的新任务"})
     return {"enqueued": len(enqueued), "job_ids": enqueued}
+
+
+@app.post("/api/jobs/{job_id}/cancel")
+async def cancel_job(job_id: str) -> dict:
+    job = db.get_job(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail="任务不存在")
+    if job["status"] != "queued":
+        raise HTTPException(status_code=409, detail="仅支持取消尚未开始执行的排队任务")
+    updated = db.update_job(job_id, status="canceled", progress=0, error="已由操作员取消")
+    db.refresh_order_status(job["order_id"])
+    return {"job": updated}
 
 
 @app.post("/api/jobs/{job_id}/retry")

@@ -101,7 +101,7 @@ ${flowPanel}
         <label id="dc-qualityBox">画质<select id="dc-quality"><option value="low">草稿</option><option value="medium" selected>标准</option><option value="high">高清</option></select></label>
       </div>
       <div class="dc-pair">
-        <label>生成引擎<select id="dc-engine"><option value="openai_gpt">GPT Image</option><option value="seedream">Seedream</option><option value="runninghub">RunningHub</option></select></label>
+        <label>生成引擎<select id="dc-engine"><option value="openai_gpt">GPT Image</option><option value="gemini">Google Gemini</option><option value="flux_fal">FLUX (fal.ai)</option><option value="seedream">Seedream</option><option value="qwen_wan">Qwen / 万相 Wan</option><option value="runninghub">RunningHub</option><option value="mock">Mock 演示</option></select></label>
         <button id="dc-settings">引擎设置</button>
       </div>
       <div class="dc-pair">
@@ -231,7 +231,10 @@ const store=(k,v)=>localStorage.setItem('director-v2-'+k,JSON.stringify(v))
 const fields=['template_id','style','scene','outfit','notes','framing','negative','ratio','engine','quality','workflow_id','seed',...Object.keys(ranges)]
 const selectKeep=keys=>{for(const k in keepOptions)$('keep-'+k).checked=keys.includes(k)}
 const naturalStyle=()=>[data.natural,review?.suggestion].filter(Boolean).join(' ')
-const defaultEngine=()=>['openai_gpt','seedream','runninghub'].find(k=>data.engines[k])||'openai_gpt'
+const defaultEngine=()=>{
+  const list=['openai_gpt','gemini','flux_fal','seedream','qwen_wan','runninghub']
+  return list.find(k=>data.engines[k])||Object.keys(data.engines).find(k=>k!=='mock'&&data.engines[k])||'mock'
+}
 const featured=[
   ['','自然优化','V'],['S01','纯白白棚','S'],['H11','复古撕拉片','F'],['Q01','柔光写真','Q'],['G07','纯白商品','G']
 ]
@@ -345,6 +348,14 @@ async function refresh(){
   if(!res.ok)throw Error('本地服务未连接，请重新启动工作台')
   const first=!data,wasUnconfigured=!data||!Object.values(data.engines).some(Boolean)
   data=await res.json()
+  if(Array.isArray(data.engine_list)&&data.engine_list.length){
+    const prev=$('engine').value
+    $('engine').replaceChildren()
+    for(const e of data.engine_list){
+      $('engine').append(new Option(`${e.configured?'●':'○'} ${e.label}`,e.id))
+    }
+    if(prev&&data.engine_list.some(e=>e.id===prev))$('engine').value=prev
+  }
   presetList()
   if(first||wasUnconfigured){
     $('engine').value=defaultEngine()

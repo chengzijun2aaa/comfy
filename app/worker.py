@@ -8,8 +8,10 @@ from typing import Dict, List, Optional
 
 from .config import config
 from .database import db
+from .diagnostics import classify_error, friendly_message, record_event
 from .postprocess import apply_finishing_pass, create_compare_sheet, create_watermarked_preview
 from .providers import ProviderError, ProviderRequest, get_provider
+from .providers.custom_api import find_custom_channel
 from .qa import run_qa_check
 from .templates import templates
 
@@ -76,7 +78,7 @@ class JobQueueWorker:
 
     async def _process_job(self, job_id: str) -> None:
         job = db.get_job(job_id)
-        if not job:
+        if not job or job["status"] == "canceled":
             return
         item = db.get_item(job["item_id"])
         group = db.get_group(job["group_id"])
@@ -139,11 +141,17 @@ class JobQueueWorker:
             )
             result = await provider.run(req)
         except Exception as exc:
-            reason = str(exc).lower()
-            if any(key in reason for key in ("authenticationerror", "http 401", "http 403", "未配置", "未绑定")):
-                last_err = "请检查模型密钥、通道权限和工作流绑定。未自动重试。"
-            else:
-                last_err = "请求失败，请核对云端任务记录、模型及网络。未自动重试。"
+            err_cat, http_status = classify_error(exc)
+            last_err = friendly_message(err_cat, http_status)
+            record_event(
+                provider=job["provider"],
+                model=job.get("model") or "",
+                stage="batch",
+                ok=False,
+                http_status=http_status,
+                error_category=err_cat,
+                latency_ms=int((time.perf_counter() - started) * 1000),
+            )
 
         if result is None:
             duration_ms = int((time.perf_counter() - started) * 1000)
@@ -170,8 +178,20 @@ class JobQueueWorker:
         qa_res = await run_qa_check(input_path, output_path, group.get("preserve_notes") or spec.preserve_defaults, settings)
 
         cost_usd = round(float(result.cost_usd or 0.0), 4)
-        flat_cny_raw = (settings.get("openai_flat_cost_cny") or "").strip()
-        if job["provider"] == "openai_gpt" and flat_cny_raw:
+        flat_cny_raw = ""
+        if job["provider"] == "openai_gpt":
+            flat_cny_raw = (settings.get("openai_flat_cost_cny") or "").strip()
+        elif job["provider"] == "gemini":
+            flat_cny_raw = (settings.get("gemini_flat_cost_cny") or "").strip()
+        elif job["provider"] == "qwen_wan":
+            flat_cny_raw = (settings.get("dashscope_flat_cost_cny") or "").strip()
+        elif job["provider"] == "custom_api" or job["provider"].startswith("custom:"):
+            cid = job["provider"].split(":", 1)[1] if job["provider"].startswith("custom:") else None
+            ch = find_custom_channel(settings, cid)
+            if ch and ch["flat_cost_cny"] > 0:
+                flat_cny_raw = str(ch["flat_cost_cny"])
+
+        if flat_cny_raw:
             try:
                 flat_cny = float(flat_cny_raw)
                 if flat_cny > 0:
@@ -184,6 +204,16 @@ class JobQueueWorker:
         else:
             cost_cny = round(cost_usd * usd_to_cny, 4)
         duration_ms = int((time.perf_counter() - started) * 1000)
+
+        record_event(
+            provider=job["provider"],
+            model=result.model,
+            stage="batch",
+            ok=True,
+            http_status=200,
+            latency_ms=duration_ms,
+            summary=f"批处理完成（{duration_ms}ms）",
+        )
 
         meta: Dict[str, object] = {
             **result.metadata,

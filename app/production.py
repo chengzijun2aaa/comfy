@@ -7,11 +7,12 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from PIL import Image, ImageEnhance, ImageOps
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
 
 from . import director, series
 from .database import db, now_iso
+from .providers import is_valid_provider_id
 from .templates import templates
 
 router = APIRouter(prefix="/api/studio")
@@ -25,10 +26,17 @@ class Node(BaseModel):
     kind: Literal["tone", "detail", "ai", "style", "blend", "resize"]
     inputs: list[str] = Field(min_length=1, max_length=2)
     enabled: bool = True
-    engine: Literal["openai_gpt", "seedream", "runninghub"] | None = None
+    engine: str | None = None
     amount: float = Field(1, ge=0, le=2)
     contrast: float = Field(1, ge=.5, le=1.5)
     color: float = Field(1, ge=0, le=2)
+
+    @field_validator("engine")
+    @classmethod
+    def check_engine(cls, v: str | None) -> str | None:
+        if v is not None and not is_valid_provider_id(v):
+            raise ValueError("不支持的节点引擎")
+        return v
 
 
 class Graph(BaseModel):
@@ -156,7 +164,13 @@ def schedule(g):
                     raise HTTPException(409, "请配置 RunningHub 密钥")
                 plan.prompt()
                 step.update(plan=plan.model_dump(), engine=plan.engine,
-                            configured_model=settings.get({"openai_gpt":"openai_image_model","seedream":"seedream_model"}.get(plan.engine,""),""))
+                            configured_model=settings.get({
+                                "openai_gpt":"openai_image_model",
+                                "seedream":"seedream_model",
+                                "gemini":"gemini_image_model",
+                                "qwen_wan":"dashscope_image_model",
+                                "flux_fal":"fal_flux_endpoint",
+                            }.get(plan.engine,""),""))
             old_step = cache.get(n.id, {})
             if (n.id != g.rerun and all(inputs) and old_step and
                     all(old_step.get(k) == step.get(k) for k in ("inputs","spec","plan","configured_model")) and

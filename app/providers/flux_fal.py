@@ -21,6 +21,14 @@ QUALITY_COST_USD = {
     "high": 0.08,
 }
 
+QUALITY_RESOLUTION = {
+    "low": "768sq",
+    "medium": "1k",
+    "high": "2k",
+}
+
+ALLOWED_RATIOS = {"1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9"}
+
 
 class FluxFalProvider(RetouchProvider):
     """Black Forest Labs FLUX 编辑系列（通过 fal.ai 队列 API 调用）."""
@@ -33,9 +41,14 @@ class FluxFalProvider(RetouchProvider):
     async def run(self, req: ProviderRequest) -> ProviderResult:
         fal_key = req.settings.get("fal_key", "").strip()
         if not fal_key:
-            raise ProviderError("未配置 FAL_KEY，请在设置面板填写或切换为 Mock 演示模式")
+            raise ProviderError("未配置 FAL_KEY，请在设置面板填写或切换其他引擎")
         base_url = (req.settings.get("fal_queue_base_url") or "https://queue.fal.run").rstrip("/")
         endpoint_id = (req.settings.get("fal_flux_endpoint") or "blackforestlabs/flux-3.1/edit-image").strip("/")
+        res_setting = (req.settings.get("fal_flux_resolution") or "auto").strip().lower()
+        try:
+            safety_tol = max(0, min(4, int(req.settings.get("fal_safety_tolerance") or "2")))
+        except ValueError:
+            safety_tol = 2
 
         headers = {
             "Authorization": f"Key {fal_key}",
@@ -50,14 +63,24 @@ class FluxFalProvider(RetouchProvider):
                 "prompt": req.prompt,
                 "image_url": data_url,
                 "seed": req.seed,
+                "safety_tolerance": safety_tol,
             }
+            if req.aspect_ratio in ALLOWED_RATIOS:
+                payload["aspect_ratio"] = req.aspect_ratio
         else:
+            resolution = QUALITY_RESOLUTION.get(req.quality, "1k") if res_setting == "auto" else res_setting
             payload = {
                 "prompt": req.prompt,
                 "image_urls": [data_url, *extra_urls],
                 "enable_safety_checker": True,
+                "safety_tolerance": safety_tol,
+                "resolution": resolution,
                 "seed": req.seed,
             }
+            if req.aspect_ratio in ALLOWED_RATIOS:
+                payload["aspect_ratio"] = req.aspect_ratio
+            if req.mask_path and req.mask_path.is_file():
+                payload["mask_url"] = image_to_data_url(req.mask_path)
 
         submit_url = f"{base_url}/{endpoint_id}"
         if req.on_progress:
@@ -113,5 +136,5 @@ class FluxFalProvider(RetouchProvider):
             model=endpoint_id,
             remote_task_id=request_id,
             cost_usd=QUALITY_COST_USD.get(req.quality, 0.05),
-            metadata={"endpoint": endpoint_id},
+            metadata={"endpoint": endpoint_id, "aspect_ratio": req.aspect_ratio},
         )

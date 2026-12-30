@@ -10,14 +10,23 @@ const state = {
   activeWorkflowId: null,
   tplCategory: "all",
   tplSubcategory: "all",
+  tplMacro: "all",
+  tplScope: "featured",
+  tplLimit: 30,
   tplQuery: "",
+  macroTree: [],
+  featuredTotal: 32,
+  settingsMap: {},
   providers: [],
   providerLabels: {
     mock: "Mock 演示",
     openai_gpt: "GPT Image",
+    gemini: "Gemini (Nano Banana)",
     flux_fal: "FLUX (fal.ai)",
     seedream: "Seedream (Ark)",
+    qwen_wan: "Qwen / 万相 Wan",
     runninghub: "RunningHub",
+    custom_api: "自定义渠道",
   },
   defaultProvider: "mock",
   settingsItems: [],
@@ -34,6 +43,7 @@ const STATUS_LABELS = {
   completed: "已完成",
   succeeded: "已出图",
   failed: "失败",
+  canceled: "已取消",
   pending: "待审图",
   approved: "已通过",
   rejected: "已驳回",
@@ -169,7 +179,7 @@ function closeModal() {
 // ---------- 初始化 ----------
 async function boot() {
   bindStaticEvents();
-  await Promise.all([loadDashboard(), loadTemplates(), loadWorkflows(), loadProfiles(), loadOrders()]);
+  await Promise.all([loadDashboard(), loadSettingsCache(), loadTemplates(), loadWorkflows(), loadProfiles(), loadOrders()]);
   if (state.orders.length > 0 && !state.activeOrderId) {
     await selectOrder(state.orders[0].id);
   }
@@ -192,8 +202,25 @@ function bindStaticEvents() {
     toast(`已重载 ${res.count} 套模板`);
   });
   $("#btn-copy-menu").addEventListener("click", async () => {
-    const res = await api("/api/templates/menu-text");
-    await copyText(res.text, "已复制小红书/微信选片报价单，可直接发给客户！");
+    const res = await api("/api/templates/menu-text?scope=featured");
+    await copyText(res.text, "已复制爆款精选 32 款选片菜单！");
+  });
+  $("#btn-copy-menu-all")?.addEventListener("click", async () => {
+    const res = await api("/api/templates/menu-text?scope=all");
+    await copyText(res.text, "已复制全库选片报价单！");
+  });
+  $$("#tpl-scope-bar [data-scope]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.tplScope = btn.dataset.scope;
+      state.tplLimit = 30;
+      $$("#tpl-scope-bar [data-scope]").forEach((b) => b.classList.toggle("active", b === btn));
+      renderCategoryBars();
+      renderTemplates();
+    });
+  });
+  $("#btn-tpl-more")?.addEventListener("click", () => {
+    state.tplLimit += 30;
+    renderTemplates();
   });
   $("#btn-new-template").addEventListener("click", () => showTemplateEditor(null));
   $("#btn-import-wf").addEventListener("click", showImportWorkflowModal);
@@ -201,6 +228,7 @@ function bindStaticEvents() {
   $("#btn-calc-run").addEventListener("click", runPricingCalc);
   $("#tpl-search").addEventListener("input", (e) => {
     state.tplQuery = e.target.value.trim().toLowerCase();
+    state.tplLimit = 30;
     renderTemplates();
   });
   $("#btn-save-settings").addEventListener("click", saveSettings);
@@ -265,6 +293,7 @@ function switchView(view) {
 async function loadDashboard() {
   const data = await api("/api/dashboard");
   state.providers = data.providers;
+  if (data.provider_labels) state.providerLabels = { ...state.providerLabels, ...data.provider_labels };
   state.defaultProvider = data.default_provider;
   const s = data.stats;
   $("#stat-default-provider").textContent = state.providerLabels[data.default_provider] || data.default_provider;
@@ -283,11 +312,24 @@ async function loadDashboard() {
     .join("");
 }
 
+async function loadSettingsCache() {
+  try {
+    const data = await api("/api/settings");
+    state.settingsItems = data.items;
+    state.settingsMap = Object.fromEntries(data.items.map((x) => [x.key, x.value]));
+    if (data.provider_labels) state.providerLabels = { ...state.providerLabels, ...data.provider_labels };
+  } catch (_e) {}
+}
+
 async function loadTemplates() {
   const data = await api("/api/templates");
   state.templates = data.items;
   state.templateTree = data.tree || [];
+  state.macroTree = data.macro_tree || [];
+  state.featuredTotal = data.featured_total || 32;
   $("#nav-tpl-count").textContent = state.templates.length;
+  if ($("#tpl-featured-count")) $("#tpl-featured-count").textContent = state.featuredTotal;
+  if ($("#tpl-all-count")) $("#tpl-all-count").textContent = state.templates.length;
   renderCategoryBars();
   renderTemplates();
 }
@@ -401,6 +443,7 @@ function renderOrderWorkspace() {
         <button class="btn btn-sm" id="btn-rerun-rejected" ${archiveOnly?"hidden":""}>↻ 重跑驳回/失败</button>
         <button class="btn btn-sm btn-green" id="btn-approve-all">✓ 通过全部待审</button>
         <button class="btn btn-sm" id="btn-xhs-kit">📣 小红书宣发包</button>
+        <button class="btn btn-sm" id="btn-share-order">🔗 客户选片 H5</button>
         <button class="btn btn-sm" id="btn-export-order">↓ 导出交付包</button>
         <button class="btn btn-sm btn-danger" id="btn-delete-order">删除</button>
       </div>
@@ -448,6 +491,7 @@ function renderOrderWorkspace() {
     await Promise.all([loadDashboard(), refreshActiveOrder()]);
   });
   $("#btn-export-order").addEventListener("click", showExportModal);
+  $("#btn-share-order")?.addEventListener("click", () => showShareOrderModal(o));
   $("#btn-xhs-kit").addEventListener("click", showXhsKitModal);
   $("#btn-delete-order").addEventListener("click", async () => {
     if (!confirm(`确定删除订单「${o.name}」吗？`)) return;
@@ -466,7 +510,7 @@ function renderGroupHtml(g) {
   if(g.id.startsWith("arc_")) return '<div class="group-card archived"><h3>'+esc(g.name)+'</h3><p>已归档 · 不参与批量生成。对比原图后请逐张审核。</p><div class="items-grid">'+g.items.map(renderItemCard).join("")+'</div></div>';
   const tpl = tplById(g.template_id);
   const tplOptions = buildGroupedTemplateOptions(g.template_id);
-  const provOptions = ["", "mock", "openai_gpt", "flux_fal", "seedream", "runninghub"]
+  const provOptions = ["", ...state.providers.map((p) => p.id)]
     .map((p) => {
       const lbl = p === "" ? `跟随全局 (${state.providerLabels[state.defaultProvider] || state.defaultProvider})` : state.providerLabels[p];
       return `<option value="${p}" ${(g.provider_override || "") === p ? "selected" : ""}>${esc(lbl)}</option>`;
@@ -598,15 +642,26 @@ function renderItemCard(item) {
           const isOk = j.status === "succeeded";
           const qaScore = typeof j.qa_score === "number" ? j.qa_score : -1;
           const qaCls = qaScore >= 82 ? "pass" : qaScore >= 65 ? "warn" : "risk";
+          const qaFallback = j.metadata?.qa?.fallback_reason || "";
           const qaHtml =
             isOk && qaScore >= 0
               ? `<span class="qa-pill ${qaCls}" title="${esc(j.qa_summary || "自动质检")}">QA ${qaScore}</span>`
               : "";
+          const qaWarnHtml = qaFallback
+            ? `<span class="qa-pill warn" title="${esc(qaFallback)}">本地降级QA</span>`
+            : "";
+          const clientBadge =
+            j.client_choice === "selected"
+              ? `<span class="qa-pill pass" title="${esc(j.client_note || "客户已选定")}">客户已选</span>`
+              : j.client_choice === "revision"
+              ? `<span class="qa-pill warn" title="${esc(j.client_note || "客户要求微调")}">需微调</span>`
+              : "";
           const heroHtml = j.is_hero ? `<span class="hero-badge">★精修</span>` : "";
           return `
             <div class="variant-row">
-              <span title="${esc(j.model || j.provider)}" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">v${j.variant_index} ${heroHtml} · ${esc(state.providerLabels[j.provider] || j.provider)} · ${costStr} ${qaHtml}</span>
+              <span title="${esc(j.model || j.provider)}" style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">v${j.variant_index} ${heroHtml} · ${esc(state.providerLabels[j.provider] || j.provider)} · ${costStr} ${qaHtml}${qaWarnHtml}${clientBadge}</span>
               <div class="variant-actions">
+                ${j.status === "queued" ? `<button class="mini-btn bad" data-cancel-job="${esc(j.id)}" title="取消排队">取消</button>` : ""}
                 ${isOk ? `<button class="mini-btn" data-open-job="${esc(j.id)}" data-open-item="${esc(item.id)}">对比</button>` : ""}
                 ${isOk && !j.is_hero && !j.id.startsWith("art_") ? `<button class="mini-btn" data-upgrade-job="${esc(j.id)}" title="初稿升 high 电影强化精修">★</button>` : ""}
                 ${isOk ? `<button class="mini-btn ok ${j.review_status === "approved" ? "active" : ""}" data-review-job="${esc(j.id)}" data-review="approved">✓</button>` : ""}
@@ -614,6 +669,7 @@ function renderItemCard(item) {
                 <button class="mini-btn" ${j.id.startsWith("art_")?"hidden":""} data-retry-job="${esc(j.id)}" title="重抽">↻</button>
               </div>
             </div>
+            ${j.client_note ? `<div class="muted" style="font-size:11px;padding-left:4px;">客户备注：${esc(j.client_note)}</div>` : ""}
             ${j.error ? `<div class="error-line">${esc(j.error)}</div>` : ""}
           `;
         })
@@ -770,6 +826,19 @@ function bindGroupInteractions() {
         await api(`/api/jobs/${btn.dataset.upgradeJob}/upgrade`, { method: "POST" });
         toast("已加入高定精修队列（同 seed 升 high + 电影强化）");
         await Promise.all([loadDashboard(), loadOrders(), refreshActiveOrder()]);
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    });
+  });
+
+  $$("[data-cancel-job]").forEach((btn) => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      try {
+        await api(`/api/jobs/${btn.dataset.cancelJob}/cancel`, { method: "POST" });
+        toast("已取消排队任务");
+        await Promise.all([loadDashboard(), refreshActiveOrder()]);
       } catch (err) {
         toast(err.message, "err");
       }
@@ -1041,42 +1110,53 @@ function showExportModal() {
   });
 }
 
-// ---------- 大类 -> 小类模板库 ----------
+// ---------- 统一宏分类 -> 精选/全库分页模板库 ----------
 function renderCategoryBars() {
   const catBar = $("#tpl-category-bar");
-  const total = state.templates.length;
+  const isFeatured = state.tplScope === "featured" && !state.tplQuery;
+  const macros = state.macroTree.length ? state.macroTree : [];
+  const totalCount = isFeatured ? state.featuredTotal : state.templates.length;
   const catButtons = [
-    `<button class="chip ${state.tplCategory === "all" ? "active" : ""}" data-cat="all">全部 <span class="chip-count">${total}</span></button>`,
-    ...state.templateTree.map(
-      (c) => `<button class="chip ${state.tplCategory === c.id ? "active" : ""}" data-cat="${esc(c.id)}">${esc(c.label)} <span class="chip-count">${c.count}</span></button>`
-    ),
+    `<button class="chip ${state.tplMacro === "all" ? "active" : ""}" data-macro="all">全部分类 <span class="chip-count">${totalCount}</span></button>`,
+    ...macros.map((m) => {
+      const cnt = isFeatured ? m.featured_count : m.count;
+      return `<button class="chip ${state.tplMacro === m.id ? "active" : ""}" data-macro="${esc(m.id)}">${esc(m.label)} <span class="chip-count">${cnt}</span></button>`;
+    }),
   ];
   catBar.innerHTML = catButtons.join("");
-  $$("[data-cat]", catBar).forEach((btn) => {
+  $$("[data-macro]", catBar).forEach((btn) => {
     btn.addEventListener("click", () => {
-      state.tplCategory = btn.dataset.cat;
+      state.tplMacro = btn.dataset.macro;
       state.tplSubcategory = "all";
+      state.tplLimit = 30;
       renderCategoryBars();
       renderTemplates();
     });
   });
 
   const subBar = $("#tpl-subcategory-bar");
-  if (state.tplCategory === "all") {
+  if (state.tplMacro === "all" || isFeatured) {
     subBar.classList.add("hidden");
     subBar.innerHTML = "";
     return;
   }
-  const activeCat = state.templateTree.find((c) => c.id === state.tplCategory);
-  if (!activeCat || !activeCat.subcategories.length) {
+  const subMap = new Map();
+  for (const t of state.templates) {
+    if (t.macro !== state.tplMacro) continue;
+    if (!subMap.has(t.subcategory)) subMap.set(t.subcategory, { id: t.subcategory, label: t.subcategory_label, count: 0 });
+    subMap.get(t.subcategory).count += 1;
+  }
+  const subs = [...subMap.values()];
+  if (subs.length <= 1) {
     subBar.classList.add("hidden");
+    subBar.innerHTML = "";
     return;
   }
   subBar.classList.remove("hidden");
   subBar.innerHTML =
-    `<span class="subfilter-label">${esc(activeCat.label)} › 小类：</span>` +
-    `<button class="chip sub ${state.tplSubcategory === "all" ? "active" : ""}" data-sub="all">全部 <span class="chip-count">${activeCat.count}</span></button>` +
-    activeCat.subcategories
+    `<span class="subfilter-label">细分：</span>` +
+    `<button class="chip sub ${state.tplSubcategory === "all" ? "active" : ""}" data-sub="all">全部</button>` +
+    subs
       .map(
         (s) => `<button class="chip sub ${state.tplSubcategory === s.id ? "active" : ""}" data-sub="${esc(s.id)}">${esc(s.label)} <span class="chip-count">${s.count}</span></button>`
       )
@@ -1084,16 +1164,30 @@ function renderCategoryBars() {
   $$("[data-sub]", subBar).forEach((btn) => {
     btn.addEventListener("click", () => {
       state.tplSubcategory = btn.dataset.sub;
+      state.tplLimit = 30;
       renderCategoryBars();
       renderTemplates();
     });
   });
 }
 
+function estimateTemplateCostCny(t) {
+  const rate = Number(state.settingsMap?.usd_to_cny) || 7.25;
+  const prov = t.default_provider;
+  if (prov === "openai_gpt" && Number(state.settingsMap?.openai_flat_cost_cny) > 0) {
+    return Number(state.settingsMap.openai_flat_cost_cny);
+  }
+  if (prov === "gemini" && Number(state.settingsMap?.gemini_flat_cost_cny) > 0) {
+    return Number(state.settingsMap.gemini_flat_cost_cny);
+  }
+  if (prov === "qwen_wan" && Number(state.settingsMap?.dashscope_flat_cost_cny) > 0) {
+    return Number(state.settingsMap.dashscope_flat_cost_cny);
+  }
+  return Number(t.est_cost_usd || 0.05) * rate;
+}
+
 function renderTemplates() {
   let list = state.templates;
-  if (state.tplCategory !== "all") list = list.filter((t) => t.category === state.tplCategory);
-  if (state.tplSubcategory !== "all") list = list.filter((t) => t.subcategory === state.tplSubcategory);
   if (state.tplQuery) {
     const q = state.tplQuery;
     list = list.filter(
@@ -1102,34 +1196,47 @@ function renderTemplates() {
         t.name.toLowerCase().includes(q) ||
         t.description.toLowerCase().includes(q) ||
         t.subcategory_label.toLowerCase().includes(q) ||
-        t.category_label.toLowerCase().includes(q) ||
+        (t.macro_label || "").toLowerCase().includes(q) ||
         (t.viral_hook || "").toLowerCase().includes(q) ||
         (t.vfx_elements || []).some((v) => v.toLowerCase().includes(q)) ||
         (t.tags || []).some((tg) => tg.toLowerCase().includes(q))
     );
+  } else {
+    if (state.tplScope === "featured") list = list.filter((t) => t.featured);
+    if (state.tplMacro !== "all") list = list.filter((t) => t.macro === state.tplMacro);
+    if (state.tplSubcategory !== "all") list = list.filter((t) => t.subcategory === state.tplSubcategory);
   }
 
-  $("#tpl-result-meta").textContent = `当前显示 ${list.length} / ${state.templates.length} 套模板 · 点击卡片中的「复制」可将小红书爆款钩子直接发帖或回复客户`;
+  const visible = list.slice(0, state.tplLimit);
+  $("#tpl-result-meta").textContent = `显示 ${visible.length} / 匹配 ${list.length} 套（全库 ${state.templates.length} 套）· 成本已按实时汇率与单张固定成本估算`;
+  const moreBtn = $("#btn-tpl-more");
+  if (moreBtn) {
+    moreBtn.classList.toggle("hidden", list.length <= state.tplLimit);
+    moreBtn.textContent = `加载更多（剩余 ${Math.max(0, list.length - state.tplLimit)} 套）`;
+  }
 
   const grid = $("#template-grid");
   if (!list.length) {
-    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-title">没找到匹配模板</div><p>换个关键词试试，或点右上角「+ 新建模板」快速添加。</p></div>`;
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-title">没找到匹配模板</div><p>换个关键词试试，或切换到「全部风格」。</p></div>`;
     return;
   }
 
-  grid.innerHTML = list
+  grid.innerHTML = visible
     .map((t) => {
-      const estCny = (t.est_cost_usd * 7.25).toFixed(2);
+      const estCny = estimateTemplateCostCny(t).toFixed(2);
       const margin = t.suggested_price_cny > 0 ? Math.round(((t.suggested_price_cny - Number(estCny)) / t.suggested_price_cny) * 100) : 0;
       const isHero = t.difficulty === "高定爆款";
+      const bgStyle = t.sample_url
+        ? `background-image:linear-gradient(to top, rgba(10,12,18,.88), rgba(10,12,18,.22)), url('${esc(t.sample_url)}');background-size:cover;background-position:center;`
+        : `background-image:linear-gradient(to top, rgba(10,13,20,.78) 0%, rgba(10,13,20,.26) 58%, rgba(10,13,20,.14) 100%), linear-gradient(135deg, ${esc(t.accent_from)}, ${esc(t.accent_to)})`;
       return `
       <div class="tpl-card">
-        <div class="tpl-swatch" style="background:linear-gradient(135deg, ${esc(t.accent_from)}, ${esc(t.accent_to)})">
+        <div class="tpl-swatch" style="${bgStyle}">
           <div class="tpl-swatch-top">
-            <span class="tpl-code">${esc(t.code)}</span>
+            <span class="tpl-code">${t.featured ? "★ " : ""}${esc(t.code)}</span>
             <div class="tpl-badges">
-              <span class="tpl-diff ${isHero ? "hero" : ""}">${esc(t.difficulty || "进阶特效")}</span>
-              <span class="tpl-cat">${esc(t.subcategory_label || t.category_label)}</span>
+              ${t.sample_url ? `<span class="tpl-diff hero">实测样片</span>` : `<span class="tpl-diff ${isHero ? "hero" : ""}">${esc(t.difficulty || "进阶特效")}</span>`}
+              <span class="tpl-cat">${esc(t.macro_label || t.subcategory_label || t.category_label)}</span>
             </div>
           </div>
           <div class="tpl-swatch-title">${esc(t.name)}</div>
@@ -1137,11 +1244,8 @@ function renderTemplates() {
         <div class="tpl-body">
           <p class="tpl-desc">${esc(t.description)}</p>
           ${t.viral_hook ? `<div class="hook-box"><span>🔥 ${esc(t.viral_hook)}</span><button class="hook-copy" data-copy-hook="${esc(t.viral_hook)}">复制</button></div>` : ""}
-          ${(t.vfx_elements || []).length ? `<div class="vfx-row">${t.vfx_elements.map((v) => `<span class="vfx-chip">✦ ${esc(v)}</span>`).join("")}</div>` : ""}
-          <div class="tag-row">${(t.tags || []).map((tg) => `<span class="tag">${esc(tg)}</span>`).join("")}</div>
-          <div class="ref-note">📎 ${esc(t.ref_guide || "无需参考图，单图直出")}</div>
           <div class="tpl-econ">
-            <span>默认：${esc(state.providerLabels[t.default_provider] || t.default_provider)}</span>
+            <span>${esc(state.providerLabels[t.default_provider] || t.default_provider)}</span>
             <span>成本≈¥${estCny} / 建议¥${t.suggested_price_cny} (${margin}%)</span>
           </div>
           <div class="tpl-actions">
@@ -1279,140 +1383,27 @@ function renderWorkflowsView() {
 
   const wf = state.workflows.find((w) => w.id === state.activeWorkflowId) || state.workflows[0];
   if (!wf) return;
-  const controlled = wf.engine === "RunningHub API";
 
-  // Group nodes by topological column level for clean left-to-right ComfyUI graph layout
-  const colsMap = new Map();
-  for (const n of wf.nodes) {
-    const lv = n.level || 0;
-    if (!colsMap.has(lv)) colsMap.set(lv, []);
-    colsMap.get(lv).push(n);
-  }
-  const levels = Array.from(colsMap.keys()).sort((a, b) => a - b);
-  const colsHtml = levels
-    .map((lv) => {
-      const nodesHtml = colsMap
-        .get(lv)
-        .map((n) => {
-          const paramPairs = Object.entries(n.params || {})
-            .filter(([k]) => k !== "upload")
-            .slice(0, 3)
-            .map(([k, v]) => `<div><strong>${esc(k)}</strong>: ${esc(String(v).slice(0, 28))}</div>`)
-            .join("");
-          return `
-            <div class="wf-node role-${esc(n.role)}" data-node-id="${esc(n.id)}">
-              <div class="wf-node-head">
-                <span>${esc(n.title)}</span>
-                <span class="wf-node-id">#${esc(n.id)}</span>
-              </div>
-              <div class="wf-node-body">
-                <div class="wf-node-cls">${esc(n.class_type)}</div>
-                ${paramPairs}
-              </div>
-            </div>`;
-        })
-        .join("");
-      return `<div class="wf-col">${nodesHtml}</div>`;
-    })
-    .join("");
-
-  const bindingsRows = (wf.auto_bindings || [])
-    .map(
-      (b) => `<tr><td><code>#${esc(b.node_id)}</code></td><td><code>${esc(b.field_name)}</code></td><td><code>${esc(b.source)}</code></td></tr>`
-    )
-    .join("");
-
-  const tplOptions = buildGroupedTemplateOptions(state.templates.find((t) => t.workflow_ref === wf.id)?.id || "");
-
-  detailEl.innerHTML = `
-    <div class="wf-hero">
-      <div style="flex:1;min-width:260px;">
-        <h2>${esc(wf.name)}</h2>
-        <div class="muted" style="font-size:12.5px;">${esc(wf.summary)}</div>
-        <div class="tag-row" style="margin-top:8px;">
-          ${(wf.required_nodes || []).map((rn) => `<span class="vfx-chip">节点包: ${esc(rn)}</span>`).join("")}
-        </div>
-      </div>
-      <div class="header-actions">
-        <a class="btn btn-sm" href="/api/workflows/${esc(wf.id)}/download" download>↓ 下载 ComfyUI JSON</a>
-        ${wf.builtin ? "" : `<button class="btn btn-sm btn-danger" id="btn-del-wf">删除</button>`}
-      </div>
-    </div>
-
-    <div class="wf-runtime-note">
-      ${controlled ? '<button class="btn btn-primary" id="wf-open-control">调整并复用</button> 使用云端节点图时请保留节点 ID，在自由创作的高级设置中绑定对应的 RunningHub ID。' : '节点图仅供查看和下载。请在云端核对模型与节点，并绑定工作流 ID。'}
-    </div>
-
-    <div class="wf-graph-shell">
-      <div class="wf-canvas" id="wf-canvas">
-        <svg class="wf-edges-svg" id="wf-edges-svg"></svg>
-        ${colsHtml}
-      </div>
-    </div>
-
-    <div class="wf-bottom-grid" ${controlled ? 'style="display:none"' : ''}>
-      <div class="card">
-        <h3>自动识别的 RunningHub 节点注入表</h3>
-        <table class="bind-table">
-          <thead><tr><th>节点 ID</th><th>字段</th><th>动态注入源</th></tr></thead>
-          <tbody>${bindingsRows || `<tr><td colspan="3" class="muted">未识别到 LoadImage/Prompt/Seed 节点</td></tr>`}</tbody>
-        </table>
-        <div class="muted" style="font-size:11.5px;margin-top:10px;">
-          已关联模板（${wf.linked_templates_count || 0} 套）：${esc((wf.linked_template_codes || []).join(" · "))}${wf.linked_templates_count > 8 ? " 等" : ""}
-        </div>
-      </div>
-
-      <div class="card">
-        <h3>一键绑定到模板（切 RunningHub 云端真跑）</h3>
-        <div class="settings-stack">
-          <div class="field">
-            <label>选择目标模板</label>
-            <select id="wf-bind-tpl">${tplOptions}</select>
-          </div>
-          <div class="field">
-            <label>RunningHub Workflow ID</label>
-            <input id="wf-bind-rhid" placeholder="例如：1904136902449209346" />
-          </div>
-          <label style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer;">
-            <input type="checkbox" id="wf-bind-default" checked /> 同时把该模板默认引擎切为 <code>runninghub</code>
-          </label>
-          <button class="btn btn-primary btn-sm" id="btn-bind-wf">保存绑定到模板 YAML</button>
-        </div>
-      </div>
-    </div>
-  `;
-
-  // Draw smooth bezier wires between connected nodes
-  requestAnimationFrame(() => drawWorkflowEdges(wf.edges || []));
-  $("#wf-open-control")?.addEventListener("click", () => {
-    switchView("director");
-    window.dispatchEvent(new CustomEvent("director-select",{detail:wf.id}));
-  });
-
-  $("#btn-del-wf")?.addEventListener("click", async () => {
-    if (!confirm(`确定删除工作流 ${wf.id} 吗？`)) return;
-    await api(`/api/workflows/${wf.id}`, { method: "DELETE" });
-    state.activeWorkflowId = null;
-    await loadWorkflows();
-    toast("工作流已删除");
-  });
-
-  $("#btn-bind-wf")?.addEventListener("click", async () => {
-    const tid = $("#wf-bind-tpl").value;
-    const rhId = $("#wf-bind-rhid").value.trim();
-    if (!tid) return toast("请选择目标模板", "err");
-    await api(`/api/templates/${tid}/bind-workflow`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        workflow_ref: wf.id,
-        runninghub_workflow_id: rhId,
-        bindings: wf.auto_bindings || [],
-        set_as_default_provider: $("#wf-bind-default").checked,
-      }),
+  detailEl.innerHTML = `<div class="muted" style="padding:18px;">正在加载可编辑节点图…</div>`;
+  import("./workflow-editor.js?v=20261230d").then(({ mountWorkflowEditor }) => {
+    mountWorkflowEditor(detailEl, wf, {
+      api,
+      toast,
+      openModal,
+      closeModal,
+      buildTemplateOptions: (wfId) =>
+        buildGroupedTemplateOptions(state.templates.find((t) => t.workflow_ref === wfId)?.id || ""),
+      reloadAll: async (nextId) => {
+        if (nextId !== undefined) state.activeWorkflowId = nextId;
+        await Promise.all([loadTemplates(), loadWorkflows()]);
+      },
+      switchToDirectorPipeline: (wfId) => {
+        switchView("director");
+        window.dispatchEvent(new CustomEvent("director-select", { detail: wfId }));
+      },
+    }).catch((err) => {
+      detailEl.innerHTML = `<div class="card muted">加载工作流编辑器失败：${esc(err.message)}</div>`;
     });
-    await Promise.all([loadTemplates(), loadWorkflows()]);
-    toast(`已将工作流绑定到模板 ${tid}`);
   });
 }
 
@@ -1502,7 +1493,7 @@ function showImportWorkflowModal() {
 function showPkModal(groupId) {
   const g = state.activeOrder?.groups?.find((x) => x.id === groupId);
   if (!g || !g.items.length) return toast("请先在该分组上传至少 1 张原图", "err");
-  const list = ["mock", "openai_gpt", "flux_fal", "seedream", "runninghub"];
+  const list = state.providers.map((p) => p.id);
   openModal({
     title: `⚔ 多引擎 PK 赛马：${g.name}`,
     bodyHtml: `
@@ -1734,13 +1725,105 @@ async function runPricingCalc() {
   $("#btn-copy-quote").addEventListener("click", () => copyText($("#calc-quote-pre").textContent, "已复制报价话术"));
 }
 
-// ---------- 设置页（按引擎卡片独立排布，零错位） ----------
+async function showShareOrderModal(order) {
+  const res = await api(`/api/orders/${order.id}/shares`).catch(() => ({ items: [] }));
+  const renderRows = (items) =>
+    items.length
+      ? items
+          .map((s) => {
+            const fullUrl = `${location.origin}${s.url_path}`;
+            return `<div class="se-ch-row">
+              <div>
+                <strong>${esc(s.label)}</strong>
+                <span class="status-pill ${s.unlocked ? "status-approved" : "status-queued"}">${s.unlocked ? "已解锁原图" : "水印预览中"}</span>
+                ${s.confirmed_at ? `<span class="qa-pill pass">客户已确认</span>` : ""}
+                <div class="muted" style="font-size:11.5px;margin-top:3px;word-break:break-all;">${esc(fullUrl)} · 有效至 ${esc((s.expires_at || "").slice(0, 10))}</div>
+                ${s.client_note ? `<div class="muted" style="font-size:11.5px;">整体备注：${esc(s.client_note)}</div>` : ""}
+              </div>
+              <div class="se-ch-actions">
+                <button class="btn btn-sm" data-sh-copy="${esc(fullUrl)}">复制</button>
+                <button class="btn btn-sm ${s.unlocked ? "" : "btn-green"}" data-sh-toggle="${esc(s.token)}" data-unlocked="${s.unlocked ? "0" : "1"}">${s.unlocked ? "重新上锁" : "解锁原图"}</button>
+                <button class="btn btn-sm btn-danger" data-sh-del="${esc(s.token)}">撤销</button>
+              </div>
+            </div>`;
+          })
+          .join("")
+      : `<div class="muted" style="font-size:12.5px;">暂未生成选片链接，点击下方创建即可发给客户手机选片。</div>`;
+
+  openModal({
+    title: `🔗 客户自助选片 H5：${order.name}`,
+    wide: true,
+    bodyHtml: `
+      <div class="muted" style="font-size:12px;">
+        客户打开链接仅能看到<strong>水印预览图与前后对比</strong>，可点选「满意选定 / 需要微调」并填备注；收到尾款后点「解锁原图」，客户即可下载无水印高清 ZIP。
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 140px auto;gap:8px;margin:10px 0;">
+        <input id="sh-label" value="样片选片链接" placeholder="链接备注名" />
+        <select id="sh-days"><option value="3">有效 3 天</option><option value="7" selected>有效 7 天</option><option value="30">有效 30 天</option></select>
+        <button class="btn btn-primary btn-sm" id="sh-create">+ 生成链接</button>
+      </div>
+      <div id="sh-list" class="se-ch-list">${renderRows(res.items || [])}</div>
+    `,
+    footerButtons: [{ label: "关闭", onClick: closeModal }],
+  });
+
+  const bindActions = () => {
+    $$("[data-sh-copy]").forEach((b) => (b.onclick = () => copyText(b.dataset.shCopy, "已复制选片 H5 链接")));
+    $$("[data-sh-toggle]").forEach(
+      (b) =>
+        (b.onclick = async () => {
+          await api(`/api/shares/${b.dataset.shToggle}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ unlocked: b.dataset.unlocked === "1" }),
+          });
+          toast(b.dataset.unlocked === "1" ? "已解锁高清原图下载" : "已恢复水印锁定");
+          showShareOrderModal(order);
+        })
+    );
+    $$("[data-sh-del]").forEach(
+      (b) =>
+        (b.onclick = async () => {
+          await api(`/api/shares/${b.dataset.shDel}`, { method: "DELETE" });
+          toast("选片链接已撤销");
+          showShareOrderModal(order);
+        })
+    );
+  };
+  bindActions();
+  $("#sh-create").onclick = async () => {
+    const r = await api(`/api/orders/${order.id}/share`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ label: $("#sh-label").value.trim() || "样片选片链接", expire_days: Number($("#sh-days").value) }),
+    });
+    await copyText(`${location.origin}${r.url_path}`, "已生成并复制客户选片 H5 链接！");
+    showShareOrderModal(order);
+  };
+}
+
+// ---------- 设置页（按引擎卡片独立排布，零错位 + 测连通） ----------
 function renderSettingField(item, providerLabels) {
   if (item.key === "default_provider") {
     const opts = Object.entries(providerLabels)
       .map(([k, lbl]) => `<option value="${k}" ${item.value === k ? "selected" : ""}>${esc(lbl)}</option>`)
       .join("");
     return `<div class="field"><label>${esc(item.label)}</label><select data-skey="${item.key}">${opts}</select></div>`;
+  }
+  if (item.key === "vision_qa_provider") {
+    const choices = [
+      ["auto", "自动选择 (OpenAI → Gemini → 百炼)"],
+      ["openai", "OpenAI 兼容接口"],
+      ["gemini", "Google Gemini"],
+      ["dashscope", "阿里百炼 Qwen-VL"],
+    ];
+    return `<div class="field"><label>${esc(item.label)}</label><select data-skey="${item.key}">${choices.map(([k, v]) => `<option value="${k}" ${item.value === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></div>`;
+  }
+  if (item.key === "seedream_resolution") {
+    return `<div class="field"><label>${esc(item.label)}</label><select data-skey="${item.key}"><option value="2k" ${item.value === "2k" ? "selected" : ""}>2K（推荐省钱）</option><option value="4k" ${item.value === "4k" ? "selected" : ""}>4K 超清（high 档）</option></select></div>`;
+  }
+  if (item.key === "fal_flux_resolution") {
+    return `<div class="field"><label>${esc(item.label)}</label><select data-skey="${item.key}">${["auto", "1k", "2k", "4k"].map((k) => `<option value="${k}" ${item.value === k ? "selected" : ""}>${k}</option>`).join("")}</select></div>`;
   }
   if (item.key === "enable_vision_qa") {
     const checked = ["true", "1", "yes"].includes(String(item.value || "").toLowerCase());
@@ -1752,11 +1835,11 @@ function renderSettingField(item, providerLabels) {
             <input type="checkbox" data-skey="${item.key}" ${checked ? "checked" : ""} />
             <span class="switch-slider"></span>
           </span>
-          <span class="muted" style="font-size:12px;">${checked ? "已开启（需配置 OpenAI Key）" : "已关闭（默认本地 CPU 质检）"}</span>
+          <span class="muted" style="font-size:12px;">${checked ? "已开启（失败时明确标出降级）" : "已关闭（默认本地 CPU 质检）"}</span>
         </label>
       </div>`;
   }
-  const placeholder = item.secret && item.configured ? `已配置 (${item.value})，留空不修改` : item.secret ? "粘贴你的 API Key" : "";
+  const placeholder = item.secret && item.configured ? `已配置 (${item.value})，留空不修改` : item.secret ? "粘贴密钥（留空不改）" : "";
   const val = item.secret ? "" : item.value;
   return `
     <div class="field">
@@ -1768,40 +1851,73 @@ function renderSettingField(item, providerLabels) {
 async function loadSettings() {
   const data = await api("/api/settings");
   state.settingsItems = data.items;
+  state.settingsMap = Object.fromEntries(data.items.map((x) => [x.key, x.value]));
   state.providers = data.providers;
+  if (data.provider_labels) state.providerLabels = { ...state.providerLabels, ...data.provider_labels };
 
   $("#settings-provider-cards").innerHTML = data.providers
     .map(
       (p) => `
       <div class="provider-tile ${p.configured ? "ok" : ""}">
-        <div class="prov-dot-row">
-          <span class="dot ${p.configured ? "ok" : ""}"></span>
-          <strong>${esc(data.provider_labels[p.id] || p.label)}</strong>
+        <div class="prov-dot-row" style="justify-content:space-between;width:100%">
+          <span style="display:flex;align-items:center;gap:6px"><span class="dot ${p.configured ? "ok" : ""}"></span><strong>${esc(data.provider_labels[p.id] || p.label)}</strong></span>
+          <button type="button" class="mini-btn" data-test-prov="${esc(p.id)}">测连通</button>
         </div>
-        <span class="muted" style="font-size:11.5px;">${p.configured ? "已就绪，可切换调用" : "未配置 Key"}</span>
+        <span class="muted" style="font-size:11.5px;" data-test-msg="${esc(p.id)}">${p.configured ? "已就绪，点击可验证连通性" : "未配置 Key"}</span>
       </div>`
     )
     .join("");
 
+  $$("[data-test-prov]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const pid = btn.dataset.testProv;
+      const msgEl = $(`[data-test-msg="${pid}"]`);
+      if (msgEl) msgEl.textContent = "正在检测…";
+      btn.disabled = true;
+      try {
+        const res = await api(`/api/providers/${encodeURIComponent(pid)}/test`, { method: "POST" });
+        if (msgEl) {
+          msgEl.textContent = `${res.ok ? "✓" : "✕"} ${res.message}${res.latency_ms ? ` (${res.latency_ms}ms)` : ""}`;
+          msgEl.style.color = res.ok ? "#6ee7b7" : "#ff9494";
+        }
+      } catch (e) {
+        if (msgEl) {
+          msgEl.textContent = `✕ ${e.message}`;
+          msgEl.style.color = "#ff9494";
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
   const byKey = Object.fromEntries(data.items.map((x) => [x.key, x]));
   const sections = [
     {
-      title: "全局调度与交付",
+      title: "全局调度 · 视觉质检 · 访问安全",
       full: true,
       grid: true,
-      keys: ["default_provider", "max_concurrency", "usd_to_cny", "watermark_text", "enable_vision_qa", "vision_qa_model"],
+      keys: ["default_provider", "max_concurrency", "usd_to_cny", "watermark_text", "studio_access_password", "enable_vision_qa", "vision_qa_provider", "vision_qa_model"],
     },
     {
-      title: "OpenAI GPT Image（COS大特效 / 多图融合首选）",
+      title: "OpenAI GPT Image（复杂指令 / 局部编辑首选）",
       keys: ["openai_api_key", "openai_base_url", "openai_image_model", "openai_flat_cost_cny"],
     },
     {
-      title: "FLUX Edit · fal.ai（写实毛孔 / 胶片 / 高定首选）",
-      keys: ["fal_key", "fal_queue_base_url", "fal_flux_endpoint"],
+      title: "Google Gemini · Nano Banana（多图一致性 / 锁人锁物首选）",
+      keys: ["gemini_api_key", "gemini_base_url", "gemini_image_model", "gemini_flat_cost_cny"],
     },
     {
-      title: "Seedream · 火山方舟/Ark（电商 / 批量跑量）",
-      keys: ["ark_api_key", "ark_base_url", "seedream_model"],
+      title: "FLUX Edit · fal.ai（写实毛孔 / 胶片 / 高定质感）",
+      keys: ["fal_key", "fal_queue_base_url", "fal_flux_endpoint", "fal_flux_resolution", "fal_safety_tolerance"],
+    },
+    {
+      title: "Seedream · 火山方舟 / BytePlus（审美 / 4K 批量）",
+      keys: ["ark_api_key", "ark_base_url", "seedream_model", "seedream_resolution"],
+    },
+    {
+      title: "阿里百炼 · Qwen-Image / 万相 Wan（国内直连 / 中文渲染）",
+      keys: ["dashscope_api_key", "dashscope_base_url", "dashscope_image_model", "dashscope_flat_cost_cny"],
     },
     {
       title: "RunningHub · 云端 ComfyUI 工作流（锁脸 / Logo 回贴）",
@@ -1827,9 +1943,10 @@ async function loadSettings() {
   if (qaToggle) {
     qaToggle.addEventListener("change", () => {
       const hint = qaToggle.closest(".switch-row")?.querySelector(".muted");
-      if (hint) hint.textContent = qaToggle.checked ? "已开启（需配置 OpenAI Key）" : "已关闭（默认本地 CPU 质检）";
+      if (hint) hint.textContent = qaToggle.checked ? "已开启（失败时明确标出降级）" : "已关闭（默认本地 CPU 质检）";
     });
   }
+  window.dispatchEvent(new Event("settings-loaded"));
 }
 
 async function saveSettings() {

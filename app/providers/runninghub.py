@@ -96,7 +96,20 @@ class RunningHubProvider(RetouchProvider):
                         raise ProviderError(f"节点 {node_id} 素材上传失败，未提交生成")
                     uploaded[path] = name
                 node_info_list.append({"nodeId":node_id, "fieldName":"image", "fieldValue":uploaded[path]})
-            for binding in req.template.runninghub.bindings:
+            # Merge live blueprint bindings (if template references an edited blueprint)
+            # Priority: explicit graph_images > explicit template bindings > blueprint live bindings
+            merged_bindings = list(req.template.runninghub.bindings)
+            explicit_keys = {(str(b.node_id), b.field_name) for b in merged_bindings}
+            if not req.graph_images and req.template.workflow_ref:
+                from ..workflows import get_effective_bindings
+                for bp in get_effective_bindings(req.template.workflow_ref):
+                    key = (str(bp["node_id"]), str(bp["field_name"]))
+                    if key not in explicit_keys:
+                        explicit_keys.add(key)
+                        from ..models import RunningHubNodeBinding
+                        merged_bindings.append(RunningHubNodeBinding(**bp))
+
+            for binding in merged_bindings:
                 if binding.source == "input_image":
                     val: Any = uploaded_name
                 elif binding.source == "ref_image":

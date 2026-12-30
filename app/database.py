@@ -115,11 +115,38 @@ CREATE TABLE IF NOT EXISTS settings (
     value TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS diagnostic_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT DEFAULT '',
+    stage TEXT DEFAULT 'render',
+    ok INTEGER DEFAULT 0,
+    http_status INTEGER DEFAULT 0,
+    error_category TEXT DEFAULT '',
+    latency_ms INTEGER DEFAULT 0,
+    summary TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS share_links (
+    token TEXT PRIMARY KEY,
+    order_id TEXT NOT NULL,
+    label TEXT DEFAULT '客户选片链接',
+    watermark_text TEXT DEFAULT '',
+    unlocked INTEGER DEFAULT 0,
+    expires_at TEXT DEFAULT '',
+    client_note TEXT DEFAULT '',
+    confirmed_at TEXT DEFAULT '',
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE
+);
+
 CREATE INDEX IF NOT EXISTS idx_groups_order ON groups(order_id);
 CREATE INDEX IF NOT EXISTS idx_items_group ON items(group_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_order ON jobs(order_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_group ON jobs(group_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
+CREATE INDEX IF NOT EXISTS idx_shares_order ON share_links(order_id);
 """
 
 
@@ -170,6 +197,8 @@ class Database:
                 ("is_hero", "INTEGER DEFAULT 0"),
                 ("quality_override", "TEXT DEFAULT ''"),
                 ("fx_override", "TEXT DEFAULT ''"),
+                ("client_choice", "TEXT DEFAULT ''"),
+                ("client_note", "TEXT DEFAULT ''"),
             ):
                 if col_name not in job_cols:
                     conn.execute(f"ALTER TABLE jobs ADD COLUMN {col_name} {col_def}")
@@ -191,6 +220,8 @@ class Database:
         return effective
 
     def update_settings(self, values: Dict[str, str]) -> None:
+        from .auth import hash_password
+
         with self._lock, self.connect() as conn:
             for key, val in values.items():
                 if key not in SETTING_DEFS:
@@ -201,6 +232,32 @@ class Database:
                 # Ignore placeholder mask values echoed back from UI
                 if SETTING_DEFS[key]["secret"] and "****" in stripped:
                     continue
+                if key == "studio_access_password" and stripped and not stripped.startswith("pbkdf2_sha256$"):
+                    stripped = hash_password(stripped)
+                if key == "custom_channels_json":
+                    # Preserve existing api_key when UI sends back masked secrets
+                    existing_row = conn.execute("SELECT value FROM settings WHERE key='custom_channels_json'").fetchone()
+                    existing_keys: Dict[str, str] = {}
+                    if existing_row and existing_row["value"]:
+                        try:
+                            for old_ch in json.loads(existing_row["value"]):
+                                if isinstance(old_ch, dict) and old_ch.get("id"):
+                                    existing_keys[str(old_ch["id"])] = str(old_ch.get("api_key") or "")
+                        except ValueError:
+                            pass
+                    try:
+                        parsed = json.loads(stripped or "[]")
+                        if isinstance(parsed, list):
+                            for ch in parsed:
+                                if isinstance(ch, dict):
+                                    ck = str(ch.get("api_key") or "")
+                                    if ("****" in ck or ck == "") and str(ch.get("id")) in existing_keys and ck != "__CLEAR__":
+                                        ch["api_key"] = existing_keys[str(ch["id"])]
+                                    elif ck == "__CLEAR__":
+                                        ch["api_key"] = ""
+                            stripped = json.dumps(parsed, ensure_ascii=False)
+                    except ValueError:
+                        continue
                 conn.execute(
                     "INSERT INTO settings(key, value) VALUES (?, ?) "
                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
@@ -575,6 +632,149 @@ class Database:
             "jobs_failed": j["failed"] or 0,
             "jobs_approved": j["approved"] or 0,
         }
+
+    # ---------------- Diagnostics & Analytics ----------------
+    def add_diagnostic_log(
+        self,
+        *,
+        provider: str,
+        model: str = "",
+        stage: str = "render",
+        ok: bool = False,
+        http_status: int = 0,
+        error_category: str = "",
+        latency_ms: int = 0,
+        summary: str = "",
+    ) -> Dict[str, Any]:
+        ts = now_iso()
+        with self._lock, self.connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO diagnostic_logs(ts, provider, model, stage, ok, http_status, error_category, latency_ms, summary)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (ts, provider, model, stage, 1 if ok else 0, http_status, error_category, latency_ms, summary),
+            )
+            # Trim to latest 200 entries to prevent unbounded growth
+            conn.execute(
+                "DELETE FROM diagnostic_logs WHERE id NOT IN (SELECT id FROM diagnostic_logs ORDER BY id DESC LIMIT 200)"
+            )
+            row = conn.execute("SELECT * FROM diagnostic_logs WHERE id=?", (cur.lastrowid,)).fetchone()
+            return dict(row) if row else {}
+
+    def list_diagnostic_logs(self, limit: int = 40) -> List[Dict[str, Any]]:
+        with self._lock, self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM diagnostic_logs ORDER BY id DESC LIMIT ?",
+                (max(1, min(200, limit)),),
+            ).fetchall()
+            out = []
+            for r in rows:
+                d = dict(r)
+                d["ok"] = bool(d["ok"])
+                out.append(d)
+            return out
+
+    def get_provider_analytics(self) -> List[Dict[str, Any]]:
+        with self._lock, self.connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT
+                    provider,
+                    COUNT(*) AS total,
+                    SUM(CASE WHEN status='succeeded' THEN 1 ELSE 0 END) AS succeeded,
+                    SUM(CASE WHEN status='failed' THEN 1 ELSE 0 END) AS failed,
+                    SUM(CASE WHEN status='canceled' THEN 1 ELSE 0 END) AS canceled,
+                    COALESCE(AVG(CASE WHEN status='succeeded' AND duration_ms > 0 THEN duration_ms END), 0) AS avg_ms,
+                    COALESCE(AVG(CASE WHEN status='succeeded' THEN cost_cny END), 0) AS avg_cost_cny,
+                    COALESCE(SUM(cost_cny), 0) AS total_cost_cny
+                FROM jobs
+                GROUP BY provider
+                ORDER BY total DESC
+                """
+            ).fetchall()
+            out = []
+            for r in rows:
+                total = int(r["total"] or 0)
+                succ = int(r["succeeded"] or 0)
+                fail = int(r["failed"] or 0)
+                denom = max(1, succ + fail)
+                out.append(
+                    {
+                        "provider": r["provider"],
+                        "total": total,
+                        "succeeded": succ,
+                        "failed": fail,
+                        "canceled": int(r["canceled"] or 0),
+                        "success_rate_pct": round(100.0 * succ / denom, 1) if (succ + fail) else 0.0,
+                        "avg_ms": int(round(float(r["avg_ms"] or 0))),
+                        "avg_cost_cny": round(float(r["avg_cost_cny"] or 0), 3),
+                        "total_cost_cny": round(float(r["total_cost_cny"] or 0), 2),
+                    }
+                )
+            return out
+
+    # ---------------- Share Links (Client Self-Service H5) ----------------
+    def create_share_link(
+        self,
+        *,
+        token: str,
+        order_id: str,
+        label: str,
+        watermark_text: str,
+        unlocked: int,
+        expires_at: str,
+    ) -> Dict[str, Any]:
+        ts = now_iso()
+        with self._lock, self.connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO share_links(token, order_id, label, watermark_text, unlocked, expires_at, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (token, order_id, label, watermark_text, unlocked, expires_at, ts),
+            )
+            row = conn.execute("SELECT * FROM share_links WHERE token=?", (token,)).fetchone()
+            d = dict(row)
+            d["unlocked"] = bool(d["unlocked"])
+            return d
+
+    def get_share_link(self, token: str) -> Optional[Dict[str, Any]]:
+        with self._lock, self.connect() as conn:
+            row = conn.execute("SELECT * FROM share_links WHERE token=?", (token,)).fetchone()
+            if not row:
+                return None
+            d = dict(row)
+            d["unlocked"] = bool(d["unlocked"])
+            return d
+
+    def list_share_links_for_order(self, order_id: str) -> List[Dict[str, Any]]:
+        with self._lock, self.connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM share_links WHERE order_id=? ORDER BY created_at DESC",
+                (order_id,),
+            ).fetchall()
+            out = []
+            for r in rows:
+                d = dict(r)
+                d["unlocked"] = bool(d["unlocked"])
+                out.append(d)
+            return out
+
+    def update_share_link(self, token: str, fields: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        allowed = {"label", "watermark_text", "unlocked", "expires_at", "client_note", "confirmed_at"}
+        updates = {k: v for k, v in fields.items() if k in allowed and v is not None}
+        if not updates:
+            return self.get_share_link(token)
+        set_sql = ", ".join(f"{k}=?" for k in updates)
+        with self._lock, self.connect() as conn:
+            conn.execute(f"UPDATE share_links SET {set_sql} WHERE token=?", list(updates.values()) + [token])
+        return self.get_share_link(token)
+
+    def delete_share_link(self, token: str) -> bool:
+        with self._lock, self.connect() as conn:
+            cur = conn.execute("DELETE FROM share_links WHERE token=?", (token,))
+            return cur.rowcount > 0
 
     @staticmethod
     def _parse_job(row: Dict[str, Any]) -> Dict[str, Any]:

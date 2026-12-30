@@ -40,8 +40,8 @@ class TemplateSpec(BaseModel):
     difficulty: Literal["入门直出", "进阶特效", "高定爆款"] = "进阶特效"
     ref_guide: str = ""
     tags: List[str] = Field(default_factory=list)
-    default_provider: Literal["mock", "openai_gpt", "flux_fal", "seedream", "runninghub"] = "flux_fal"
-    recommended_providers: List[str] = Field(default_factory=lambda: ["flux_fal", "openai_gpt", "seedream"])
+    default_provider: Literal["mock", "openai_gpt", "gemini", "flux_fal", "seedream", "qwen_wan", "runninghub", "custom_api"] = "flux_fal"
+    recommended_providers: List[str] = Field(default_factory=lambda: ["flux_fal", "openai_gpt", "gemini", "seedream"])
     default_quality: Literal["low", "medium", "high"] = "medium"
     default_aspect_ratio: str = "3:4"
     default_fx_intensity: Literal["克制真实", "标准出片", "电影强化"] = "标准出片"

@@ -17,7 +17,34 @@ const button=(label,fn,cls='')=>{
   b.className=cls;b.textContent=label;b.onclick=fn
   return b
 }
-let data,selected,source,category='推荐',limit=24,busy=false,lastResult,catalogRequest
+function toast(msg, type='info'){
+  const box=document.getElementById('toast-container')
+  if(!box)return
+  const el=document.createElement('div')
+  el.className=`toast ${type}`
+  el.textContent=msg
+  box.append(el)
+  setTimeout(()=>el.remove(),3200)
+}
+function appConfirm(title, message, okLabel='确认'){
+  const dlg=document.getElementById('studio-confirm-modal')
+  if(!dlg)return Promise.resolve(true)
+  dlg.querySelector('#sc-title').textContent=title
+  dlg.querySelector('#sc-message').textContent=message
+  dlg.querySelector('#sc-ok').textContent=okLabel
+  return new Promise(resolve=>{
+    const done=()=>{
+      dlg.removeEventListener('close',done)
+      resolve(dlg.returnValue==='ok')
+    }
+    dlg.returnValue='cancel'
+    dlg.addEventListener('close',done)
+    dlg.showModal()
+  })
+}
+
+let data,selected,source,macro='featured',subGroup='all',limit=24,busy=false,lastResult,catalogRequest
+let activeEngine=localStorage.getItem('quick-engine')||''
 let retouchLevel='natural'
 const retouchTags=new Set(['brighten','clean_skin'])
 const RETOUCH_PRESET_TAGS={
@@ -58,9 +85,40 @@ $('retouch-tags')?.addEventListener('click',e=>{
   syncRetouchUI()
 })
 syncRetouchUI()
+
 const byId=id=>data.items.find(t=>t.id===id)
 const isHuman=t=>!['G','Y','I','U'].includes(t.group)
-const engine=()=>({openai_gpt:'GPT Image',seedream:'Seedream'})[data?.engine]
+const currentEngineObj=()=>{
+  if(!data?.engines?.length)return null
+  return data.engines.find(e=>e.id===activeEngine&&e.configured)
+    ||data.engines.find(e=>e.id===data.engine&&e.configured)
+    ||data.engines.find(e=>e.configured&&e.id!=='mock')
+    ||data.engines.find(e=>e.id==='mock')
+    ||null
+}
+function syncEngineSelect(){
+  const sel=$('engine')
+  if(!sel||!data?.engines)return
+  const picked=currentEngineObj()
+  if(picked)activeEngine=picked.id
+  sel.replaceChildren()
+  for(const e of data.engines){
+    const opt=new Option(
+      `${e.configured?'●':'○'} ${e.label}${e.configured?'':' (未配置)'}`,
+      e.id,
+      false,
+      e.id===activeEngine
+    )
+    opt.disabled=!e.configured
+    sel.append(opt)
+  }
+}
+$('engine')?.addEventListener('change',()=>{
+  activeEngine=$('engine').value
+  localStorage.setItem('quick-engine',activeEngine)
+  desk()
+})
+
 async function api(url,body){
   const form=body instanceof FormData
   const response=await fetch('/api/'+url,body?{method:'POST',headers:form?{}:{'Content-Type':'application/json'},body:form?body:JSON.stringify(body)}:{})
@@ -80,6 +138,7 @@ async function work(fn){
 }
 function desk(){
   if(!selected)return
+  const eng=currentEngineObj()
   $('name').textContent=selected.name
   $('code').textContent=selected.code
   $('desc').textContent=selected.summary
@@ -92,9 +151,13 @@ function desk(){
     W:'建议用双人合照，单人照不会自动添加伴侣。',
     Z:'支持单人或合照，人物脸部要清晰。'
   })[selected.group]||'建议上传五官清晰、遮挡少的人像。'
-  $('generate').disabled=!!data.engine&&!source
-  $('generate').textContent=data.engine?'生成 1 张':'设置图片 API'
-  $('price').textContent=data.engine?engine()+' · 使用云端额度，单次 1 张':'未配置图片 API，点击上方按钮设置。'
+  const ready=!!eng&&eng.configured
+  const isMock=eng?.id==='mock'
+  $('generate').disabled=ready&&!source
+  $('generate').textContent=ready?(isMock?'用 Mock 演示生成 1 张':'生成 1 张'):'前往配置图片 API'
+  $('price').textContent=ready
+    ?(isMock?'本地演示模式 · 零成本联调':'当前引擎：'+eng.label+' · 建议价 ¥'+Number(selected.price_cny||7.9).toFixed(1)+'/张')
+    :'未配置云端 API，点击上方按钮前往设置。'
   $('original').hidden=$('replace').hidden=!source
   $('empty').hidden=!!source
   if(source)$('original').src=media(source)
@@ -113,30 +176,83 @@ function list(){
   const term=$('search').value.trim().toLowerCase()
   const frequent=read('recent').map(byId).filter(Boolean)
   let items=data.items
-  if(term)items=items.filter(t=>[t.name,t.code,t.summary,t.keywords,data.groups[t.group]].join(' ').toLowerCase().includes(term))
-  else if(category==='推荐')items=data.featured.map(code=>items.find(t=>t.code===code)).filter(Boolean)
-  else if(category==='收藏')items=items.filter(t=>favorites.has(t.id))
-  else if(category==='最近')items=frequent
-  else if(category!=='全部')items=items.filter(t=>t.group===category)
+  if(term){
+    items=items.filter(t=>[t.name,t.code,t.summary,t.keywords,data.groups[t.group],t.macro_label].join(' ').toLowerCase().includes(term))
+  }else if(macro==='featured'){
+    items=data.featured.map(code=>items.find(t=>t.code===code)).filter(Boolean)
+  }else if(macro==='fav'){
+    items=items.filter(t=>favorites.has(t.id))
+  }else if(macro==='recent'){
+    items=frequent
+  }else if(macro!=='all'){
+    items=items.filter(t=>t.macro===macro)
+  }
+
+  // Primary row: clean unified macro categories (only 9 pills instead of 21!)
   $('filter').replaceChildren()
-  for(const id of ['推荐','收藏','最近','全部',...Object.keys(data.groups)]){
-    const b=button((id==='收藏'?'♡ ':'')+(data.groups[id]||id),()=>{
+  const macroTabs=[
+    ['featured',`★ 精选 (${data.featured.length})`],
+    ...(data.macros||[]).map(m=>[m.id,m.label]),
+    ['fav','♡ 收藏'],
+    ['recent','最近'],
+    ['all',`全部 (${data.items.length})`],
+  ]
+  for(const [id,label] of macroTabs){
+    const b=button(label,()=>{
       if(busy)return
-      category=id;limit=24;$('search').value='';list()
+      macro=id;subGroup='all';limit=24;$('search').value='';list()
     })
-    b.setAttribute('aria-pressed',!term&&category===id)
+    b.setAttribute('aria-pressed',!term&&macro===id)
     $('filter').append(b)
   }
-  $('count').textContent=term?'找到 '+items.length+' 款风格':'选风格，传照片，生成一张。共 '+data.items.length+' 款可选'
+
+  // Secondary contextual sub-group row only when browsing a specific macro category
+  let subBar=document.getElementById('q-subfilter')
+  if(!subBar){
+    subBar=document.createElement('div')
+    subBar.id='q-subfilter'
+    subBar.className='q-subfilter'
+    $('filter').after(subBar)
+  }
+  const availableSubs=!term&&!['featured','fav','recent','all'].includes(macro)
+    ?[...new Set(items.map(t=>t.group))]
+    :[]
+  if(availableSubs.length>1){
+    subBar.hidden=false
+    subBar.replaceChildren()
+    const allB=button('全部子项',()=>{subGroup='all';limit=24;list()})
+    allB.setAttribute('aria-pressed',subGroup==='all')
+    subBar.append(allB)
+    for(const gid of availableSubs){
+      const b=button(data.groups[gid]||gid,()=>{subGroup=gid;limit=24;list()})
+      b.setAttribute('aria-pressed',subGroup===gid)
+      subBar.append(b)
+    }
+    if(subGroup!=='all')items=items.filter(t=>t.group===subGroup)
+  }else{
+    subBar.hidden=true
+    subBar.replaceChildren()
+  }
+
+  $('count').textContent=term
+    ?`找到 ${items.length} 款风格`
+    :macro==='featured'
+      ?`当前展示精选爆款 ${items.length} 款（全库共 ${data.items.length} 款，可切换「全部」浏览）`
+      :`共 ${items.length} 款风格，传照片即可单张出图`
+
   $('list').replaceChildren()
   for(const t of items.slice(0,limit)){
     const card=document.createElement('article')
     card.dataset.id=t.id
     const choose=button('',()=>pick(t),'pick')
-    choose.innerHTML='<div class="q-art">'+(t.id==='easy_u03'?'<img alt="GPT Image 实测样片" src="/static/samples/chelsea-openai_gpt.webp">':cover(t))+'</div><div class="q-label"><small></small><strong></strong><span></span></div>'
-    choose.querySelector('small').textContent=t.code+' · '+data.groups[t.group]
-    choose.querySelector('strong').textContent=t.name
-    choose.querySelector('span').textContent=t.summary
+    const hasSample=!!t.sample_url
+    const artHtml=hasSample
+      ?`<img alt="${t.name} 实测样片" loading="lazy" src="${t.sample_url}"><span class="q-sample-tag real">样片</span>`
+      :`${cover(t)}<span class="q-sample-tag">示意</span>`
+    choose.innerHTML=`<div class="q-art">${artHtml}</div><div class="q-label"><small></small><strong></strong><span></span></div>`
+    choose.querySelector('.q-label small').textContent=`${t.code} · ${data.groups[t.group]||t.macro_label} · ¥${Number(t.price_cny||7.9).toFixed(1)}`
+    choose.querySelector('.q-label strong').textContent=t.name
+    choose.querySelector('.q-label span').textContent=t.summary
     choose.setAttribute('aria-pressed',selected?.id===t.id)
     const star=button(favorites.has(t.id)?'♥':'♡',()=>{
       if(favorites.has(t.id))favorites.delete(t.id);else favorites.add(t.id)
@@ -148,8 +264,8 @@ function list(){
   }
   $('more').hidden=items.length<=limit
   if(!items.length){
-    $('list').textContent=term?'没找到匹配项，换个关键词试试。':category==='收藏'?'点击风格卡的爱心，收藏常用模板。':'还没有使用记录。'
-    $('list').append(button('查看全部',()=>{category='全部';$('search').value='';list()}))
+    $('list').textContent=term?'没找到匹配项，换个关键词试试。':macro==='fav'?'点击风格卡的爱心，收藏常用模板。':'还没有使用记录。'
+    $('list').append(button('回到精选',()=>{macro='featured';subGroup='all';$('search').value='';list()}))
   }
 }
 async function load(){
@@ -157,7 +273,8 @@ async function load(){
   catalogRequest=api('quick/catalog')
   try{
     data=await catalogRequest
-    selected=byId(selected?.id)||data.items.find(t=>t.code==='R07')||data.items[0]
+    syncEngineSelect()
+    selected=byId(selected?.id)||data.items.find(t=>t.code==='S01')||data.items[0]
     list();desk()
   }catch(e){
     $('list').replaceChildren('模板加载失败。',button('重新加载',load))
@@ -192,22 +309,30 @@ document.addEventListener('paste',e=>{
 })
 const progressTracker=createProgressTracker($('progress'))
 $('generate').onclick=()=>work(async()=>{
-  if(!data.engine){nav('settings');return}
+  const eng=currentEngineObj()
+  if(!eng||!eng.configured){nav('settings');return}
   if(!source||!selected)return
   const req={
     source,
     template_id:selected.id,
-    engine:data.engine,
+    engine:eng.id,
     keep_pose:isHuman(selected)&&$('keep').checked,
     extra:$('note').value.trim(),
     retouch_level:isHuman(selected)?retouchLevel:'none',
     retouch_tags:isHuman(selected)?[...retouchTags]:[]
   }
-  if(!confirm('使用 '+engine()+' 生成 1 张「'+selected.name+'」？将发送当前照片和风格要求，可能产生费用。'))return
+  if(eng.id!=='mock'){
+    const ok=await appConfirm(
+      `确认生成 · ${selected.name}`,
+      `将使用「${eng.label}」处理当前照片并生成 1 张成片，会消耗对应云端额度。`,
+      '立即生成'
+    )
+    if(!ok)return
+  }
   status('')
   progressTracker.start({
     sourceUrl:media(source),
-    engineLabel:engine(),
+    engineLabel:eng.label,
     title:selected.name
   })
   try{
@@ -251,6 +376,17 @@ export async function openResult(f,opts={}){
   }
   $('reuse').disabled=plan.quick&&!data?.items.some(t=>t.id===plan.template_id)
   $('reuse').textContent=plan.quick?'再用这套':'载入原配方'
+  const setSampleBtn=$('set-sample')
+  if(setSampleBtn){
+    setSampleBtn.hidden=!plan.template_id
+    setSampleBtn.onclick=async()=>{
+      try{
+        await api(`templates/${plan.template_id}/sample`,{source_type:'series',source_id:f.id})
+        toast('已设为该模板的真实样片封面！','success')
+        await load()
+      }catch(e){toast(e.message,'err')}
+    }
+  }
   openResultStudio({
     f,
     plan,
@@ -271,7 +407,7 @@ $('reuse').onclick=()=>{
     window.dispatchEvent(new CustomEvent('director-reuse',{detail:lastResult}))
     return
   }
-  category='全部';$('search').value='';source=plan.source
+  macro='all';subGroup='all';$('search').value='';source=plan.source
   nav('quick');pick(byId(plan.template_id),false)
   $('note').value=plan.quick?plan.notes.split('。').slice(1).join('。'):''
   if(plan.quick)$('keep').checked=plan.framing.startsWith('优先保留')
@@ -290,7 +426,7 @@ async function history(){
     $('history').replaceChildren()
     if(!items.length)$('history').textContent='生成的作品会保存在这里。'
     for(const f of items){
-      const b=button('',()=>openResult(f).catch(e=>alert(e.message)),'q-work')
+      const b=button('',()=>openResult(f).catch(e=>toast(e.message,'err')),'q-work')
       const img=new Image();img.src=media(f.id);img.loading='lazy';img.alt='查看成片'
       const meta=document.createElement('div');meta.className='q-work-meta'
       const label=document.createElement('strong')

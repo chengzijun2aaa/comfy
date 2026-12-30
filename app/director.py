@@ -1,4 +1,5 @@
 """Local composition and inspection. Rendering can also be invoked by the studio graph."""
+import hashlib
 import io
 import asyncio
 import json
@@ -10,15 +11,16 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
 from PIL import Image, ImageEnhance, ImageOps, ImageFilter, ImageChops
-from pydantic import BaseModel, Field, ConfigDict, model_validator
+from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
 
 from . import series
 from .control_graphs import build, defaults, graph_id, uses_pose, LOOKS, NEGATIVE, TITLES, MODES
 from .database import db
+from .diagnostics import classify_error, record_event
 from .models import RunningHubConfig, RunningHubNodeBinding
 from .postprocess import render_compare_bytes, render_watermarked_bytes
-from .providers import ProviderRequest, get_provider
+from .providers import ProviderRequest, get_provider, is_valid_provider_id, provider_status_list
 from .providers.base import aspect_ratio_to_openai_size
 from .qa import photo_review
 from .templates import templates
@@ -95,7 +97,7 @@ class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid")
     flow: Literal["portrait","daily","product"]
     mode: Literal["auto","edit","compose"]
-    engine: Literal["openai_gpt","seedream","runninghub"]
+    engine: str
     workflow_id: str = Field(default="", pattern=r"^[a-zA-Z0-9_-]{0,100}$")
     source: series.Id
     mask: series.Id | None = None
@@ -130,10 +132,17 @@ class Plan(BaseModel):
     mix: Mix | None = None
     retouch: series.Text = ""
 
+    @field_validator("engine")
+    @classmethod
+    def check_engine(cls, v: str) -> str:
+        if not is_valid_provider_id(v):
+            raise ValueError("不支持的生成引擎")
+        return v
+
     @model_validator(mode="after")
     def validate_auto(self):
         if self.mode=="auto" and (self.engine=="runninghub" or self.mask or self.quick):
-            raise ValueError("整图创作仅支持 GPT Image 和 Seedream，无需蒙版")
+            raise ValueError("整图创作不支持 RunningHub 节点流或蒙版，请选择图片 API / 自定义渠道 / Mock")
         if self.mix and (self.quick or self.mix.template_id==self.template_id):
             raise ValueError("请选择不同的主预设与搭配预设")
         return self
@@ -221,9 +230,17 @@ class Plan(BaseModel):
 @router.get("/catalog")
 def catalog():
     settings = db.get_effective_settings()
-    return dict(engines={k:bool(settings.get(field,"").strip()) for k,field in
-                         [("runninghub","runninghub_api_key"),("openai_gpt","openai_api_key"),("seedream","ark_api_key")]},
-                models={"seedream":settings["seedream_model"],"openai_gpt":settings["openai_image_model"]},
+    statuses = provider_status_list(settings, include_custom_channels=True)
+    engines_map = {str(p["id"]): bool(p["configured"]) for p in statuses}
+    return dict(engines=engines_map,
+                engine_list=statuses,
+                models={
+                    "seedream": settings["seedream_model"],
+                    "openai_gpt": settings["openai_image_model"],
+                    "gemini": settings["gemini_image_model"],
+                    "flux_fal": settings["fal_flux_endpoint"],
+                    "qwen_wan": settings["dashscope_image_model"],
+                },
                 natural=NATURAL,negative=NEGATIVE,templates=[preset(t) for t in templates.list_all()],
                 defaults={graph_id(f,m):defaults(f,m) for f in TITLES for m in MODES})
 
@@ -585,6 +602,8 @@ def finish(p, draft, mask, data, model, task, cost=0, action="directed"):
 
 def reuse(p,settings):
     """Use prior completed jobs only. No retries or surprise duplicate requests."""
+    if p.engine == "mock":
+        return None
     for item in recent(80):
         if item["action"]!="directed":
             continue
@@ -595,12 +614,42 @@ def reuse(p,settings):
             continue
         if p.engine=="seedream" and result.get("model")!=settings.get("seedream_model"):
             continue
+        if p.engine=="gemini" and result.get("model")!=settings.get("gemini_image_model"):
+            continue
+        if p.engine=="qwen_wan" and result.get("model")!=settings.get("dashscope_image_model"):
+            continue
+        if p.engine=="flux_fal" and result.get("model")!=settings.get("fal_flux_endpoint"):
+            continue
         return {**result,"reused":True}
 
 
-inflight=asyncio.Lock()
+# Multi-slot concurrency (deduplicates identical concurrent plans instead of blocking all users)
+_active_plans: set[str] = set()
+_render_semaphore_size = 0
+_render_semaphore: asyncio.Semaphore | None = None
+inflight = asyncio.Lock()  # retained for backwards compatibility if referenced externally
+
+
+def _get_semaphore() -> asyncio.Semaphore:
+    global _render_semaphore, _render_semaphore_size
+    settings = db.get_effective_settings()
+    try:
+        desired = max(1, min(8, int(settings.get("max_concurrency") or 3)))
+    except ValueError:
+        desired = 3
+    if _render_semaphore is None or (_render_semaphore_size != desired and not _active_plans):
+        _render_semaphore = asyncio.Semaphore(desired)
+        _render_semaphore_size = desired
+    return _render_semaphore
+
+
+def active_render_count() -> int:
+    return len(_active_plans)
+
+
 _render_state={
     "active": False,
+    "active_count": 0,
     "stage": "idle",
     "label": "",
     "percent": 0,
@@ -611,7 +660,8 @@ _render_state={
 
 
 def _set_progress(stage: str, label: str, percent: int, active: bool = True, engine: str | None = None, source: str | None = None):
-    _render_state["active"] = active
+    _render_state["active"] = active or bool(_active_plans)
+    _render_state["active_count"] = len(_active_plans)
     _render_state["stage"] = stage
     _render_state["label"] = label
     _render_state["percent"] = percent
@@ -624,23 +674,33 @@ def _set_progress(stage: str, label: str, percent: int, active: bool = True, eng
 @router.get("/progress")
 def render_progress():
     elapsed = int((time.time() - _render_state["started_at"]) * 1000) if _render_state["active"] and _render_state["started_at"] else 0
-    return {**_render_state, "elapsed_ms": elapsed}
+    return {**_render_state, "active_count": len(_active_plans), "elapsed_ms": elapsed}
 
 
 @router.post("/render")
 async def render(p:Plan):
-    if inflight.locked():
-        raise HTTPException(409,"已有单张任务正在运行，请等它完成，未重复提交")
-    async with inflight:
-        _render_state["started_at"] = time.time()
-        _set_progress("preparing", "正在准备素材与保护区…", 12, active=True, engine=p.engine, source=p.source)
-        try:
-            res = await render_one(p)
-            _set_progress("done", "生图完成，正在载入对比视图…", 100, active=False)
-            return res
-        except Exception:
-            _set_progress("error", "生成未完成", 0, active=False)
-            raise
+    plan_sig = hashlib.sha256(p.model_dump_json().encode("utf-8")).hexdigest()[:16]
+    if plan_sig in _active_plans:
+        raise HTTPException(409,"相同原图与参数正在生成中，请勿重复提交")
+    sem = _get_semaphore()
+    if sem.locked():
+        raise HTTPException(409,"当前并发槽位已满，请等待一张完成后再试")
+    _active_plans.add(plan_sig)
+    try:
+        async with sem:
+            _render_state["started_at"] = time.time()
+            _set_progress("preparing", "正在准备素材与保护区…", 12, active=True, engine=p.engine, source=p.source)
+            try:
+                res = await render_one(p)
+                _set_progress("done", "生图完成，正在载入对比视图…", 100, active=False)
+                return res
+            except Exception:
+                _set_progress("error", "生成未完成", 0, active=False)
+                raise
+    finally:
+        _active_plans.discard(plan_sig)
+        _render_state["active"] = bool(_active_plans)
+        _render_state["active_count"] = len(_active_plans)
 
 
 async def render_one(p:Plan, *, intermediate=False):
@@ -681,20 +741,41 @@ async def render_one(p:Plan, *, intermediate=False):
         if p.engine=="runninghub":
             req.graph_images=files
             tpl.runninghub.bindings=bindings(nodes)
-        elif not single and not whole and p.engine=="openai_gpt":
+        elif not single and not whole and p.engine in ("openai_gpt", "flux_fal", "gemini", "qwen_wan"):
             req.mask_path=files["2"]
         else:
             req.extra_image_paths=list(files.values())[1:]
+        t0 = time.perf_counter()
         try:
             _set_progress("calling_provider", "正在云端模型推理渲染中…", 42, active=True)
             result=await provider.run(req)
         except Exception as exc:
+            # Record ONLY sanitized category + HTTP status code (never raw upstream text or secrets)
+            err_cat, http_status = classify_error(exc)
+            record_event(
+                provider=p.engine,
+                model="",
+                stage="quick" if p.quick else "director",
+                ok=False,
+                http_status=http_status,
+                error_category=err_cat,
+                latency_ms=int((time.perf_counter() - t0) * 1000),
+            )
             reason = str(exc).lower()
             if any(flag in reason for flag in ("authenticationerror","key status is not active","http 401","http 403")):
                 raise HTTPException(502, "模型通道鉴权失败，请核对密钥状态、模型权限和服务商通道。未自动重试。") from exc
             if "http 429" in reason:
                 raise HTTPException(502, "模型通道限流或额度不足，请核对账户。未自动重试。") from exc
             raise HTTPException(502, "生成请求未完成，请检查云端任务记录、工作流 ID 或模型权限。未自动重试或切换引擎。") from exc
+        record_event(
+            provider=p.engine,
+            model=result.model,
+            stage="quick" if p.quick else "director",
+            ok=True,
+            http_status=200,
+            latency_ms=int((time.perf_counter() - t0) * 1000),
+            summary="单图生成完成",
+        )
     _set_progress("finishing", "正在进行边缘融合与画质收尾…", 84, active=True)
     return await run_in_threadpool(finish,p,draft,mask,result.image_bytes,result.model,result.remote_task_id,result.cost_usd,
                                    "stage" if intermediate else "directed")

@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/styles.css?v=20261229b" />
   <link rel="stylesheet" href="/static/director.css" />
   <link rel="stylesheet" href="/static/quick.css" />
-  <link rel="stylesheet" href="/static/studio-modern.css?v=20261229c" />
+  <link rel="stylesheet" href="/static/studio-modern.css?v=20261230d" />
   <link rel="stylesheet" href="/static/production.css" />
 </head>
 <body>
@@ -151,6 +151,10 @@
                   </div>
                 </div>
                 <details><summary>补充要求（选填）</summary><textarea maxlength="240" id="q-note" placeholder="例如，不要改变发型，光线柔和一点"></textarea></details>
+                <div class="q-engine-row">
+                  <label for="q-engine">出图引擎</label>
+                  <select id="q-engine" aria-label="选择出图引擎"></select>
+                </div>
                 <button id="q-generate" disabled>生成 1 张</button>
                 <p id="q-price"></p>
               </fieldset>
@@ -219,6 +223,7 @@
               <button type="button" class="rs-btn-secondary" id="q-compare">按住看原图</button>
               <button type="button" class="rs-btn-secondary" id="q-reuse">再用这套</button>
               <button type="button" class="rs-btn-secondary" id="q-refine">局部精修</button>
+              <button type="button" class="rs-btn-secondary" id="q-set-sample">设为模板样片</button>
             </div>
             <div class="rs-actions-group">
               <a class="rs-btn-secondary" id="rs-dl-compare" download="前后对比图.jpg">下载对比图</a>
@@ -257,24 +262,32 @@
             <p class="muted">选择「自由创作」套用预设，上传主图即可生成。选择「开单」进入批量接单工作台。</p>
           </div>
           <div class="header-actions">
-            <button class="btn" id="btn-copy-menu">📋 复制选片报价单</button>
+            <button class="btn" id="btn-copy-menu">📋 复制精选菜单 (32款)</button>
+            <button class="btn" id="btn-copy-menu-all">复制全库菜单</button>
             <button class="btn" id="btn-reload-templates">↻ 重载 YAML</button>
             <button class="btn btn-primary" id="btn-new-template">+ 新建模板</button>
           </div>
         </div>
 
         <div class="tpl-toolbar">
-          <div class="filter-bar" id="tpl-category-bar"></div>
+          <div class="filter-bar" id="tpl-scope-bar">
+            <button class="chip active" data-scope="featured">★ 爆款精选 <span class="chip-count" id="tpl-featured-count">32</span></button>
+            <button class="chip" data-scope="all">全部风格 <span class="chip-count" id="tpl-all-count">180</span></button>
+          </div>
           <div class="search-wrap">
-            <input id="tpl-search" type="search" placeholder="搜索模板：如 战损、敦煌、漫展、CCD、极光、雪景、毛孔…" />
+            <input id="tpl-search" type="search" placeholder="搜索模板：如 白棚、战损、敦煌、CCD、极光、萌宠…" />
           </div>
         </div>
 
+        <div class="filter-bar" id="tpl-category-bar" style="margin-bottom:8px;"></div>
         <div class="subfilter-bar hidden" id="tpl-subcategory-bar"></div>
 
         <div class="tpl-result-meta" id="tpl-result-meta"></div>
 
         <div class="template-grid" id="template-grid"></div>
+        <div style="text-align:center;margin:20px 0;">
+          <button class="btn hidden" id="btn-tpl-more">加载更多模板</button>
+        </div>
       </section>
 
       <!-- 视图 3：可视化工作流管线 (ComfyUI JSON 蓝图 + 自动节点解析 + 绑定) -->
@@ -283,10 +296,11 @@
       <section class="view" id="view-workflows">
         <div class="page-header">
           <div>
-            <h1>ComfyUI 蓝图与节点绑定</h1>
+            <h1>ComfyUI 可编辑蓝图编辑器</h1>
             <p class="muted">
-              透明区分两种执行路径：<strong>未填 RunningHub ID 时</strong>走「原图+参考图 → 生图 API → 本地光学收尾」；
-              <strong>导入并绑定 ComfyUI API JSON 后</strong>即可切到 <code>runninghub</code> 真节点管线（支持自动识别 LoadImage / Prompt / Seed 节点 ID）。
+              点击画布上任意节点即可<strong>直接改参数、改连线、增删节点与绑定规则</strong>。
+              保存后，<strong>RunningHub 云端工作流会自动把你改过的参数生成 <code>nodeInfoList</code> 注入执行</strong>；
+              若走单步生图 API，请使用「打开自由创作管线」编辑并运行实际步骤。
             </p>
           </div>
           <div class="header-actions">
@@ -397,19 +411,20 @@
 
         <div class="settings-layout">
           <div class="card">
-            <h3>引擎连接状态</h3>
+            <h3>引擎连接状态（点击按钮可无成本测连通）</h3>
             <div class="provider-cards" id="settings-provider-cards"></div>
           </div>
 
           <form id="settings-form" class="settings-groups"></form>
 
+          <div id="settings-extra-root" class="settings-extra-root"></div>
+
           <div class="card tip-card">
-            <h3>小红书 & COS 高溢价打法建议</h3>
+            <h3>主流生图通道分工建议</h3>
             <ul class="tip-list">
-              <li><strong>零成本联调</strong>：先保持默认引擎为 <code>mock</code>，跑通「多组传图 → 挂参考图 → 特效强度 → 滑块对比 → 水印预览 → 导出 ZIP」全流程。</li>
-              <li><strong>分工最省钱出效果</strong>：<code>COS 仙侠/战损/大场景特效/多图融合</code> 优先用 <code>openai_gpt</code>；<code>写实毛孔/胶片人像/敦煌质感/高定影棚</code> 优先用 <code>flux_fal</code>；<code>电商换景/圣诞节批量</code> 用 <code>seedream</code>；<code>锁脸/Logo 绝对回贴</code> 走 <code>runninghub</code>。</li>
-              <li><strong>差异化杀手锏</strong>：在接单工作台每个分组内上传 1 张<strong>目标场景/法阵/氛围参考图</strong>，再把「特效强度」切到 <code>电影强化</code>，效果远超别人干巴巴的文字提示词。</li>
-              <li><strong>小红书引流</strong>：模板库右上角点「复制选片报价单」直接发客户报编号点菜；每张成片自动生成「前后并排对比图」，发帖直接用放大毛孔/场景前后的反差图。</li>
+              <li><strong>零成本联调</strong>：先选 <code>mock</code> 跑通「选风格 → 上传 → 对比 → 水印 → 客户选片 H5 → 导出」。</li>
+              <li><strong>主流通道分工</strong>：<code>Gemini (Nano Banana)</code> 锁人锁物与多图一致性强；<code>OpenAI GPT Image</code> 复杂指令合成与局部编辑强；<code>FLUX (fal.ai)</code> 真实毛孔/胶片光影佳；<code>Seedream</code> 审美与 4K 批量友好；<code>阿里 Qwen/Wan</code> 国内直连稳、中文渲染强；<code>RunningHub</code> 用于 ComfyUI 专属 LoRA/ControlNet。</li>
+              <li><strong>聚合中转扩展</strong>：在下方「自定义多渠道」可任意添加 OneAPI / NewAPI / OpenRouter / 硅基流动等渠道，保存后全站一键切换。</li>
             </ul>
           </div>
         </div>
@@ -458,12 +473,24 @@
     </div>
   </div>
 
+  <dialog id="studio-confirm-modal" class="studio-dialog">
+    <form method="dialog" class="se-dlg-form">
+      <h3 id="sc-title">确认操作</h3>
+      <p id="sc-message" class="muted" style="font-size:13px;line-height:1.6;margin:0;"></p>
+      <div class="se-dlg-actions">
+        <button type="submit" value="cancel" class="btn">取消</button>
+        <button type="submit" value="ok" class="btn btn-primary" id="sc-ok">确认</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="toast-container" id="toast-container"></div>
 
-  <script type="module" src="/static/app.js?v=quick1"></script>
-  <script type="module" src="/static/quick.js"></script>
-  <script type="module" src="/static/director.js"></script>
-  <script type="module" src="/static/series.js"></script>
-  <script type="module" src="/static/production.js"></script>
+  <script type="module" src="/static/app.js?v=20261230d"></script>
+  <script type="module" src="/static/quick.js?v=20261230b"></script>
+  <script type="module" src="/static/director.js?v=20261230"></script>
+  <script type="module" src="/static/series.js?v=20261230"></script>
+  <script type="module" src="/static/production.js?v=20261230"></script>
+  <script type="module" src="/static/settings-extra.js?v=20261230"></script>
 </body>
 </html>

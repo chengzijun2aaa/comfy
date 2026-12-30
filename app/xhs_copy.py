@@ -18,6 +18,9 @@ CATEGORY_HASHTAGS: Dict[str, List[str]] = {
 
 def generate_xhs_content_kit(order: Dict[str, Any], templates_used: List[TemplateSpec]) -> Dict[str, Any]:
     """Generate ready-to-post Xiaohongshu viral titles, body, hashtags, and pinned comment CTA."""
+    from .templates import FEATURED_CODES, templates as registry
+    featured_count = len(FEATURED_CODES)
+    total_count = len(registry.list_all())
     primary = templates_used[0] if templates_used else None
     cat = primary.category if primary else "portrait"
     hook = (primary.viral_hook if primary and primary.viral_hook else "告别塑料感！手机废片秒变真实电影级大片")
@@ -45,7 +48,7 @@ def generate_xhs_content_kit(order: Dict[str, Any], templates_used: List[Templat
         f"2️⃣ 真实光影融合：{vfx_line}，把环境反光和接触阴影真正打到人物/产品边缘\n"
         f"3️⃣ 电影光学收尾：不拉死白磨皮，保留自然颗粒和肤质通透过渡\n\n"
         f"👉 左滑/放大看细节对比，这组你给打几分？\n"
-        f"需要看 52 套模板选片菜单（报编号直出，支持带 1 张参考图定制场景），评论区扣【{primary.code if primary else '菜单'}】发你参考~"
+        f"需要看 {featured_count} 款主推精选菜单（全库 {total_count} 款可选，支持带参考图定制场景），评论区扣【{primary.code if primary else '菜单'}】发你参考~"
     )
 
     tags = CATEGORY_HASHTAGS.get(cat, CATEGORY_HASHTAGS["portrait"])

@@ -1,6 +1,6 @@
 
 const kinds={ai:'主预设生成',style:'搭配预设生成',tone:'基础调色',detail:'细节锐化',blend:'双路融合',resize:'本地放大'}
-const engines={openai_gpt:'GPT Image',seedream:'Seedream',runninghub:'RunningHub'}
+const engines={mock:'Mock 演示',openai_gpt:'GPT Image',gemini:'Gemini',flux_fal:'FLUX (fal.ai)',seedream:'Seedream',qwen_wan:'Qwen/Wan',runninghub:'RunningHub'}
 const states={running:'处理中',pending:'等待',bypass:'跳过',cached:'复用',failed:'失败',paused:'已暂停',done:'完成',interrupted:'中断'}
 const opt=(v,t,sel)=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`
 const url=id=>'/api/series/image/'+id

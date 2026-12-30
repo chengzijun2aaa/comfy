@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>客户自助选片 · AI 视觉工坊</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      background: #0c0f14; color: #eef2f8; padding-bottom: 96px;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20; background: rgba(12,15,20,.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid #242b38; padding: 14px 18px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .mark {
+      width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+      background: linear-gradient(135deg,#3c8cff,#2dd49f); color: #091018; font-weight: 800; font-size: 14px;
+    }
+    header h1 { margin: 0; font-size: 16px; }
+    header small { color: #96a2b6; font-size: 12px; display: block; }
+    .badge {
+      padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid #2f3a4f; background: #171d29; color: #a9c7ff;
+    }
+    .badge.ok { background: #123124; border-color: #216e4c; color: #6ee7b7; }
+    main { width: min(1160px, 100%); margin: 0 auto; padding: 18px; }
+    .group { margin-bottom: 26px; }
+    .group h2 { font-size: 15px; margin: 0 0 12px; color: #dbe5f6; display: flex; align-items: center; gap: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 14px; }
+    .card {
+      background: #141923; border: 1px solid #262e3e; border-radius: 14px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .card.selected { border-color: #34d399; box-shadow: 0 0 0 1px #34d399; }
+    .card.revision { border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; }
+    .img-wrap { position: relative; aspect-ratio: 3/4; background: #090b0f; cursor: pointer; }
+    .img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .img-tag {
+      position: absolute; left: 8px; top: 8px; background: rgba(0,0,0,.65);
+      color: #fff; font-size: 11px; padding: 3px 8px; border-radius: 6px;
+    }
+    .card-body { padding: 12px; display: grid; gap: 8px; }
+    .fname { font-size: 12.5px; color: #a7b3c7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    button, .dl-btn {
+      font: inherit; font-size: 12.5px; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+      border: 1px solid #30394d; background: #1c2330; color: #e6ecf6; text-decoration: none; text-align: center;
+    }
+    button.active-sel { background: #11432e; border-color: #2ecc8f; color: #8af5c6; font-weight: 600; }
+    button.active-rev { background: #46300e; border-color: #f59e0b; color: #fde68a; font-weight: 600; }
+    textarea, input {
+      width: 100%; background: #0e1218; border: 1px solid #2d3648; color: #eef2f8;
+      border-radius: 8px; padding: 7px 9px; font-size: 12.5px; font-family: inherit;
+    }
+    .bar {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: rgba(16,20,28,.96); backdrop-filter: blur(12px);
+      border-top: 1px solid #2b3344; padding: 12px 18px;
+    }
+    .bar-inner {
+      width: min(1160px, 100%); margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    }
+    .primary { background: #377ce0; border: 0; color: #fff; font-weight: 600; padding: 10px 18px; }
+    .green { background: #16a34a; border: 0; color: #fff; font-weight: 600; padding: 10px 18px; }
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,.86); z-index: 50;
+      display: none; place-items: center; padding: 16px;
+    }
+    .modal.open { display: grid; }
+    .modal-box { max-width: min(92vw, 900px); max-height: 92vh; background: #121720; border: 1px solid #30394d; border-radius: 14px; padding: 12px; display: grid; gap: 10px; }
+    .modal-box img { max-width: 100%; max-height: 75vh; object-fit: contain; border-radius: 8px; }
+    .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .status { font-size: 12.5px; color: #7dd3fc; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">AR</div>
+      <div>
+        <h1 id="order-title">正在加载选片…</h1>
+        <small id="order-sub"></small>
+      </div>
+    </div>
+    <span class="badge" id="unlock-badge">水印预览模式</span>
+  </header>
+  <main id="content"></main>
+  <div class="bar">
+    <div class="bar-inner">
+      <div>
+        <strong id="sel-count">已选 0 张</strong>
+        <span class="status" id="bar-status" style="margin-left:10px"></span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input id="global-note" placeholder="整体备注（选填）" style="width:200px" />
+        <button class="primary" id="btn-confirm">确认选片结果</button>
+        <a class="dl-btn green" id="btn-download" hidden>下载无水印原图 ZIP</a>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="preview-modal">
+    <div class="modal-box">
+      <div class="tabs" id="modal-tabs"></div>
+      <img id="modal-img" alt="预览图" />
+      <div style="display:flex;justify-content:center;gap:10px">
+        <a class="dl-btn" id="modal-dl" hidden target="_blank" download>下载该张原图</a>
+        <button id="modal-close">关闭</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const token = location.pathname.split('/').filter(Boolean).pop();
+    let data = null;
+    const api = async (path, opts) => {
+      const r = await fetch(path, opts);
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw Error(d.detail || '操作失败');
+      }
+      return r.json();
+    };
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    function updateCounts() {
+      let sel = 0, rev = 0;
+      document.querySelectorAll('[data-choice]').forEach(el => {
+        if (el.dataset.choice === 'selected') sel++;
+        if (el.dataset.choice === 'revision') rev++;
+      });
+      document.getElementById('sel-count').textContent = `已选 ${sel} 张` + (rev ? ` · 需微调 ${rev} 张` : '');
+    }
+    function openModal(job) {
+      const m = document.getElementById('preview-modal');
+      const img = document.getElementById('modal-img');
+      const tabs = document.getElementById('modal-tabs');
+      const dl = document.getElementById('modal-dl');
+      const modes = [
+        {label: data.unlocked ? '高清原图' : '水印样片', url: data.unlocked && job.output_url ? job.output_url : job.preview_url},
+        {label: '前后对比', url: job.compare_url},
+        {label: '原图', url: job.original_url},
+      ];
+      tabs.innerHTML = modes.map((x, i) => `<button type="button" data-url="${esc(x.url)}" class="${i===0?'active-sel':''}">${esc(x.label)}</button>`).join('');
+      img.src = modes[0].url;
+      tabs.querySelectorAll('button').forEach(b => b.onclick = () => {
+        tabs.querySelectorAll('button').forEach(x => x.classList.remove('active-sel'));
+        b.classList.add('active-sel');
+        img.src = b.dataset.url;
+      });
+      if (data.unlocked && job.output_url) { dl.hidden = false; dl.href = job.output_url; } else dl.hidden = true;
+      m.classList.add('open');
+    }
+    document.getElementById('modal-close').onclick = () => document.getElementById('preview-modal').classList.remove('open');
+    document.getElementById('preview-modal').onclick = e => { if (e.target.id === 'preview-modal') e.currentTarget.classList.remove('open'); };
+
+    async function load() {
+      try {
+        data = await api(`/api/share/${token}`);
+      } catch (e) {
+        document.getElementById('order-title').textContent = '链接不可用';
+        document.getElementById('content').innerHTML = `<p style="color:#ff9494;text-align:center;padding:60px 0">${esc(e.message)}</p>`;
+        document.querySelector('.bar').hidden = true;
+        return;
+      }
+      document.getElementById('order-title').textContent = data.order_name;
+      document.getElementById('order-sub').textContent = `${data.label}${data.expires_at ? ' · 有效期至 ' + data.expires_at.slice(0,10) : ''}`;
+      const badge = document.getElementById('unlock-badge');
+      badge.textContent = data.unlocked ? '✓ 已解锁高清原图' : '水印样片预览（确认尾款后解锁原图）';
+      badge.classList.toggle('ok', data.unlocked);
+      const dlBtn = document.getElementById('btn-download');
+      if (data.unlocked && data.download_url) { dlBtn.hidden = false; dlBtn.href = data.download_url; }
+      if (data.client_note) document.getElementById('global-note').value = data.client_note;
+      if (data.confirmed_at) document.getElementById('bar-status').textContent = `已于 ${data.confirmed_at.slice(0,16).replace('T',' ')} 提交确认`;
+
+      const jobMap = {};
+      const html = (data.groups || []).map(g => {
+        const cards = g.items.flatMap(it => it.jobs.map(jb => {
+          jobMap[jb.id] = jb;
+          const src = data.unlocked && jb.output_url ? jb.output_url : jb.preview_url;
+          const cls = jb.client_choice === 'selected' ? 'selected' : (jb.client_choice === 'revision' ? 'revision' : '');
+          return `<article class="card ${cls}" data-jid="${esc(jb.id)}" data-choice="${esc(jb.client_choice)}">
+            <div class="img-wrap" data-open="${esc(jb.id)}">
+              <img src="${esc(src)}" loading="lazy" alt="${esc(it.filename)}" />
+              <span class="img-tag">${data.unlocked ? '无水印原图' : '水印样片'} · #${jb.variant_index}</span>
+            </div>
+            <div class="card-body">
+              <div class="fname">${esc(it.filename)}</div>
+              <div class="btns">
+                <button type="button" data-pick="selected" class="${jb.client_choice==='selected'?'active-sel':''}">✓ 满意选定</button>
+                <button type="button" data-pick="revision" class="${jb.client_choice==='revision'?'active-rev':''}">✎ 需要微调</button>
+              </div>
+              <input data-note placeholder="备注需求（如：肤色再暖一点）" value="${esc(jb.client_note)}" />
+            </div>
+          </article>`;
+        })).join('');
+        return `<section class="group"><h2>${esc(g.name)} <small style="color:#8f9bb0">${esc(g.style_name)}</small></h2><div class="grid">${cards}</div></section>`;
+      }).join('');
+      document.getElementById('content').innerHTML = html || '<p style="text-align:center;color:#95a1b6;padding:60px 0">暂无已完成的样片，请稍后再来查看。</p>';
+      updateCounts();
+
+      document.querySelectorAll('.card').forEach(card => {
+        const jid = card.dataset.jid;
+        const noteEl = card.querySelector('[data-note]');
+        card.querySelector('[data-open]').onclick = () => openModal(jobMap[jid]);
+        const saveChoice = async (choice) => {
+          const next = (card.dataset.choice === choice) ? '' : choice;
+          await api(`/api/share/${token}/select`, {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({job_id: jid, choice: next, note: noteEl.value}),
+          });
+          card.dataset.choice = next;
+          card.classList.toggle('selected', next === 'selected');
+          card.classList.toggle('revision', next === 'revision');
+          card.querySelector('[data-pick="selected"]').classList.toggle('active-sel', next === 'selected');
+          card.querySelector('[data-pick="revision"]').classList.toggle('active-rev', next === 'revision');
+          updateCounts();
+        };
+        card.querySelector('[data-pick="selected"]').onclick = () => saveChoice('selected').catch(e => alert(e.message));
+        card.querySelector('[data-pick="revision"]').onclick = () => saveChoice('revision').catch(e => alert(e.message));
+        noteEl.onchange = () => api(`/api/share/${token}/select`, {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({job_id: jid, choice: card.dataset.choice || '', note: noteEl.value}),
+        }).catch(() => {});
+      });
+    }
+
+    document.getElementById('btn-confirm').onclick = async () => {
+      try {
+        const res = await api(`/api/share/${token}/confirm`, {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({client_note: document.getElementById('global-note').value}),
+        });
+        document.getElementById('bar-status').textContent = '✓ 已提交确认，修图师会第一时间处理！';
+      } catch (e) {
+        document.getElementById('bar-status').textContent = e.message;
+      }
+    };
+    load();
+  </script>
+</body>
+</html>

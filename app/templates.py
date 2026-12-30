@@ -25,6 +25,52 @@ CATEGORY_ORDER = [
     "interior",
 ]
 
+# 32 curated flagship SKUs promoted by default across #quick, #templates, and menus
+FEATURED_CODES: List[str] = [
+    # 白棚 & 棚拍写真 (5)
+    "S01", "S02", "S05", "R01", "R07",
+    # 韩系 & 爆款人像 (5)
+    "K01", "K04", "H14", "H15", "H19",
+    # 自然修图 / 胶片 / 男生 (5)
+    "N01", "P01", "H11", "M07", "M08",
+    # 职业形象 / 婚恋 (3)
+    "J07", "J08", "B03",
+    # 国风汉服 & COS (4)
+    "A02", "C01", "C15", "C16",
+    # 场景特效 & 旅行 (4)
+    "V11", "V12", "V13", "T01",
+    # 电商 / 美食 / 空间 (4)
+    "G07", "G08", "L01", "I01",
+    # 萌宠专区 (2)
+    "U01", "U03",
+]
+FEATURED_SET = set(FEATURED_CODES)
+
+# Unified macro taxonomy across #quick and #templates (fixes pets buried inside portrait, etc.)
+MACRO_CATEGORIES: List[Dict[str, str]] = [
+    {"id": "portrait", "label": "人像写真"},
+    {"id": "business", "label": "职场婚恋"},
+    {"id": "guofeng_cos", "label": "国风 · COS"},
+    {"id": "mood_vfx", "label": "胶片 · 特效"},
+    {"id": "ecom_biz", "label": "电商 · 门店"},
+    {"id": "pet", "label": "萌宠专区"},
+]
+
+
+def macro_category_for(spec: TemplateSpec) -> Tuple[str, str]:
+    code = spec.code
+    if spec.subcategory == "easy_u" or code.startswith("U"):
+        return "pet", "萌宠专区"
+    if spec.category in ("cosplay",) or spec.subcategory == "easy_a" or code in ("H13", "H17", "H02"):
+        return "guofeng_cos", "国风 · COS"
+    if spec.category in ("ecommerce", "local_biz", "food", "interior") or spec.subcategory in ("easy_g", "easy_y", "easy_i") or code in ("H03", "E04"):
+        return "ecom_biz", "电商 · 门店"
+    if spec.category == "commercial_portrait" or spec.subcategory in ("easy_j", "easy_w", "easy_z") or code in ("B01", "B03", "B04", "J07", "J08"):
+        return "business", "职场婚恋"
+    if spec.category == "scene_vfx" or spec.subcategory in ("easy_f", "easy_t") or code in ("P01", "P02", "P03", "P04", "H11", "H12"):
+        return "mood_vfx", "胶片 · 特效"
+    return "portrait", "人像写真"
+
 FX_INTENSITY_INSTRUCTIONS = {
     "克制真实": (
         "FX intensity: SUBTLE & REALISTIC. Prioritize camera-straight-out authenticity; "
@@ -119,10 +165,16 @@ class TemplateRegistry:
         category: Optional[str] = None,
         subcategory: Optional[str] = None,
         q: Optional[str] = None,
+        featured_only: bool = False,
+        macro: Optional[str] = None,
     ) -> List[TemplateSpec]:
         with self._lock:
             self._ensure_fresh()
             items = list(self._cache.values())
+        if featured_only:
+            items = [t for t in items if t.code in FEATURED_SET]
+        if macro and macro != "all":
+            items = [t for t in items if macro_category_for(t)[0] == macro]
         if category and category != "all":
             items = [t for t in items if t.category == category]
         if subcategory and subcategory != "all":
@@ -144,12 +196,32 @@ class TemplateRegistry:
         return sorted(
             items,
             key=lambda t: (
+                FEATURED_CODES.index(t.code) if featured_only and t.code in FEATURED_SET else 0,
                 CATEGORY_ORDER.index(t.category) if t.category in CATEGORY_ORDER else 99,
                 t.sort_order,
                 t.code,
                 t.id,
             ),
         )
+
+    def macro_tree(self) -> List[Dict[str, Any]]:
+        all_items = self.list_all()
+        counts: Dict[str, int] = {}
+        feat_counts: Dict[str, int] = {}
+        for t in all_items:
+            mid, _ = macro_category_for(t)
+            counts[mid] = counts.get(mid, 0) + 1
+            if t.code in FEATURED_SET:
+                feat_counts[mid] = feat_counts.get(mid, 0) + 1
+        return [
+            {
+                "id": m["id"],
+                "label": m["label"],
+                "count": counts.get(m["id"], 0),
+                "featured_count": feat_counts.get(m["id"], 0),
+            }
+            for m in MACRO_CATEGORIES
+        ]
 
     def category_tree(self) -> List[Dict[str, Any]]:
         """Build 大类 → 小类 hierarchy with counts for cascading UI filters."""
@@ -197,26 +269,43 @@ class TemplateRegistry:
             )
         return ordered
 
-    def render_menu_text(self) -> str:
-        """Generate ready-to-send Xiaohongshu / WeChat preset menu text."""
+    def render_menu_text(self, scope: str = "featured") -> str:
+        """Generate ready-to-send Xiaohongshu / WeChat preset menu text (featured 32 SKUs by default)."""
+        featured = scope != "all"
+        header = (
+            f"【AI 视觉工坊 · 爆款精选 {len(FEATURED_CODES)} 款选片菜单】"
+            if featured
+            else f"【AI 视觉工坊 · 完整模板库（共 {len(self.list_all())} 款）】"
+        )
         lines = [
-            "【小红书爆款精修工坊 · 选片菜单 & 套餐价】",
-            "保留本人五官 / 真毛孔 / 原穿搭，零 AI 假面，先发水印图满意再交高清原图：",
-            "★ 体验钩子：¥3.9 / 1 张（任选编号试质感）",
-            "★ 日常/甜妹爆款包：¥29.9 / 5 张 · ¥49.9 / 9 张（朋友圈九宫格）",
-            "★ 实景大片/COS高定包：¥39.9 / 4 张 · ¥79 / 9 张",
+            header,
+            "保留本人五官 / 真毛孔 / 原穿搭，先发水印预览确认满意再交无水印原图：",
+            "★ 体验试拍：¥3.9 / 1 张（任选编号看真实质感）",
+            "★ 日常/写真套餐：¥29.9 / 5 张 · ¥49.9 / 9 张（朋友圈九宫格）",
+            "★ 实景/COS 高定：¥39.9 / 4 张 · ¥79 / 9 张",
             "",
         ]
-        for cat in self.category_tree():
-            lines.append(f"■ {cat['label']}（{cat['count']} 款）")
-            for sub in cat["subcategories"]:
-                sub_items = self.list_all(category=cat["id"], subcategory=sub["id"])
-                lines.append(f"  ▸ {sub['label']}")
+        if featured:
+            for m in MACRO_CATEGORIES:
+                sub_items = self.list_all(macro=m["id"], featured_only=True)
+                if not sub_items:
+                    continue
+                lines.append(f"■ {m['label']}（{len(sub_items)} 款）")
                 for t in sub_items:
-                    vfx = f" [{'/'.join(t.vfx_elements[:3])}]" if t.vfx_elements else ""
-                    lines.append(f"    {t.code} {t.name}{vfx} — ¥{t.suggested_price_cny:g}/张")
-            lines.append("")
-        lines.append("注：可附 1 张参考图定制场景；包月或电商整店批量可再享 7-8 折。")
+                    lines.append(f"  {t.code} {t.name} — ¥{t.suggested_price_cny:g}/张")
+                lines.append("")
+            lines.append("注：回复编号即可开单（另有 148 款风格可按需求私发）；支持附参考图定制。")
+        else:
+            for cat in self.category_tree():
+                lines.append(f"■ {cat['label']}（{cat['count']} 款）")
+                for sub in cat["subcategories"]:
+                    sub_items = self.list_all(category=cat["id"], subcategory=sub["id"])
+                    lines.append(f"  ▸ {sub['label']}")
+                    for t in sub_items:
+                        vfx = f" [{'/'.join(t.vfx_elements[:3])}]" if t.vfx_elements else ""
+                        lines.append(f"    {t.code} {t.name}{vfx} — ¥{t.suggested_price_cny:g}/张")
+                lines.append("")
+            lines.append("注：可附 1 张参考图定制场景；包月或电商整店批量可再享 7-8 折。")
         return "\n".join(lines)
 
     def get(self, template_id: str) -> Optional[TemplateSpec]:
