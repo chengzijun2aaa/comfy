@@ -93,6 +93,21 @@ class PipelineTests(unittest.TestCase):
         self.assertNotEqual(imported["plan"]["source"],self.source)
         self.assertEqual(imported["nodes"][1]["inputs"],["source","base"])
 
+    def test_provider_errors_keep_diagnostics_private(self):
+        from contextlib import redirect_stdout, redirect_stderr
+        provider = get_provider("openai_gpt")
+        for reason, expected in (("HTTP 401", "鉴权"), ("HTTP 429", "限流"), ("timeout", "生成请求未完成")):
+            log = io.StringIO()
+            error = RuntimeError(reason + " PRIVATE_VALUE")
+            with self.subTest(reason=reason), redirect_stdout(log), redirect_stderr(log), patch.object(
+                provider, "is_configured", return_value=True
+            ), patch.object(provider, "run", AsyncMock(side_effect=error)) as call:
+                response = self.client.post("/api/director/render", json=self.plan)
+                self.assertEqual(response.status_code, 502)
+                self.assertIn(expected, response.json()["detail"])
+                self.assertNotIn("PRIVATE_VALUE", response.text + log.getvalue())
+                call.assert_awaited_once()
+
     def test_two_real_node_contracts_and_failure_resume(self):
         self.plan.update(style="main-only",mix=dict(template_id="easy_u03",reference="secondary-only",aspects=["color"]))
         nodes=[dict(id="main",kind="ai",inputs=["source"]),
