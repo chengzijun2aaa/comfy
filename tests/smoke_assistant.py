@@ -1,0 +1,61 @@
+"""Optional browser smoke test. Run from repository root with Playwright installed."""
+import os
+
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import httpx
+from playwright.sync_api import sync_playwright, expect
+
+
+def smoke():
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    url = f"http://127.0.0.1:{port}"
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        process = subprocess.Popen([sys.executable,"-m","uvicorn","app.main:app","--port",str(port),"--log-level","error"],
+                                   env=dict(os.environ, STUDIO_DATA_DIR=tmp))
+        try:
+            for _ in range(50):
+                try:
+                    if httpx.get(url+"/api/health", trust_env=False).is_success:
+                        break
+                except httpx.HTTPError:
+                    time.sleep(.2)
+            browser = pw.chromium.launch(channel=os.getenv("TEST_BROWSER","chrome"))
+            page = browser.new_page()
+            page.set_default_timeout(15000)
+            page.on("pageerror", lambda e: print("PAGE",e))
+            page.on("response",lambda r: print(r.status,r.url) if r.status>=400 else None)
+            page.goto(url+"/#director")
+            field = page.locator("#dc-request")
+            expect(field).to_be_enabled()
+            page.locator("#dc-file-source").set_input_files("web/samples/coffee.png")
+            expect(page.locator("#dc-review")).to_be_visible()
+            expect(field).to_be_enabled()
+            for sentence in ("提亮10%，稍微暖一点","再降低饱和度5%","背景换成日落海边"):
+                field.fill(sentence)
+                page.locator("#dc-ask").click()
+                expect(field).to_have_value("")
+            expect(page.locator("#dc-helpPreview")).to_be_visible()
+            page.locator("#dc-sendHelp").click()
+            expect(page.locator("#dc-notes")).to_have_value("背景换成日落海边")
+            page.locator("#dc-backHelp").click()
+            expect(page.locator("#dc-sendHelp")).to_be_hidden()
+            with page.expect_response("**/api/director/local") as saved:
+                page.locator("#dc-saveHelp").click()
+            assert saved.value.ok, saved.value.text()
+            recipe = saved.value.json()["plan"]
+            assert recipe["light"]==1.1 and recipe["color"]==.95 and recipe["warmth"]==.04,recipe
+            print("Assistant browser smoke OK")
+            browser.close()
+        finally:
+            process.terminate()
+            process.wait()
+
+
+if __name__=="__main__":
+    smoke()

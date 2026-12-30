@@ -1,3 +1,4 @@
+import {assistantPanel,mountAssistant} from './assistant.js'
 import {mountPipeline} from './pipeline.js'
 import {cover} from './quick-art.js'
 import {openResult} from './quick.js'
@@ -8,7 +9,7 @@ const el=document.querySelector('#view-director')
 const $=id=>el.querySelector('#dc-'+id)
 const imageUrl=id=>'/api/series/image/'+id
 const ranges={
- light:['亮度',.5,1.5,1],contrast:['对比度',.5,1.5,1],color:['饱和度',0,2,1],detail:['锐度',0,2,1],
+ warmth:['冷暖',-.25,.25,0],light:['亮度',.5,1.5,1],contrast:['对比度',.5,1.5,1],color:['饱和度',0,2,1],detail:['锐度',0,2,1],
  edge:['选区向内羽化 · px',0,20,0,1],blend:['AI 成片混合比例',0,1,1],
  face:['人脸参考',.1,1.5,.83],pose:['骨架约束',.1,1.5,.95],outfit_weight:['服装参考',0,1.5,.52],
  scene_weight:['环境参考',0,1.5,.35],steps:['采样步数',1,60,26,1],cfg:['引导强度',1,14,6,.1],denoise:['重绘幅度',.01,1,.32]
@@ -54,6 +55,7 @@ ${flowPanel}
     <label>笔刷<input type="range" min="1" max="30" value="6" id="dc-width"></label></div>
   </div>
   <details id="dc-review" hidden><summary id="dc-reviewTitle"></summary><p id="dc-reviewBody"></p></details>
+  ${assistantPanel}
   <section id="dc-refs"><h3>参考图 <small>选填</small></h3>
     <div class="dc-reference">${referenceSlots.map(slot).join('')}</div>
     <small id="dc-refHint" hidden></small>
@@ -127,7 +129,7 @@ ${flowPanel}
         <button id="dc-extract">重新识别商品</button></div>
         <label>导入黑白蒙版，白色代表涂抹区域<input id="dc-maskfile" type="file" accept="image/png,image/jpeg"></label>
         <button id="dc-invert">反选</button>
-        ${controls('light contrast color detail edge blend')}
+        ${controls('light contrast color detail warmth edge blend')}
       </details>
       <details id="dc-recipes"><summary>配方与备份</summary>
         <label>载入配方<select id="dc-plans"></select></label>
@@ -223,6 +225,7 @@ const masked=()=>mode==='edit'||product()
 const runningHub=()=>$('engine').value==='runninghub'
 const graph=()=>'studio_'+flow+'_'+mode
 const template=()=>data?.templates.find(t=>t.id===$('template_id').value)
+const resetAssistant=mountAssistant({$,plan,work,post,capture,update})
 const pipeline=mountPipeline({$,work,plan,restore,capture,update,msg})
 const workflow=wireWorkflow({pipeline,el,$,update,work,applyTemplate,template,post,readPlan,msg})
 const canvas=$('mask'),ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -462,6 +465,7 @@ async function showSource(id,adapt=false){
   await img.decode()
   $('img').src=img.src
   const useNatural=!template()&&$('style').value===naturalStyle()
+  resetAssistant()
   refs.source=id;$('surface').hidden=false;$('empty').hidden=true
   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight
   clearMask();brush(false)
@@ -489,6 +493,7 @@ function thumb(k){
   remove.onclick=()=>{delete refs[k];thumb(k);update()}
 }
 function removeSource(){
+  resetAssistant()
   delete refs.source
   clearMask()
   if(!template()&&$('style').value===naturalStyle())$('style').value=data.natural
@@ -567,6 +572,7 @@ $('save').onclick=()=>work(async()=>{
 })
 async function restore(p){
   workflow.setMix(null)
+  $('warmth').value=0
   for(const k of fields)if(p[k]!=null)$(k).value=p[k]
   setMode(p.flow,p.mode)
   $('workflow_id').value=p.workflow_id||''

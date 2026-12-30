@@ -201,3 +201,16 @@
   .dir .dc-stage{min-height:126px}
   #dc-combos button{font-size:11px}
 }
+
+#dc-helper{margin:16px 0;padding:16px;border:1px solid #628aca55;border-radius:16px;background:linear-gradient(140deg,#477ac918,transparent);display:grid;gap:10px;min-width:0}
+#dc-helper .helper-tools{display:flex;flex-wrap:wrap;gap:6px}
+#dc-helper button{font-size:12px;padding:7px 10px;border-radius:9px}
+#dc-helper #dc-ask,#dc-helper #dc-saveHelp{background:#335fc7;color:white}
+#dc-helper label,#dc-helper p{font-size:12px}
+#dc-helper input{width:auto}
+#dc-helper textarea{width:100%;box-sizing:border-box;resize:vertical}
+#dc-turns{max-height:180px;overflow:auto}
+#dc-turns:empty{display:none}
+#dc-turns div{padding:10px;white-space:pre-line;overflow-wrap:anywhere;border-left:2px solid var(--dc-blue);margin:5px 0;background:#6687aa10;font-size:13px}
+#dc-helpPreview{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:#1116}
+#dc-helpDetails{margin:8px 0}

@@ -129,6 +129,32 @@ class PipelineTests(unittest.TestCase):
             self.assertFalse(log.call_args.kwargs["ok"])
             call.assert_awaited_once()
 
+    def test_photo_assistant(self):
+        def ask(text):
+            return self.client.post("/api/assistant/plan",json=dict(plan=self.plan,text=text))
+        with patch("app.assistant.reason",AsyncMock()) as cloud:
+            reply=ask("提亮10%，暖一点，不要锐化，背景换成海边").json()
+            self.assertEqual(reply["values"]["light"],1.1)
+            self.assertEqual(reply["values"]["detail"],1)
+            self.assertEqual(reply["prompt"],"背景换成海边")
+            self.assertEqual(ask("提亮500%").status_code,422)
+            cloud.assert_not_awaited()
+
+    def test_photo_assistant_cloud_limits(self):
+        import httpx
+        body=dict(plan=self.plan,text="日系暖色",cloud=True)
+        for content,status in [('{"warmth":0.1}',200),('{"engine":"mock"}',502),('{"light":999}',502)]:
+            response=httpx.Response(200,request=httpx.Request("POST","https://test.invalid"),
+                json={"choices":[{"message":{"content":content}}]})
+            with patch.object(db,"get_effective_settings",return_value={"openai_api_key":"placeholder"}),patch(
+                    "app.assistant.httpx.AsyncClient.post",AsyncMock(return_value=response)) as call:
+                result=self.client.post("/api/assistant/plan",json=body)
+                self.assertEqual(result.status_code,status)
+                sent=str(call.await_args.kwargs["json"])
+                self.assertNotIn(self.source,sent)
+                self.assertNotIn("image_url",sent)
+                call.assert_awaited_once()
+
     def test_recover_without_provider(self):
         import asyncio
         from app.worker import JobQueueWorker

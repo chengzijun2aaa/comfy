@@ -108,6 +108,7 @@ class Plan(BaseModel):
     ratio: Literal["2:3","3:2","1:1","3:4","4:5","4:3"] = "2:3"
     template_id: str = ""
     quality: Literal["low","medium","high"] = "high"
+    warmth: float = Field(0, ge=-.25, le=.25)
     light: float = Field(1, ge=.5, le=1.5)
     contrast: float = Field(1, ge=.5, le=1.5)
     color: float = Field(1, ge=0, le=2)
@@ -295,6 +296,8 @@ def prepare(p):
             mask=ImageChops.multiply(mask,mask.filter(ImageFilter.GaussianBlur(p.edge)))
     layer = ImageOps.fit(photo(p.scene_image),original.size) if p.product and p.scene_image else original
     layer = adjust(layer, p.light, p.contrast, p.color, p.detail)
+    if p.warmth:
+        layer = layer.point([round(x+d*x*(255-x)/255) for d in (p.warmth,0,-p.warmth) for x in range(256)])
     return Image.composite(layer,original,mask),mask
 
 
@@ -611,7 +614,7 @@ def reuse(p,settings):
         if item["action"]!="directed":
             continue
         result=series.read(item["id"])
-        if result.get("pipeline") or {"quick":False,"keep":[],"mix":None,"retouch":"",**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
+        if result.get("pipeline") or {"warmth":0,"quick":False,"keep":[],"mix":None,"retouch":"",**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
             continue
         if p.engine=="openai_gpt" and result.get("model")!=settings.get("openai_image_model"):
             continue
