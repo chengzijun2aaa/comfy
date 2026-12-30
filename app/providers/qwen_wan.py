@@ -8,6 +8,7 @@ import httpx
 
 from ..models import TemplateSpec
 from .base import (
+    fetch_result,
     ProviderError,
     ProviderRequest,
     ProviderResult,
@@ -126,7 +127,7 @@ class QwenWanProvider(RetouchProvider):
                 task_url = f"{base_url}/tasks/{tid}"
                 for attempt in range(90):
                     await asyncio.sleep(2.0)
-                    poll = await client.get(task_url, headers={"Authorization": f"Bearer {api_key}"})
+                    poll = await fetch_result(client, task_url, headers={"Authorization": f"Bearer {api_key}"})
                     if poll.status_code >= 400:
                         raise ProviderError(f"阿里百炼任务查询失败 (HTTP {poll.status_code}): {poll.text[:300]}")
                     pdata = poll.json()
@@ -144,7 +145,7 @@ class QwenWanProvider(RetouchProvider):
                 await req.on_progress(75, "dashscope_download")
 
             if img_url:
-                img_resp = await client.get(img_url)
+                img_resp = await fetch_result(client, img_url)
                 img_resp.raise_for_status()
                 img_bytes = img_resp.content
             if not img_bytes:

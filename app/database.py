@@ -146,6 +146,14 @@ CREATE INDEX IF NOT EXISTS idx_items_group ON items(group_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_order ON jobs(order_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_group ON jobs(group_id);
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
+CREATE TABLE IF NOT EXISTS delivery_allow (
+ token TEXT REFERENCES share_links(token) ON DELETE CASCADE,
+ job_id TEXT REFERENCES jobs(id) ON DELETE CASCADE,
+ PRIMARY KEY(token,job_id)
+);
+CREATE TRIGGER IF NOT EXISTS revoke_changed AFTER UPDATE OF status,review_status ON jobs
+WHEN NEW.status!='succeeded' OR NEW.review_status!='approved'
+BEGIN DELETE FROM delivery_allow WHERE job_id=NEW.id; END;
 CREATE INDEX IF NOT EXISTS idx_shares_order ON share_links(order_id);
 """
 

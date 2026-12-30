@@ -140,9 +140,8 @@
       const tabs = document.getElementById('modal-tabs');
       const dl = document.getElementById('modal-dl');
       const modes = [
-        {label: data.unlocked ? '高清原图' : '水印样片', url: data.unlocked && job.output_url ? job.output_url : job.preview_url},
-        {label: '前后对比', url: job.compare_url},
-        {label: '原图', url: job.original_url},
+        {label: job.output_url ? '高清原图' : '水印样片', url: data.unlocked && job.output_url ? job.output_url : job.preview_url},
+
       ];
       tabs.innerHTML = modes.map((x, i) => `<button type="button" data-url="${esc(x.url)}" class="${i===0?'active-sel':''}">${esc(x.label)}</button>`).join('');
       img.src = modes[0].url;
@@ -185,7 +184,7 @@
           return `<article class="card ${cls}" data-jid="${esc(jb.id)}" data-choice="${esc(jb.client_choice)}">
             <div class="img-wrap" data-open="${esc(jb.id)}">
               <img src="${esc(src)}" loading="lazy" alt="${esc(it.filename)}" />
-              <span class="img-tag">${data.unlocked ? '无水印原图' : '水印样片'} · #${jb.variant_index}</span>
+              <span class="img-tag">${jb.output_url ? '无水印原图' : '水印样片'} · #${jb.variant_index}</span>
             </div>
             <div class="card-body">
               <div class="fname">${esc(it.filename)}</div>
@@ -206,6 +205,7 @@
         const jid = card.dataset.jid;
         const noteEl = card.querySelector('[data-note]');
         card.querySelector('[data-open]').onclick = () => openModal(jobMap[jid]);
+        if (data.unlocked) { card.querySelectorAll("button[data-pick],input").forEach(el=>el.disabled=true); return; }
         const saveChoice = async (choice) => {
           const next = (card.dataset.choice === choice) ? '' : choice;
           await api(`/api/share/${token}/select`, {

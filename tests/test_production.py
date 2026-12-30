@@ -93,6 +93,72 @@ class PipelineTests(unittest.TestCase):
         self.assertNotEqual(imported["plan"]["source"],self.source)
         self.assertEqual(imported["nodes"][1]["inputs"],["source","base"])
 
+    def test_invalid_result_is_not_published_or_logged_as_success(self):
+        provider = get_provider("openai_gpt")
+        for content in [b"bad", png("white"), png("black")]:
+            with patch.object(provider, "is_configured", return_value=True), patch.object(
+                provider, "run", AsyncMock(return_value=ProviderResult(content, model="test"))
+            ) as call, patch("app.director.record_event") as log:
+                response = self.client.post("/api/director/render", json=self.plan)
+                self.assertEqual(response.status_code, 502)
+                self.assertFalse(log.call_args.kwargs["ok"])
+                call.assert_awaited_once()
+                self.assertEqual(self.client.get("/api/director/history").json()["items"], [])
+
+    def test_batch_keeps_receipt_on_bad_image(self):
+        import asyncio
+        from app.worker import JobQueueWorker
+        provider = get_provider("openai_gpt")
+        job = dict(id="j", order_id="o", item_id="i", group_id="g", status="queued",
+                   template_id=self.plan["template_id"], provider="openai_gpt",
+                   prompt_used="test", seed=1)
+        result = ProviderResult(b"broken", model="test", remote_task_id="remote123", cost_usd=.04)
+        with patch("app.worker.db") as store, patch("app.worker.record_event") as log, patch.object(
+            provider, "run", AsyncMock(return_value=result)
+        ) as call:
+            store.get_job.return_value = job
+            store.get_item.return_value = dict(original_path=str(series.path(self.source)))
+            store.get_group.return_value = dict(quality="high")
+            store.get_order_summary.return_value = {}
+            store.get_effective_settings.return_value = {}
+            store.update_job.side_effect = lambda key, **kw: job.update(kw)
+            asyncio.run(JobQueueWorker()._process_job("j"))
+            self.assertEqual(job["status"], "failed")
+            self.assertEqual(job["remote_task_id"], "remote123")
+            self.assertEqual(job["cost_usd"], .04)
+            self.assertFalse(log.call_args.kwargs["ok"])
+            call.assert_awaited_once()
+
+    def test_recover_without_provider(self):
+        import asyncio
+        from app.worker import JobQueueWorker
+        job=dict(id="recovery",order_id="o",group_id="g",item_id="i",status="queued",
+                 provider="openai_gpt",template_id=self.plan["template_id"],seed=10,prompt_used="test")
+        with patch("app.worker.db") as store, patch("app.worker.record_event"), patch("app.worker.get_provider") as provider:
+            store.get_job.return_value=job
+            store.get_item.return_value=dict(original_path=str(series.path(self.source)))
+            store.get_group.return_value=dict(quality="high")
+            store.get_order_summary.return_value={}
+            store.get_effective_settings.return_value={}
+            store.update_job.side_effect=lambda key,**kw: job.update(kw)
+            call=AsyncMock(return_value=ProviderResult(png("blue"),model="test",cost_usd=.04))
+            provider.return_value.run=call
+            worker=JobQueueWorker()
+            with patch("app.worker.create_watermarked_preview",side_effect=OSError()):
+                asyncio.run(worker._process_job(job["id"]))
+            self.assertEqual(job["status"],"failed")
+            asyncio.run(worker._process_job(job["id"]))
+            self.assertEqual(job["status"],"succeeded")
+            self.assertFalse((config.data_dir/"outputs/recovery.raw").exists())
+            call.assert_awaited_once()
+
+    def test_failed_metadata_write_removes_unpublished_frame(self):
+        directory = series.path(self.source).parent
+        before = set(directory.iterdir())
+        with patch.object(Path, "replace", side_effect=OSError("disk full")), self.assertRaises(OSError):
+            series.save(Image.new("RGB", (50, 50)), action="source")
+        self.assertEqual(before, set(directory.iterdir()))
+
     def test_provider_errors_keep_diagnostics_private(self):
         from contextlib import redirect_stdout, redirect_stderr
         provider = get_provider("openai_gpt")
@@ -147,6 +213,11 @@ class PipelineTests(unittest.TestCase):
         other=db.create_order("同名","",0,"")["id"]
         self.assertEqual(self.post(f"orders/{other}/archive",ids=ids).status_code,409)
         order="/api/orders/"+oid
+        report=self.client.post(order+"/proofs?faces=true")
+        self.assertEqual(len(report.json()["rows"]),2)
+        self.assertFalse(any(r.get("best") for r in report.json()["rows"]))
+        tone = self.client.get(f"/api/jobs/art_{ids[0]}/match-tone?reference=art_{ids[0]}")
+        self.assertEqual(tone.headers["content-type"],"image/png")
         job="/api/jobs/art_"+ids[-1]
         self.assertEqual(self.client.post(job+"/retry").status_code,409)
         self.assertEqual(self.client.post(order+"/run",json={"force_rerun":True}).json()["enqueued"],0)

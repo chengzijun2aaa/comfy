@@ -7,6 +7,7 @@ import httpx
 
 from ..models import TemplateSpec
 from .base import (
+    fetch_result,
     ProviderError,
     ProviderRequest,
     ProviderResult,
@@ -98,7 +99,7 @@ class FluxFalProvider(RetouchProvider):
             result_data: Optional[Dict[str, Any]] = None
             for attempt in range(90):
                 await asyncio.sleep(2.0)
-                st_resp = await client.get(status_url, headers={"Authorization": f"Key {fal_key}"})
+                st_resp = await fetch_result(client, status_url, headers={"Authorization": f"Key {fal_key}"})
                 if st_resp.status_code >= 400:
                     raise ProviderError(f"fal.ai 状态查询失败 (HTTP {st_resp.status_code}): {st_resp.text[:300]}")
                 st = st_resp.json()
@@ -107,7 +108,7 @@ class FluxFalProvider(RetouchProvider):
                     pct = min(80, 25 + attempt * 2)
                     await req.on_progress(pct, f"fal_{status.lower() or 'polling'}")
                 if status == "COMPLETED":
-                    res_resp = await client.get(response_url, headers={"Authorization": f"Key {fal_key}"})
+                    res_resp = await fetch_result(client, response_url, headers={"Authorization": f"Key {fal_key}"})
                     if res_resp.status_code >= 400:
                         raise ProviderError(f"fal.ai 拉取结果失败 (HTTP {res_resp.status_code}): {res_resp.text[:300]}")
                     result_data = res_resp.json()
@@ -126,7 +127,7 @@ class FluxFalProvider(RetouchProvider):
                 raise ProviderError(f"fal.ai 返回缺少图片 URL: {str(result_data)[:300]}")
 
             img_url = images[0]["url"]
-            img_resp = await client.get(img_url)
+            img_resp = await fetch_result(client, img_url)
             img_resp.raise_for_status()
             img_bytes = img_resp.content
 

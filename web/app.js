@@ -243,7 +243,7 @@ function bindStaticEvents() {
   $("#lb-approve").addEventListener("click", () => updateLightboxReview("approved"));
   $("#lb-reject").addEventListener("click", () => updateLightboxReview("rejected"));
   $("#lb-retry").addEventListener("click", async () => {
-    if (!state.lightbox.job) return;
+    if (!state.lightbox.job || !confirm("重抽会重新生成，可能再次扣费，确认继续？")) return;
     await api(`/api/jobs/${state.lightbox.job.id}/retry`, { method: "POST" });
     toast("已加入重抽队列");
     closeLightbox();
@@ -444,6 +444,7 @@ function renderOrderWorkspace() {
         <button class="btn btn-sm" id="btn-rerun-rejected" ${archiveOnly?"hidden":""}>↻ 重跑驳回/失败</button>
         <button class="btn btn-sm btn-green" id="btn-approve-all">✓ 通过全部待审</button>
         <button class="btn btn-sm" id="btn-xhs-kit">📣 小红书宣发包</button>
+        <button class="btn btn-sm" id="proof-order">整组质检与推荐</button>
         <button class="btn btn-sm" id="btn-share-order">🔗 客户选片 H5</button>
         <button class="btn btn-sm" id="btn-export-order">↓ 导出交付包</button>
         <button class="btn btn-sm btn-danger" id="btn-delete-order">删除</button>
@@ -464,6 +465,7 @@ function renderOrderWorkspace() {
   $("#btn-add-group").addEventListener("click", () => showNewGroupModal());
   $("#btn-add-first-group")?.addEventListener("click", () => showNewGroupModal());
   $("#btn-run-order").addEventListener("click", async () => {
+    if(o.groups.some(g=>g.items.some(i=>i.jobs.some(j=>j.status==="failed"))) && !confirm("此订单含失败任务，无缓存时将重新提交。请先核对云端费用，确认继续？")) return;
     try {
       const res = await api(`/api/orders/${o.id}/run`, {
         method: "POST",
@@ -477,6 +479,7 @@ function renderOrderWorkspace() {
     }
   });
   $("#btn-rerun-rejected").addEventListener("click", async () => {
+    if(!confirm("有缓存的失败任务仅恢复本机处理，其余将重新生成并可能扣费。已核对云端记录？")) return;
     const res = await api(`/api/orders/${o.id}/run`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -492,6 +495,7 @@ function renderOrderWorkspace() {
     await Promise.all([loadDashboard(), refreshActiveOrder()]);
   });
   $("#btn-export-order").addEventListener("click", showExportModal);
+  $("#proof-order").onclick=()=>openProofs(o.id);
   $("#btn-share-order")?.addEventListener("click", () => showShareOrderModal(o));
   $("#btn-xhs-kit").addEventListener("click", showXhsKitModal);
   $("#btn-delete-order").addEventListener("click", async () => {
@@ -849,6 +853,7 @@ function bindGroupInteractions() {
   $$("[data-retry-job]").forEach((btn) => {
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
+      if(!confirm("有缓存时仅恢复本机处理，无缓存会重新生成并可能扣费。确认继续？")) return;
       await api(`/api/jobs/${btn.dataset.retryJob}/retry`, { method: "POST" });
       toast("已重新入队抽卡");
       await Promise.all([loadDashboard(), loadOrders(), refreshActiveOrder()]);
@@ -2090,3 +2095,60 @@ window.addEventListener("studio-order", async e => {
   await selectOrder(e.detail);
   await loadDashboard();
 });
+
+function openProofs(id) {
+  const dialog = document.createElement("dialog");
+  dialog.style.cssText = "margin:auto;width:min(960px,94vw);max-height:88vh;overflow:auto;padding:24px;border:1px solid #506077;border-radius:18px;background:#151c28;color:#eef3fa";
+  dialog.innerHTML = `
+    <button class="btn btn-sm" style="float:right" data-close>关闭</button>
+    <h2>整组质检与推荐</h2>
+    <p style="margin:14px 0;line-height:1.7">每张原图最多推荐一个无预警版本。按分组中位数检查亮度、饱和度和冷暖偏差，可指定一张风格基准。推荐不会改变审核状态。</p>
+    <label><input type="checkbox"> 已获本人授权，启用本机单人脸比对（不保存特征）</label>
+    <div style="margin:14px 0"><button class="btn btn-primary" data-run>重新检测</button>
+    <button class="btn" data-reset>恢复组内中位数</button></div>
+    <p data-info role="status"></p><div data-list style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;margin-top:16px"></div>`;
+  document.body.append(dialog);
+  dialog.onclose = () => dialog.remove();
+  dialog.showModal();
+  const el = s => dialog.querySelector(s);
+  el("[data-close]").onclick=()=>dialog.close();
+  let anchor="";
+  async function scan(){
+    el("[data-info]").textContent="正在本机检查，请稍候…";
+    el("[data-list]").replaceChildren();
+    dialog.querySelectorAll("button:not([data-close]),input").forEach(b=>b.disabled=true);
+    try {
+      const {rows}=await api(`/api/orders/${id}/proofs?faces=${el("input").checked}&reference=${encodeURIComponent(anchor)}`,{method:"POST"});
+      el("[data-info]").textContent=`共 ${rows.length} 张 · 推荐 ${rows.filter(r=>r.best).length} 张 · 需复核 ${rows.filter(r=>r.flags.length).length} 张。人脸分数是余弦相似度，不能证明身份。`;
+      rows.sort((a,b)=>Number(!!b.best)-Number(!!a.best)||b.score-a.score);
+      const base=rows.find(x=>x.id===anchor);
+      for(const r of rows){
+        const card=document.createElement("section");
+        card.style.cssText="border:1px solid #38465a;border-radius:12px;padding:12px;line-height:1.8;font-size:13px";
+        card.innerHTML=`<img loading="lazy" style="width:100%;height:168px;object-fit:contain;background:#101620" src="/api/media/job/${encodeURIComponent(r.id)}/preview">
+          <div>${esc(r.group)} · ${esc(r.name)} · v${r.variant}</div>
+          <strong style="color:${r.best?'#6de2bc':'#ffce8b'}">${r.rejected?'已驳回':r.best?'★ 推荐':'待比较'} · ${r.score} 分</strong>
+          <div>${esc(r.flags.join(" / ")||"未触发预警")}</div>
+          <div>${r.similarity!=null?'人脸相似度 '+r.similarity:''}</div>
+          <div>${r.delta?'亮度 / 饱和度 / 冷暖差 '+r.delta.join(' / '):''}</div>
+          <button class="btn btn-sm" data-view>原图对比</button> <button class="btn btn-sm" data-base>${anchor===r.id?'当前基准':'设为组内基准'}</button>`;
+        card.querySelector("[data-view]").onclick=()=>{dialog.close();openLightbox(r.item,r.id)};
+        card.querySelector("[data-base]").onclick=()=>{anchor=r.id;scan()};
+        if(base && base.group_id===r.group_id && anchor!==r.id && !r.rejected && !base.rejected){
+          const link=document.createElement("a");
+          link.className="btn btn-sm";
+          link.href="/api/jobs/"+encodeURIComponent(r.id)+"/match-tone?reference="+encodeURIComponent(anchor);
+          link.target="_blank"; link.rel="noopener";
+          link.textContent="同色预览";
+          link.title="新窗口打开全图调色副本，不覆盖成片，可能改变商品色或保护区";
+          card.append(link);
+        }
+        el("[data-list]").append(card);
+      }
+    } catch(err){el("[data-info]").textContent=err.message}
+    finally {dialog.querySelectorAll("button,input").forEach(b=>b.disabled=false)}
+  }
+  el("[data-run]").onclick=scan;
+  el("[data-reset]").onclick=()=>{anchor="";scan()};
+  scan();
+}

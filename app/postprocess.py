@@ -6,9 +6,10 @@ import random
 from pathlib import Path
 from typing import Tuple
 
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont, ImageOps
+from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 from .models import FinishingProfile
+from .finishing import adjust, validate_result
 
 CJK_FONT_CANDIDATES = [
     r"C:\Windows\Fonts\msyh.ttc",
@@ -111,23 +112,22 @@ def apply_finishing_pass(
     with Image.open(io.BytesIO(raw_bytes)) as src:
         img = ImageOps.exif_transpose(src).convert("RGB")
 
+        validate_result(img)
         if profile.preset != "none":
+            light = 1.
             if profile.preset == "warm_film":
                 img = _apply_film_curve(img, 0.35)
             elif profile.preset == "soft_korean":
                 img = _apply_film_curve(img, 0.22)
-                img = ImageEnhance.Brightness(img).enhance(1.03)
+                light = 1.03
             elif profile.preset == "food_amber":
                 img = _apply_film_curve(img, 0.18)
             elif profile.preset == "cool_editorial":
                 img = _apply_film_curve(img, 0.28)
             elif profile.preset == "crisp_interior":
-                img = ImageEnhance.Brightness(img).enhance(1.02)
+                light = 1.02
 
-            if abs(profile.contrast - 1.0) > 1e-3:
-                img = ImageEnhance.Contrast(img).enhance(profile.contrast)
-            if abs(profile.saturation - 1.0) > 1e-3:
-                img = ImageEnhance.Color(img).enhance(profile.saturation)
+            img = adjust(img, light, profile.contrast, profile.saturation)
             if abs(profile.warmth) > 1e-3:
                 img = _apply_warmth(img, profile.warmth)
             if profile.sharpen > 0:
@@ -144,7 +144,12 @@ def apply_finishing_pass(
                 img = _apply_vignette(img, profile.vignette)
 
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        img.save(output_path, format="PNG", optimize=True)
+        temp = output_path.with_suffix(".png.tmp")
+        try:
+            img.save(temp, format="PNG", optimize=True)
+            temp.replace(output_path)
+        finally:
+            temp.unlink(missing_ok=True)
         return img.size
 
 

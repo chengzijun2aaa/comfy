@@ -10,7 +10,7 @@ from .config import config
 from .database import db
 from .diagnostics import classify_error, friendly_message, record_event
 from .postprocess import apply_finishing_pass, create_compare_sheet, create_watermarked_preview
-from .providers import ProviderError, ProviderRequest, get_provider
+from .providers import ProviderError, ProviderResult, ProviderRequest, get_provider
 from .providers.custom_api import find_custom_channel
 from .qa import run_qa_check
 from .templates import templates
@@ -78,7 +78,7 @@ class JobQueueWorker:
 
     async def _process_job(self, job_id: str) -> None:
         job = db.get_job(job_id)
-        if not job or job["status"] == "canceled":
+        if not job or job["status"] not in ("queued","running","failed"):
             return
         item = db.get_item(job["item_id"])
         group = db.get_group(job["group_id"])
@@ -95,7 +95,7 @@ class JobQueueWorker:
             usd_to_cny = config.usd_to_cny
         watermark_text = settings.get("watermark_text") or config.default_watermark_text
 
-        provider = get_provider(job["provider"])
+
         quality = (job.get("quality_override") or "").strip() or group.get("quality") or spec.default_quality
         aspect_ratio = group.get("aspect_ratio") or spec.default_aspect_ratio
         order_row = db.get_order_summary(job["order_id"]) or {}
@@ -124,58 +124,94 @@ class JobQueueWorker:
             if ref_path.is_file():
                 extra_image_paths.append(ref_path)
 
-        # A timeout can occur after billing. Only an operator may resubmit.
-        result = None
-        last_err = ""
-        try:
-            req = ProviderRequest(
-                input_path=input_path,
-                prompt=job["prompt_used"],
-                template=spec,
-                quality=quality,
-                aspect_ratio=aspect_ratio,
-                seed=int(job["seed"] or random.randint(1, 2_000_000_000)),
-                settings=settings,
-                extra_image_paths=extra_image_paths,
-                on_progress=on_progress,
-            )
-            result = await provider.run(req)
-        except Exception as exc:
-            err_cat, http_status = classify_error(exc)
-            last_err = friendly_message(err_cat, http_status)
-            record_event(
-                provider=job["provider"],
-                model=job.get("model") or "",
-                stage="batch",
-                ok=False,
-                http_status=http_status,
-                error_category=err_cat,
-                latency_ms=int((time.perf_counter() - started) * 1000),
-            )
+        checkpoint = config.data_dir / "outputs" / f"{job_id}.raw"
+        recovering = checkpoint.is_file() and job["status"] != "succeeded"
+        if recovering:
+            result = ProviderResult(await asyncio.to_thread(checkpoint.read_bytes),
+                                    model=job.get("model") or "", remote_task_id=job.get("remote_task_id") or "",
+                                    cost_usd=job.get("cost_usd") or 0)
+        else:
+            # A timeout can occur after billing. Only an operator may resubmit.
+            result = None
+            last_err = ""
+            try:
+                req = ProviderRequest(
+                    input_path=input_path,
+                    prompt=job["prompt_used"],
+                    template=spec,
+                    quality=quality,
+                    aspect_ratio=aspect_ratio,
+                    seed=int(job["seed"] or random.randint(1, 2_000_000_000)),
+                    settings=settings,
+                    extra_image_paths=extra_image_paths,
+                    on_progress=on_progress,
+                )
+                result = await get_provider(job["provider"]).run(req)
+            except Exception as exc:
+                err_cat, http_status = classify_error(exc)
+                last_err = friendly_message(err_cat, http_status)
+                record_event(
+                    provider=job["provider"],
+                    model=job.get("model") or "",
+                    stage="batch",
+                    ok=False,
+                    http_status=http_status,
+                    error_category=err_cat,
+                    latency_ms=int((time.perf_counter() - started) * 1000),
+                )
 
-        if result is None:
-            duration_ms = int((time.perf_counter() - started) * 1000)
-            db.update_job(
-                job_id,
-                status="failed",
-                progress=0,
-                error=last_err or "任务执行失败",
-                duration_ms=duration_ms,
-            )
-            db.refresh_order_status(job["order_id"])
-            return
+            if result is None:
+                duration_ms = int((time.perf_counter() - started) * 1000)
+                db.update_job(
+                    job_id,
+                    status="failed",
+                    progress=0,
+                    error=last_err or "任务执行失败",
+                    duration_ms=duration_ms,
+                )
+                db.refresh_order_status(job["order_id"])
+                return
 
+        # Keep the remote receipt even if local processing fails or is interrupted.
+        db.update_job(job_id, model=result.model, remote_task_id=result.remote_task_id,
+                      cost_usd=round(float(result.cost_usd or 0), 4))
         await on_progress(86, "optical_finishing")
         output_path = config.data_dir / "outputs" / f"{job_id}.png"
         preview_path = config.data_dir / "previews" / f"{job_id}.jpg"
         compare_path = config.data_dir / "compares" / f"{job_id}.jpg"
 
-        await asyncio.to_thread(apply_finishing_pass, result.image_bytes, spec.finishing, output_path, int(job["seed"] or 42))
-        await asyncio.to_thread(create_watermarked_preview, output_path, preview_path, watermark_text)
-        await asyncio.to_thread(create_compare_sheet, input_path, output_path, compare_path, f"{spec.code} {spec.name}")
+        try:
+            if not recovering:
+                temp = checkpoint.with_suffix(".partial")
+                try:
+                    await asyncio.to_thread(temp.write_bytes, result.image_bytes)
+                    temp.replace(checkpoint)
+                finally:
+                    temp.unlink(missing_ok=True)
+            await asyncio.to_thread(apply_finishing_pass, result.image_bytes, spec.finishing, output_path, int(job["seed"] or 42))
+            await asyncio.to_thread(create_watermarked_preview, output_path, preview_path, watermark_text)
+            await asyncio.to_thread(create_compare_sheet, input_path, output_path, compare_path, f"{spec.code} {spec.name}")
 
-        await on_progress(93, "auto_qa")
-        qa_res = await run_qa_check(input_path, output_path, group.get("preserve_notes") or spec.preserve_defaults, settings)
+            await on_progress(93, "auto_qa")
+            qa_res = await run_qa_check(input_path, output_path, group.get("preserve_notes") or spec.preserve_defaults, {} if recovering else settings)
+
+        except Exception:
+            import io
+            from PIL import Image
+            from .finishing import validate_result
+            try:
+                with Image.open(io.BytesIO(result.image_bytes)) as raw:
+                    validate_result(raw.convert("RGB"))
+            except Exception:
+                checkpoint.unlink(missing_ok=True)
+            message = ("已缓存模型结果，重试仅恢复本地处理。" if checkpoint.exists()
+                       else "模型结果损坏或缓存失败，请先核对云端扣费。")
+            duration_ms = int((time.perf_counter() - started) * 1000)
+            db.update_job(job_id, status="failed", progress=0, error=message, duration_ms=duration_ms)
+            db.refresh_order_status(job["order_id"])
+            record_event(provider=job["provider"], model=result.model, stage="batch", ok=False,
+                         error_category="finishing", latency_ms=duration_ms, summary=message)
+            return
 
         cost_usd = round(float(result.cost_usd or 0.0), 4)
         flat_cny_raw = ""
@@ -238,6 +274,10 @@ class JobQueueWorker:
             metadata=meta,
             error="",
         )
+        try:
+            checkpoint.unlink(missing_ok=True)
+        except OSError:
+            pass
         db.refresh_order_status(job["order_id"])
 
 

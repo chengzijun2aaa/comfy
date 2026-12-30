@@ -94,6 +94,8 @@ app.include_router(series_router)
 app.include_router(director_router)
 app.include_router(quick_router)
 app.include_router(production_router)
+from .selection import router as selection_router
+app.include_router(selection_router)
 app.include_router(share_router)
 
 
@@ -157,6 +159,8 @@ async def auth_and_cache_middleware(request: Request, call_next):
                     return JSONResponse(status_code=401, content={"detail": "需要输入工作台访问密码"})
                 return RedirectResponse(url="/login", status_code=302)
     response = await call_next(request)
+    if path.startswith("/api/share/"):
+        response.headers["Cache-Control"]="private, no-store"
     if path == "/" or path.startswith("/static/") or path.startswith("/share/") or path == "/login":
         response.headers["Cache-Control"] = "no-cache"
     return response
@@ -826,8 +830,11 @@ async def get_order(order_id: str) -> dict:
 
 @app.delete("/api/orders/{order_id}")
 async def delete_order(order_id: str) -> dict:
+    cached = [config.data_dir/"outputs"/(job["id"]+".raw") for job in db.list_jobs_for_order(order_id)]
     if not db.delete_order(order_id):
         raise HTTPException(status_code=404, detail="订单不存在")
+    for file in cached:
+        file.unlink(missing_ok=True)
     return {"deleted": True}
 
 
@@ -999,11 +1006,11 @@ async def run_order(order_id: str, body: RunOrderRequest) -> dict:
                         db.update_job(
                             ej["id"],
                             status="queued",
-                            review_status="pending",
+                            review_status="pending", client_choice="", client_note="",
                             progress=5,
-                            provider=provider_name,
+                            provider=ej["provider"] if (config.data_dir/"outputs"/(ej["id"]+".raw")).exists() else provider_name,
                             prompt_used=prompt,
-                            seed=random.randint(1, 2_000_000_000),
+                            seed=ej["seed"] if (config.data_dir/"outputs"/(ej["id"]+".raw")).exists() else random.randint(1, 2_000_000_000),
                             error="",
                         )
                         await worker.enqueue(ej["id"])
@@ -1032,9 +1039,9 @@ async def run_order(order_id: str, body: RunOrderRequest) -> dict:
                             ej["id"],
                             status="queued",
                             progress=5,
-                            provider=provider_name,
+                            provider=ej["provider"] if (config.data_dir/"outputs"/(ej["id"]+".raw")).exists() else provider_name,
                             prompt_used=prompt,
-                            seed=random.randint(1, 2_000_000_000),
+                            seed=ej["seed"] if (config.data_dir/"outputs"/(ej["id"]+".raw")).exists() else random.randint(1, 2_000_000_000),
                             error="",
                         )
                         await worker.enqueue(ej["id"])
@@ -1070,9 +1077,9 @@ async def retry_job(job_id: str) -> dict:
     updated = db.update_job(
         job_id,
         status="queued",
-        review_status="pending",
+        review_status="pending", client_choice="", client_note="",
         progress=5,
-        seed=random.randint(1, 2_000_000_000),
+        seed=job["seed"] if (config.data_dir/"outputs"/(job_id+".raw")).exists() else random.randint(1, 2_000_000_000),
         error="",
     )
     await worker.enqueue(job_id)

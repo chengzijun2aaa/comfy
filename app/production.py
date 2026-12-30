@@ -6,17 +6,18 @@ import uuid
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, UploadFile
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
 
 from . import director, series
+from .finishing import adjust
 from .database import db, now_iso
 from .providers import is_valid_provider_id
 from .templates import templates
 
 router = APIRouter(prefix="/api/studio")
-active = {}
+active = director.pipeline_tasks
 CLOUD = ("ai", "style")
 
 
@@ -192,17 +193,15 @@ def estimate(g: Graph):
 def process(n, inputs):
     image = director.photo(inputs[0])
     if n.kind == "tone":
-        for effect, amount in [(ImageEnhance.Brightness,n.amount), (ImageEnhance.Contrast,n.contrast),
-                               (ImageEnhance.Color,n.color)]:
-            image = effect(image).enhance(amount)
+        image = adjust(image, n.amount, n.contrast, n.color)
     elif n.kind == "detail":
-        image = ImageEnhance.Sharpness(image).enhance(n.amount)
+        image = adjust(image, detail=n.amount)
     elif n.kind == "blend":
         other = ImageOps.fit(director.photo(inputs[1]), image.size, method=Image.Resampling.LANCZOS)
         image = Image.blend(image, other, n.amount)
     elif n.kind == "resize":
         scale = min(n.amount, 3072 / max(image.size))
-        image = image.resize(tuple(round(x*scale) for x in image.size), Image.Resampling.LANCZOS)
+        image = image.resize(tuple(max(1, round(x*scale)) for x in image.size), Image.Resampling.LANCZOS)
     return series.save(image, action="stage", parent=inputs[0], model="Pillow")
 
 
@@ -262,8 +261,10 @@ async def execute(g, run):
     finally:
         director._set_progress("idle", "", 0, active=False)
         run["ms"] = round((time.monotonic()-start)*1000)
-        persist(run)
-        active.pop(run["id"], None)
+        try:
+            persist(run)
+        finally:
+            active.pop(run["id"], None)
 
 
 @router.post("/runs")
@@ -271,7 +272,7 @@ async def start(g: Graph):
     planned = await run_in_threadpool(schedule, g)
     if len(planned["calls"]) != g.confirmed_calls:
         raise HTTPException(409, "云端生成次数已变化，请重新确认")
-    if active or director.inflight.locked():
+    if active or director.inflight.locked() or director.active_render_count():
         raise HTTPException(409, "已有任务运行中，未重复提交")
     key = uuid.uuid4().hex
     run = dict(id=key, created=now_iso(), status="running", graph=g.model_dump(), cost_usd=0, **planned)

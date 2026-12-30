@@ -328,12 +328,15 @@ class DeliveryUpgradeTests(unittest.TestCase):
             time.sleep(0.05)
         self.assertIsNotNone(job)
 
+        self.client.patch(f"/api/jobs/{job['id']}/review", json={"review_status":"approved"})
         # Create share link (locked)
         sh = self.client.post(f"/api/orders/{oid}/share", json={"label": "初稿选片", "expire_days": 7}).json()
         token = sh["share"]["token"]
         self.assertEqual(self.client.get(f"/share/{token}").status_code, 200)
         pub = self.client.get(f"/api/share/{token}").json()
         self.assertFalse(pub["unlocked"])
+        self.assertEqual(self.client.patch(f"/api/shares/{token}", json={"unlocked":True}).status_code,409)
+        self.assertEqual(self.client.get(f"/api/share/{token}/media/{job['id']}/original").status_code,403)
         self.assertEqual(pub["groups"][0]["items"][0]["jobs"][0]["output_url"], "")
 
         # Preview allowed, clean output & download strictly 403 while locked
@@ -357,6 +360,9 @@ class DeliveryUpgradeTests(unittest.TestCase):
             self.assertEqual(len(zf.namelist()), 1)
 
         # Revoke link
+        self.client.patch(f"/api/jobs/{job['id']}/review", json={"review_status":"rejected"})
+        self.assertFalse(self.client.get(f"/api/share/{token}").json()["groups"])
+        self.assertEqual(self.client.get(f"/api/share/{token}/download").status_code,404)
         self.assertEqual(self.client.delete(f"/api/shares/{token}").status_code, 200)
         self.assertEqual(self.client.get(f"/api/share/{token}").status_code, 404)
 

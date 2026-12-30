@@ -12,7 +12,7 @@ if not exist ".venv\Scripts\python.exe" (
   )
   if errorlevel 1 goto fail
 )
-".venv\Scripts\python.exe" -c "import fastapi, uvicorn, httpx, PIL, pydantic, yaml, multipart; assert hasattr(pydantic.BaseModel,'model_validate')" >nul 2>nul
+".venv\Scripts\python.exe" -c "import cv2, fastapi, uvicorn, httpx, PIL, pydantic, yaml, multipart; assert hasattr(pydantic.BaseModel,'model_validate')" >nul 2>nul
 if errorlevel 1 (
   echo 正在安装依赖，首次启动需要联网。
   ".venv\Scripts\python.exe" -m pip install -r requirements.txt

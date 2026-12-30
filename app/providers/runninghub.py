@@ -9,6 +9,7 @@ import httpx
 
 from ..models import TemplateSpec
 from .base import (
+    fetch_result,
     ProviderError,
     ProviderRequest,
     ProviderResult,
@@ -185,7 +186,7 @@ class RunningHubProvider(RetouchProvider):
             file_url = first.get("fileUrl")
             if not file_url:
                 raise ProviderError(f"RunningHub 输出缺少 fileUrl: {output_items}")
-            img_resp = await client.get(file_url)
+            img_resp = await fetch_result(client, file_url)
             img_resp.raise_for_status()
             img_bytes = img_resp.content
             raw_cost = str(first.get("taskCostTime") or "")

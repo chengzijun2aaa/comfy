@@ -19,6 +19,23 @@ from .templates import templates
 router = APIRouter()
 
 
+def release_selection(token, order_id):
+    with db.connect() as conn:
+        conn.execute("DELETE FROM delivery_allow WHERE token=?", (token,))
+        count = conn.execute("""INSERT INTO delivery_allow SELECT ?,id FROM jobs
+            WHERE order_id=? AND status='succeeded' AND review_status='approved'
+            AND client_choice='selected'""", (token, order_id)).rowcount
+        if not count:
+            raise HTTPException(409, "请先审核通过作品并让客户选定，再解锁净片")
+
+
+def allowed(share):
+    if not share["unlocked"]:
+        return set()
+    with db.connect() as conn:
+        return {r[0] for r in conn.execute("SELECT job_id FROM delivery_allow WHERE token=?", (share["token"],))}
+
+
 class ShareCreateRequest(BaseModel):
     label: str = Field(default="客户选片链接", max_length=120)
     watermark_text: str = Field(default="", max_length=80)
@@ -64,6 +81,8 @@ def create_share(order_id: str, body: ShareCreateRequest) -> Dict[str, Any]:
     order = db.get_order_summary(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="订单不存在")
+    if body.unlocked:
+        raise HTTPException(409, "请先创建水印选片链接")
     token = secrets.token_urlsafe(18)
     expires_at = (datetime.now(timezone.utc) + timedelta(days=body.expire_days)).isoformat(timespec="seconds")
     settings = db.get_effective_settings()
@@ -100,6 +119,8 @@ def update_share(token: str, body: ShareUpdateRequest) -> Dict[str, Any]:
     if body.watermark_text is not None:
         updates["watermark_text"] = body.watermark_text.strip()
     if body.unlocked is not None:
+        if body.unlocked:
+            release_selection(token, existing["order_id"])
         updates["unlocked"] = 1 if body.unlocked else 0
     if body.extend_days is not None:
         updates["expires_at"] = (datetime.now(timezone.utc) + timedelta(days=body.extend_days)).isoformat(timespec="seconds")
@@ -131,6 +152,7 @@ def share_detail(token: str) -> Dict[str, Any]:
         raise HTTPException(status_code=404, detail="关联订单不存在")
     unlocked = bool(share.get("unlocked"))
 
+    released = allowed(share)
     groups_out: List[Dict[str, Any]] = []
     for g in order["groups"]:
         tpl = templates.get(g["template_id"])
@@ -138,7 +160,7 @@ def share_detail(token: str) -> Dict[str, Any]:
         for it in g["items"]:
             jobs_out = []
             for jb in it["jobs"]:
-                if jb["status"] != "succeeded":
+                if jb["status"] != "succeeded" or jb["review_status"] != "approved":
                     continue
                 jobs_out.append(
                     {
@@ -148,9 +170,7 @@ def share_detail(token: str) -> Dict[str, Any]:
                         "client_choice": jb.get("client_choice") or "",
                         "client_note": jb.get("client_note") or "",
                         "preview_url": f"/api/share/{token}/media/{jb['id']}/preview",
-                        "compare_url": f"/api/share/{token}/media/{jb['id']}/compare",
-                        "original_url": f"/api/share/{token}/media/{jb['id']}/original",
-                        "output_url": f"/api/share/{token}/media/{jb['id']}/output" if unlocked else "",
+                        "output_url": f"/api/share/{token}/media/{jb['id']}/output" if jb["id"] in released else "",
                     }
                 )
             if jobs_out:
@@ -189,19 +209,16 @@ def share_detail(token: str) -> Dict[str, Any]:
 def share_media(token: str, job_id: str, kind: str) -> FileResponse:
     share = _check_share_active(token)
     job = db.get_job(job_id)
-    if not job or job["order_id"] != share["order_id"] or job["status"] != "succeeded":
+    if not job or job["order_id"] != share["order_id"] or job["status"] != "succeeded" or job["review_status"] != "approved":
         raise HTTPException(status_code=404, detail="图片不存在")
     if kind == "output":
-        if not share.get("unlocked"):
+        if job_id not in allowed(share):
             raise HTTPException(status_code=403, detail="原图尚未解锁，请确认并联系修图师解锁")
         target = Path(job.get("output_path") or "")
     elif kind == "preview":
         target = Path(job.get("preview_path") or "")
-    elif kind == "compare":
-        target = Path(job.get("compare_path") or "")
-    elif kind == "original":
-        item = db.get_item(job["item_id"])
-        target = Path((item or {}).get("original_path") or "")
+    elif kind in ("compare", "original"):
+        raise HTTPException(403, "底片仅供工作室查看")
     else:
         raise HTTPException(status_code=400, detail="不支持的图片类型")
     resolved = target.resolve()
@@ -218,8 +235,10 @@ def share_media(token: str, job_id: str, kind: str) -> FileResponse:
 def share_select(token: str, body: ClientSelectItem) -> Dict[str, Any]:
     share = _check_share_active(token)
     job = db.get_job(body.job_id)
-    if not job or job["order_id"] != share["order_id"] or job["status"] != "succeeded":
+    if not job or job["order_id"] != share["order_id"] or job["status"] != "succeeded" or job["review_status"] != "approved":
         raise HTTPException(status_code=404, detail="图片不存在")
+    if share["unlocked"]:
+        raise HTTPException(409, "已解锁，请联系工作室重新选片")
     updated = db.update_job(body.job_id, client_choice=body.choice, client_note=body.note.strip())
     assert updated is not None
     return {"ok": True, "job_id": updated["id"], "client_choice": updated.get("client_choice", ""), "client_note": updated.get("client_note", "")}
@@ -241,18 +260,14 @@ def share_download(token: str) -> FileResponse:
     order = db.get_order_detail(share["order_id"])
     if not order:
         raise HTTPException(status_code=404, detail="订单不存在")
-    # Prefer client-selected jobs; fallback to operator-approved; fallback to all succeeded
+    released = allowed(share)
     all_jobs = []
     for g in order["groups"]:
         for it in g["items"]:
             for jb in it["jobs"]:
-                if jb["status"] == "succeeded" and jb.get("output_path") and Path(jb["output_path"]).is_file():
+                if jb["id"] in released and jb["review_status"] == "approved" and jb["status"] == "succeeded" and jb.get("output_path") and Path(jb["output_path"]).is_file():
                     all_jobs.append((g, it, jb))
-    chosen = [x for x in all_jobs if x[2].get("client_choice") == "selected"]
-    if not chosen:
-        chosen = [x for x in all_jobs if x[2].get("review_status") == "approved"]
-    if not chosen:
-        chosen = all_jobs
+    chosen = all_jobs
     if not chosen:
         raise HTTPException(status_code=404, detail="暂无可下载成片")
 

@@ -9,6 +9,7 @@ import httpx
 
 from ..models import TemplateSpec
 from .base import (
+    fetch_result,
     ProviderError,
     ProviderRequest,
     ProviderResult,
@@ -156,7 +157,7 @@ class CustomChannelProvider(RetouchProvider):
                     img_bytes = base64.b64decode(url_val.split(",", 1)[1])
                     break
                 if url_val and url_val.startswith("http"):
-                    ir = await client.get(url_val)
+                    ir = await fetch_result(client, url_val)
                     ir.raise_for_status()
                     img_bytes = ir.content
                     break
@@ -169,7 +170,7 @@ class CustomChannelProvider(RetouchProvider):
                             img_bytes = base64.b64decode(u.split(",", 1)[1])
                             break
                         if u.startswith("http"):
-                            ir = await client.get(u)
+                            ir = await fetch_result(client, u)
                             ir.raise_for_status()
                             img_bytes = ir.content
                             break
@@ -186,7 +187,7 @@ class CustomChannelProvider(RetouchProvider):
                 else:
                     m_url = _HTTP_IMG_RE.search(raw_content)
                     if m_url:
-                        ir = await client.get(m_url.group(0))
+                        ir = await fetch_result(client, m_url.group(0))
                         ir.raise_for_status()
                         img_bytes = ir.content
         if not img_bytes:

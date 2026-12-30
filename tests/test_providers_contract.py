@@ -64,6 +64,35 @@ class ProviderContractTests(unittest.TestCase):
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)
 
+    def test_transient_download_failures_do_not_repeat_generation(self):
+        for engine in ("openai_gpt", "seedream"):
+            attempts = iter([httpx.ReadTimeout("read"), httpx.Response(503),
+                             httpx.Response(200, content=self.sample_png)])
+
+            def handler(method, url, kwargs):
+                if method == "POST":
+                    return httpx.Response(200, json={"data": [{"url": "https://test.invalid/image"}]})
+                response = next(attempts)
+                if isinstance(response, Exception):
+                    raise response
+                return response
+
+            with patch("asyncio.sleep") as sleep:
+                res, calls = self._run_with_mock_http(engine, {"openai_api_key":"test","ark_api_key":"test"}, handler)
+                self.assertEqual(res.image_bytes, self.sample_png)
+                self.assertEqual([call[0] for call in calls], ["POST", "GET", "GET", "GET"])
+                self.assertEqual(sleep.await_count, 2)
+
+    def test_read_retry_bounds(self):
+        from app.providers.base import fetch_result
+        for status, wait, count in [(403, "", 1), (429, "60", 1), (429, "1", 3), (503, "", 3)]:
+            calls = []
+            client = FakeAsyncClient(lambda *_: httpx.Response(status, headers={"Retry-After":wait}), calls)
+            with patch("asyncio.sleep"):
+                response = asyncio.run(fetch_result(client, "https://test.invalid/image"))
+            self.assertEqual(len(calls), count)
+            self.assertEqual(response.status_code, status)
+
     def test_series_requests(self):
         def response(method, url, kwargs):
             if url.endswith("/images/generations"):

@@ -9,12 +9,13 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
-from PIL import Image, ImageFilter, ImageOps
+from PIL import Image, ImageCms, ImageFilter, ImageOps
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .config import config
 from .database import db
+from .finishing import validate_result
 from .providers import ProviderRequest, get_provider
 from .templates import templates
 
@@ -65,19 +66,36 @@ def save(image, **meta):
     key = uuid.uuid4().hex
     target = path(key)
     target.parent.mkdir(parents=True, exist_ok=True)
-    image.save(target)
     meta.update(id=key, width=image.width, height=image.height)
-    path(key, ".json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), "utf8")
+    body = json.dumps(meta, ensure_ascii=False, indent=2)
+    # The JSON file publishes the frame to history. Always publish it last.
+    temp = target.with_suffix(".tmp")
+    try:
+        image.save(target)
+        temp.write_text(body, "utf8")
+        temp.replace(path(key, ".json"))
+    except Exception:
+        temp.unlink(missing_ok=True)
+        target.unlink(missing_ok=True)
+        raise
     return meta
 
 
-def decode(data):
+def decode(data, *, mask=False):
     try:
         with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as raw:
             if raw.width * raw.height > 24000000:
                 raise HTTPException(413, "图片不能超过 2400 万像素")
-            image = ImageOps.exif_transpose(raw).convert("RGB")
-            image.thumbnail((3072, 3072))
+            image = ImageOps.exif_transpose(raw)
+            profile = image.info.get("icc_profile")
+            if profile and not mask and image.mode in ("RGB", "RGBA", "CMYK", "L"):
+                try:
+                    image = ImageCms.profileToProfile(image, io.BytesIO(profile),
+                                                      ImageCms.createProfile("sRGB"), outputMode="RGB")
+                except (ImageCms.PyCMSError, OSError, ValueError, TypeError):
+                    pass  # Malformed camera profile. Fall back to standard RGB.
+            image = image.convert("RGB")
+            image.thumbnail((3072, 3072), Image.Resampling.LANCZOS)
             image.info.clear()
             return image
     except (OSError, ValueError, Image.DecompressionBombError):
@@ -89,7 +107,7 @@ def upload(file: UploadFile, mask: bool = False):
     data = file.file.read(20 * 1024**2 + 1)
     if len(data) > 20 * 1024**2:
         raise HTTPException(413, "单张图片上限 20 MB")
-    image = decode(data)
+    image = decode(data, mask=mask)
     if mask:
         image = image.convert("L")
         if not image.getbbox():
@@ -103,11 +121,23 @@ def image_file(key: Id):
     return FileResponse(path(key))
 
 
+def decode_result(data):
+    try:
+        image = decode(data)
+    except HTTPException as exc:
+        raise HTTPException(502, "模型返回的图片损坏或超出尺寸限制，请先核对云端任务和扣费。") from exc
+    try:
+        validate_result(image)
+    except ValueError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    return image
+
+
 def finish(data, frame, recipe):
-    image = decode(data)
+    image = decode_result(data)
     if frame.action == "repair":
         with Image.open(path(frame.parent)) as base, Image.open(path(frame.mask)) as mask:
-            return Image.composite(image.resize(base.size), base, mask.resize(base.size, Image.Resampling.NEAREST))
+            return Image.composite(image.resize(base.size, Image.Resampling.LANCZOS), base, mask.resize(base.size, Image.Resampling.NEAREST))
     if recipe.engine == "mock":
         a, b = map(int, recipe.ratio.split(":"))
         unit = min(image.width // a, image.height // b)

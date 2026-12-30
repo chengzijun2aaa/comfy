@@ -9,6 +9,7 @@ from PIL import Image, ImageOps
 
 from ..models import TemplateSpec
 from .base import (
+    fetch_result,
     ProviderError,
     ProviderRequest,
     ProviderResult,
@@ -91,7 +92,7 @@ class OpenAIGptImageProvider(RetouchProvider):
             if item.get("b64_json"):
                 img_bytes = base64.b64decode(item["b64_json"])
             elif item.get("url"):
-                img_resp = await client.get(item["url"])
+                img_resp = await fetch_result(client, item["url"])
                 img_resp.raise_for_status()
                 img_bytes = img_resp.content
             else:

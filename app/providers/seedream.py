@@ -7,6 +7,7 @@ import httpx
 
 from ..models import TemplateSpec
 from .base import (
+    fetch_result,
     ProviderError,
     ProviderRequest,
     ProviderResult,
@@ -94,7 +95,7 @@ class SeedreamArkProvider(RetouchProvider):
                 raise ProviderError(f"Seedream 返回为空: {str(data)[:300]}")
             first = items[0]
             if first.get("url"):
-                img_resp = await client.get(first["url"])
+                img_resp = await fetch_result(client, first["url"])
                 img_resp.raise_for_status()
                 img_bytes = img_resp.content
             elif first.get("b64_json"):

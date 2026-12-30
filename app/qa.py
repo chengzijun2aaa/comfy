@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 from pathlib import Path
@@ -11,7 +12,7 @@ from PIL import Image, ImageFilter, ImageOps, ImageStat
 from .providers.base import guess_mime, image_to_data_url
 
 
-def _laplacian_sharpness(gray: Image.Image) -> float:
+def _laplacian_sharpness(gray: Image.Image, mask=None) -> float:
     """Fast CPU sharpness proxy using Pillow edge-detection variance."""
     small = gray.copy()
     small.thumbnail((512, 512), Image.Resampling.BILINEAR)
@@ -20,8 +21,30 @@ def _laplacian_sharpness(gray: Image.Image) -> float:
     edges = small.filter(ImageFilter.Kernel((3, 3), [-1, -1, -1, -1, 8, -1, -1, -1, -1], 1, 0))
     # Pillow leaves a one-pixel border untouched. Exclude it from the variance.
     edges = edges.crop((1, 1, small.width - 1, small.height - 1))
-    stat = ImageStat.Stat(edges)
+    if mask is not None:
+        mask = mask.resize(small.size, Image.Resampling.NEAREST).filter(ImageFilter.MinFilter(3))
+        mask = mask.crop((1, 1, small.width - 1, small.height - 1))
+        if mask.histogram()[255] < 256:
+            return 0.0
+    stat = ImageStat.Stat(edges, mask)
     return float(stat.var[0]) if stat.var else 0.0
+
+
+def check_selection(original, output, locked, stats):
+    """Compare texture only within the editable area, excluding seam pixels."""
+    mask = ImageOps.invert(locked)
+    box = mask.getbbox()
+    if stats["changed_protected"]:
+        stats["tips"].insert(0, "保护区有像素变化，请核对原图后再交付。")
+    if not box or min(box[2]-box[0], box[3]-box[1]) < 20:
+        return
+    region = mask.crop(box)
+    before, after = (_laplacian_sharpness(img.crop(box).convert("L"), region)
+                     for img in (original, output))
+    stats["selection_sharpness"] = [round(before, 1), round(after, 1)]
+    if before >= 110 and after < before * .45:
+        stats["tips"].append("选区内的细节明显减少，请放大核对纹理和边缘。")
+        stats["suggestion"] = "，".join(filter(None, [stats["suggestion"], "保留选区内主体纹理，避免过度平滑"]))
 
 
 def measure_image(path: Path) -> dict:
@@ -63,6 +86,12 @@ def photo_review(path: Path, original: Path | None = None) -> dict:
         tips.append("颜色较浓，建议核对肤色或商品颜色。")
         edits.append("适当降低过饱和色彩，保持主体本色")
     if before:
+        if m["width"] * m["height"] < .45 * before["width"] * before["height"]:
+            tips.append("成片像素总数不足原图的 45%，请核对裁切范围和交付尺寸。")
+        for key, label in (("clipped_high_pct", "亮部"), ("clipped_low_pct", "暗部")):
+            increase = m[key] - before[key]
+            if increase >= 5:
+                tips.append(f"接近纯{'白' if label == '亮部' else '黑'}的{label}面积增加 {increase:.1f} 个百分点，请核对层次。")
         for key, label, threshold, unit in (("brightness","平均亮度",8,""),
                                              ("saturation_pct","平均饱和度",5," 个百分点")):
             change = m[key] - before[key]
@@ -299,4 +328,4 @@ async def run_qa_check(
     vision, fallback_reason = await evaluate_vision_qa(original_path, output_path, preserve_notes, settings)
     if vision:
         return vision
-    return evaluate_local_qa(original_path, output_path, fallback_reason=fallback_reason)
+    return await asyncio.to_thread(evaluate_local_qa, original_path, output_path, fallback_reason)

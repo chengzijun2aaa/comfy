@@ -10,19 +10,20 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Response, UploadFile
-from PIL import Image, ImageEnhance, ImageOps, ImageFilter, ImageChops
+from PIL import Image, ImageOps, ImageFilter, ImageChops
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
 
 from . import series
 from .control_graphs import build, defaults, graph_id, uses_pose, LOOKS, NEGATIVE, TITLES, MODES
+from .finishing import adjust
 from .database import db
 from .diagnostics import classify_error, record_event
 from .models import RunningHubConfig, RunningHubNodeBinding
 from .postprocess import render_compare_bytes, render_watermarked_bytes
 from .providers import ProviderRequest, get_provider, is_valid_provider_id, provider_status_list
 from .providers.base import aspect_ratio_to_openai_size
-from .qa import photo_review
+from .qa import check_selection, photo_review
 from .templates import templates
 
 router = APIRouter(prefix="/api/director")
@@ -186,6 +187,10 @@ class Plan(BaseModel):
                    self.style or NATURAL, self.scene, self.outfit, self.framing,mix]
             for i, (_, role) in enumerate(self.references(), 2):
                 parts.append(f"第{i}张只参考{role}，不引入参考图中的其他主体。")
+            if self.flow == "product":
+                parts.append("保持商品轮廓、材质与印刷内容，逐字保留原有标签和商标，模糊文字不要猜写。")
+            else:
+                parts.append("如有人物且未要求改变身份，保持五官比例、年龄、肤色与自然皮肤纹理，避免过度磨皮和锐化光晕。")
             replaced = {"pose":self.pose_image, "outfit":self.outfit_image, "background":self.scene_image}
             kept = [KEEP[k] for k in self.keep if not replaced.get(k)]
             if kept:
@@ -217,7 +222,7 @@ class Plan(BaseModel):
                 if self.scene_image:
                     parts.append(("第四" if self.outfit_image else "第三")+"张只参考环境。")
             else:
-                parts.append("保持坐标与透视，只修改蒙版内区域。" if self.engine=="openai_gpt"
+                parts.append("保持坐标与透视，只修改蒙版内区域。" if self.engine in ("openai_gpt", "flux_fal")
                              else "第二张图为黑白蒙版，只修改白色部分，保持构图不变。")
             parts.append("避免 "+self.negative)
         priority = ("以实际人脸、姿势和穿搭参考为准，模板只参考风格，忽略冲突的原图姿势和服装描述。" if self.human
@@ -289,10 +294,7 @@ def prepare(p):
             # Feather inwards only. Protected pixels remain exactly zero.
             mask=ImageChops.multiply(mask,mask.filter(ImageFilter.GaussianBlur(p.edge)))
     layer = ImageOps.fit(photo(p.scene_image),original.size) if p.product and p.scene_image else original
-    for adjust,value in [(ImageEnhance.Brightness,p.light),(ImageEnhance.Contrast,p.contrast),
-                         (ImageEnhance.Color,p.color),(ImageEnhance.Sharpness,p.detail)]:
-        if value!=1:
-            layer=adjust(layer).enhance(value)
+    layer = adjust(layer, p.light, p.contrast, p.color, p.detail)
     return Image.composite(layer,original,mask),mask
 
 
@@ -517,6 +519,7 @@ def audit(key):
     stats.update(protected=locked.histogram()[255],
                  changed_protected=ImageChops.multiply(changed,locked).histogram()[255],
                  changed_total=changed.histogram()[255])
+    check_selection(original, output, locked, stats)
     return stats
 
 
@@ -583,7 +586,7 @@ def local(p:Plan):
 
 
 def finish(p, draft, mask, data, model, task, cost=0, action="directed"):
-    image=series.decode(data)
+    image=series.decode_result(data)
     if mask is not None:
         left,top,right,bottom=padding(draft.size,p.engine)
         if any((left,top,right,bottom)):
@@ -624,6 +627,7 @@ def reuse(p,settings):
 
 
 # Multi-slot concurrency (deduplicates identical concurrent plans instead of blocking all users)
+pipeline_tasks: dict[str, asyncio.Task] = {}
 _active_plans: set[str] = set()
 _render_semaphore_size = 0
 _render_semaphore: asyncio.Semaphore | None = None
@@ -679,6 +683,8 @@ def render_progress():
 
 @router.post("/render")
 async def render(p:Plan):
+    if pipeline_tasks or inflight.locked():
+        raise HTTPException(409, "工作流正在运行，请等待完成后再提交")
     plan_sig = hashlib.sha256(p.model_dump_json().encode("utf-8")).hexdigest()[:16]
     if plan_sig in _active_plans:
         raise HTTPException(409,"相同原图与参数正在生成中，请勿重复提交")
@@ -767,6 +773,19 @@ async def render_one(p:Plan, *, intermediate=False):
             if "http 429" in reason:
                 raise HTTPException(502, "模型通道限流或额度不足，请核对账户。未自动重试。") from exc
             raise HTTPException(502, "生成请求未完成，请检查云端任务记录、工作流 ID 或模型权限。未自动重试或切换引擎。") from exc
+        _set_progress("finishing", "正在检查并保存成片…", 84, active=True)
+        try:
+            saved = await run_in_threadpool(finish, p, draft, mask, result.image_bytes, result.model,
+                                            result.remote_task_id, result.cost_usd,
+                                            "stage" if intermediate else "directed")
+        except (HTTPException, OSError, ValueError) as exc:
+            storage = isinstance(exc, OSError)
+            message = ("本机保存失败，请检查磁盘空间和权限，重试前核对云端扣费。" if storage
+                       else "模型返回的图片无效，请先核对云端任务和扣费。")
+            record_event(provider=p.engine, model=result.model, stage="quick" if p.quick else "director",
+                         ok=False, error_category="storage" if storage else "invalid_image",
+                         latency_ms=int((time.perf_counter()-t0)*1000), summary=message)
+            raise HTTPException(507 if storage else 502, message) from exc
         record_event(
             provider=p.engine,
             model=result.model,
@@ -776,6 +795,4 @@ async def render_one(p:Plan, *, intermediate=False):
             latency_ms=int((time.perf_counter() - t0) * 1000),
             summary="单图生成完成",
         )
-    _set_progress("finishing", "正在进行边缘融合与画质收尾…", 84, active=True)
-    return await run_in_threadpool(finish,p,draft,mask,result.image_bytes,result.model,result.remote_task_id,result.cost_usd,
-                                   "stage" if intermediate else "directed")
+        return saved

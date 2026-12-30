@@ -4,7 +4,9 @@ import asyncio
 import io
 from typing import Dict, Optional
 
-from PIL import Image, ImageEnhance, ImageOps
+from PIL import Image, ImageOps
+
+from ..finishing import adjust
 
 from ..models import TemplateSpec
 from .base import ProviderRequest, ProviderResult, RetouchProvider
@@ -41,9 +43,7 @@ class MockProvider(RetouchProvider):
         with Image.open(req.input_path) as raw:
             img = ImageOps.exif_transpose(raw).convert("RGB")
             look = CATEGORY_LOOKS.get(req.template.category, CATEGORY_LOOKS["ecommerce"])
-            img = ImageEnhance.Brightness(img).enhance(look["brightness"])
-            img = ImageEnhance.Contrast(img).enhance(look["contrast"])
-            img = ImageEnhance.Color(img).enhance(look["color"])
+            img = adjust(img, look["brightness"], look["contrast"], look["color"])
             tint_layer = Image.new("RGB", img.size, look["tint"])
             img = Image.blend(img, tint_layer, look["tint_alpha"])
             buf = io.BytesIO()

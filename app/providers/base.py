@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import asyncio
+import httpx
 import base64
 import mimetypes
 from abc import ABC, abstractmethod
@@ -10,6 +12,26 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional
 from ..models import TemplateSpec
 
 ProgressCallback = Callable[[int, str], Awaitable[None]]
+
+
+async def fetch_result(client, url, **kwargs):
+    """Retry reads of existing tasks only. Never resubmit a generation."""
+    for attempt in range(3):
+        delay = 0.5 * (2 ** attempt)
+        try:
+            response = await client.get(url, **kwargs)
+        except (httpx.TimeoutException, httpx.NetworkError, httpx.RemoteProtocolError):
+            if attempt == 2:
+                raise
+        else:
+            if attempt == 2 or response.status_code not in (408, 429, 500, 502, 503, 504):
+                return response
+            wait = response.headers.get("Retry-After")
+            if wait:
+                if not wait.isdecimal() or len(wait) > 3 or int(wait) > 10:
+                    return response
+                delay = max(delay, int(wait))
+        await asyncio.sleep(delay)
 
 
 class ProviderError(RuntimeError):
