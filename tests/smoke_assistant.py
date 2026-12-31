@@ -97,6 +97,23 @@ def smoke(board=False):
                 page.locator("#q-search").fill("S01")
                 page.locator("#q-list .pick").first.click()
                 expect(mode).to_be_hidden()
+                # Only simulate a configured channel. Block all generation requests.
+                catalog=page.request.get(url+"/api/quick/catalog").json()
+                catalog["engines"].append(dict(id="offline-demo",configured=True,label="离线确认测试"))
+                page.route("**/api/quick/catalog",lambda route:route.fulfill(json=catalog))
+                page.route("**/api/quick/run",lambda route:route.abort())
+                page.locator('[data-view="quick"]').click()
+                page.locator("#q-engine").select_option("offline-demo")
+                page.locator("#q-search").fill("E04")
+                page.locator('[data-id="ecom_04_apparel_model_swap"] .pick').click()
+                mode.select_option("studio")
+                page.locator("#q-apparelFocus").select_option("fabric")
+                page.locator("#q-generate").click()
+                expect(page.locator("#sc-message")).to_contain_text("面料、手套与光线")
+                expect(page.locator("#sc-message")).to_contain_text("仅发送一张服装原图")
+                page.keyboard.press("Escape")
+                expect(page.locator("#q-generate")).to_be_enabled()
+                assert len(calls)==2
                 print("Apparel studio OK")
                 browser.close()
                 return

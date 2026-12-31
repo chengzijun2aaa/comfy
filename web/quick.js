@@ -363,9 +363,14 @@ $('generate').onclick=()=>work(async()=>{
     retouch_tags:isHuman(selected)?[...retouchTags]:[]
   }
   if(eng.id!=='mock'){
+    const apparelSummary=selected.apparel_studio
+      ?'仅发送一张服装原图。'+(req.apparel_mode==='studio'
+          ?'真人棚拍，重点核对「'+$('apparelFocus').selectedOptions[0].textContent+'」。'
+          :'使用原版画册。')
+      :''
     const ok=await appConfirm(
       `确认生成 · ${selected.name}`,
-      `将使用「${eng.label}」处理当前照片并生成 1 张成片，会消耗对应云端额度。`,
+      apparelSummary+`将使用「${eng.label}」处理当前照片并生成 1 张成片，会消耗对应云端额度。`,
       '立即生成'
     )
     if(!ok)return
