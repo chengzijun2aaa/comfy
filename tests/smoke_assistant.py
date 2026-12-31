@@ -26,10 +26,15 @@ def smoke(board=False):
                 except httpx.HTTPError:
                     time.sleep(.2)
             browser = pw.chromium.launch(args=["--disable-gpu","--renderer-process-limit=2"],channel=os.getenv("TEST_BROWSER","chrome"))
-            page = browser.new_page()
+            page = browser.new_context().new_page()
             page.set_default_timeout(15000)
             page.on("pageerror", lambda e: print("PAGE",e))
             page.on("response",lambda r: print(r.status,r.url) if r.status>=400 else None)
+            if "--race" in sys.argv:
+                from race_flow import check_race
+                check_race(page,url)
+                browser.close()
+                return
             page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()

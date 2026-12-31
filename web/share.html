@@ -198,8 +198,9 @@
         })).join('');
         return `<section class="group"><h2>${esc(g.name)} <small style="color:#8f9bb0">${esc(g.style_name)}</small></h2><div class="grid">${cards}</div></section>`;
       }).join('');
-      document.getElementById('content').innerHTML = html || '<p style="text-align:center;color:#95a1b6;padding:60px 0">暂无已完成的样片，请稍后再来查看。</p>';
+      document.getElementById('content').innerHTML = html || '<p style="text-align:center;color:#95a1b6;padding:60px 0">工作室尚未发布样片。审核通过后刷新本页即可查看。<br><button onclick="location.reload()">刷新样片</button></p>';
       updateCounts();
+      if (!html) document.querySelector('.bar').style.display='none';
 
       document.querySelectorAll('.card').forEach(card => {
         const jid = card.dataset.jid;

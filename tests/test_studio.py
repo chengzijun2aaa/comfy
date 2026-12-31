@@ -636,6 +636,23 @@ prompt_template: "Cinematic Xianxia mist"
             files=[("files", ("furina.png", _make_sample_png((110, 145, 195), (480, 640)), "image/png"))],
         )
 
+        endpoint=f"/api/orders/{oid}/pk"
+        request=dict(group_id=gid,providers=["mock","openai_gpt"],quality="medium")
+        with patch.object(db,"get_effective_settings",return_value={"openai_api_key":"test","openai_flat_cost_cny":"1.25"}):
+            quote=self.client.post(endpoint+"/estimate",json=request).json()
+            self.assertEqual(quote["total"],1.25)
+            models=["gpt-image-2.6-sunburst","gpt-image-2.5-flare"]
+            pair={**request,"providers":["openai_gpt@"+m for m in models]}
+            data=self.client.post(endpoint+"/estimate",json=pair).json()
+            self.assertEqual([line["model"] for line in data["lines"]],models)
+            self.assertEqual(data["total"],2.50)
+            self.assertEqual(self.client.post(endpoint,json={**pair,"budget_cny":5,"quote_id":quote["quote_id"]}).status_code,409)
+            quote=self.client.post(endpoint+"/estimate",json=request).json()
+            self.assertEqual(self.client.post(endpoint,json={**request,"budget_cny":1,"quote_id":quote["quote_id"]}).status_code,409)
+            self.assertEqual(self.client.post(endpoint,json={**request,"budget_cny":2,"quote_id":quote["quote_id"]}).status_code,409)
+            self.assertEqual(self.client.post(endpoint,json=request).status_code,409)
+            self.assertEqual(self.client.post(endpoint+"/estimate",json={**request,"item_ids":[]}).status_code,422)
+            self.assertEqual(db.list_jobs_for_order(oid),[])
         # 4. Multi-engine PK race (2 mock runs racing side-by-side)
         r_pk = self.client.post(f"/api/orders/{oid}/pk", json={"group_id": gid, "providers": ["mock", "mock"], "quality": "low"})
         self.assertEqual(r_pk.status_code, 200)

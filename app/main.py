@@ -1111,9 +1111,17 @@ async def approve_all(order_id: str) -> dict:
     return {"approved": count}
 
 
+from .race import estimate_race, authorize_race
+
+
+@app.post("/api/orders/{order_id}/pk/estimate")
+async def preview_pk(order_id: str, body: PkRaceRequest) -> dict:
+    return estimate_race(order_id, body)
+
+
 @app.post("/api/orders/{order_id}/pk")
 async def run_pk_race(order_id: str, body: PkRaceRequest) -> dict:
-    """多引擎赛马 PK：同一组原图同时发给多个引擎，方便用滑块对比选冠军."""
+    estimate = authorize_race(order_id, body)
     order = db.get_order_detail(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="订单不存在")
@@ -1135,21 +1143,22 @@ async def run_pk_race(order_id: str, body: PkRaceRequest) -> dict:
         fx_intensity=fx_intensity,
         has_ref_image=has_ref,
     )
-    target_items = set(body.item_ids) if body.item_ids else None
+    target_items = set(estimate["items"])
     enqueued: List[str] = []
     for item in group["items"]:
         if target_items is not None and item["id"] not in target_items:
             continue
         base_idx = len(item.get("jobs", []))
         shared_seed = random.randint(1, 2_000_000_000)
-        for offset, prov_name in enumerate(body.providers, start=1):
+        for offset, line in enumerate(estimate["lines"], start=1):
             job = db.create_job(
                 order_id=order_id,
                 group_id=group["id"],
                 item_id=item["id"],
                 variant_index=base_idx + offset,
                 template_id=spec.id,
-                provider=prov_name,
+                provider=line["provider"],
+                image_model_override=line["model"],
                 model="",
                 prompt_used=prompt,
                 seed=shared_seed,
@@ -1192,6 +1201,7 @@ async def upgrade_job_to_hero(job_id: str) -> dict:
         provider=job["provider"],
         model="",
         prompt_used=hero_prompt,
+        image_model_override=job.get("image_model_override") or "",
         seed=int(job["seed"] or random.randint(1, 2_000_000_000)),
         is_hero=1,
         quality_override="high",

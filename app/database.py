@@ -203,6 +203,7 @@ class Database:
                 ("qa_score", "INTEGER DEFAULT -1"),
                 ("qa_summary", "TEXT DEFAULT ''"),
                 ("is_hero", "INTEGER DEFAULT 0"),
+                ("image_model_override", "TEXT DEFAULT ''"),
                 ("quality_override", "TEXT DEFAULT ''"),
                 ("fx_override", "TEXT DEFAULT ''"),
                 ("client_choice", "TEXT DEFAULT ''"),
@@ -555,6 +556,7 @@ class Database:
         is_hero: int = 0,
         quality_override: str = "",
         fx_override: str = "",
+        image_model_override: str = "",
     ) -> Dict[str, Any]:
         jid = new_id("job")
         ts = now_iso()
@@ -564,13 +566,13 @@ class Database:
                 INSERT INTO jobs(
                     id, order_id, group_id, item_id, variant_index, template_id,
                     provider, model, prompt_used, status, review_status, progress,
-                    attempts, seed, is_hero, quality_override, fx_override, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'pending', 5, 0, ?, ?, ?, ?, ?, ?)
+                    attempts, seed, is_hero, quality_override, fx_override, image_model_override, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'queued', 'pending', 5, 0, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     jid, order_id, group_id, item_id, variant_index, template_id,
                     provider, model, prompt_used, seed, is_hero, quality_override or "",
-                    fx_override or "", ts, ts,
+                    fx_override or "", image_model_override, ts, ts,
                 ),
             )
             row = conn.execute("SELECT * FROM jobs WHERE id=?", (jid,)).fetchone()

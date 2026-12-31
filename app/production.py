@@ -28,6 +28,7 @@ class Node(BaseModel):
     inputs: list[str] = Field(min_length=1, max_length=2)
     enabled: bool = True
     engine: str | None = None
+    preset_id: str = Field("",max_length=160)
     amount: float = Field(1, ge=0, le=2)
     contrast: float = Field(1, ge=.5, le=1.5)
     color: float = Field(1, ge=0, le=2)
@@ -89,6 +90,15 @@ class Graph(BaseModel):
     def node_plan(self, n):
         p = self.plan
         engine = n.engine or p.engine
+        if n.kind=="ai" and n.preset_id:
+            tpl = templates.get(n.preset_id)
+            if tpl is None:
+                raise ValueError("预设不存在")
+            preset = director.preset(tpl)
+            fields = {key:preset[key] for key in ("style","scene","negative")}
+            if p.mode=="auto":
+                fields.update(flow=preset["flow"],keep=list(dict.fromkeys(p.keep+preset["keep"])))
+            p = type(p).model_validate({**p.model_dump(), **fields, "template_id":tpl.id})
         if n.kind == "style":
             return type(p)(source=p.source, flow=p.flow, mode="auto", engine=engine,
                                  ratio=p.ratio, quality=p.quality, keep=p.keep,

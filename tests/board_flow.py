@@ -17,6 +17,13 @@ def check_board(page, tmp):
         page.mouse.up()
 
     at('#dc-board').click()
+    at('[data-grade=mono]').click()
+    expect(at('[data-id=tone] input[data-key=color]')).to_have_value('0')
+    at('[data-id=source] header').click()
+    at('#bd-open-styles').click()
+    at('#bd-search').fill('Q01')
+    at('#bd-matches button').first.click()
+    expect(at('.bd-style').last).to_contain_text('Q01')
     at('#bd-templates').select_option("local")
     base=at('[data-id="base"]')
     fine=at('[data-id="fine"]')

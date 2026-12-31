@@ -138,6 +138,8 @@ class ProfileUpdate(BaseModel):
 
 
 class PkRaceRequest(BaseModel):
+    budget_cny: float | None = Field(None, ge=0, le=1000000, allow_inf_nan=False)
+    quote_id: str = Field("", max_length=64)
     group_id: str
     providers: List[str] = Field(..., min_length=1, max_length=5)
     item_ids: Optional[List[str]] = None

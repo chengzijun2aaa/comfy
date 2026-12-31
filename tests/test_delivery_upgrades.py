@@ -328,7 +328,13 @@ class DeliveryUpgradeTests(unittest.TestCase):
             time.sleep(0.05)
         self.assertIsNotNone(job)
 
-        self.client.patch(f"/api/jobs/{job['id']}/review", json={"review_status":"approved"})
+        root=f"/api/orders/{oid}"
+        self.assertEqual(self.client.post(root+"/share",json={}).status_code,409)
+        sheet=self.client.get(root+"/proof-sheet").json()
+        row=next(r for r in sheet if r["id"]==job["id"])
+        self.assertTrue(row["ready"])
+        self.assertEqual(self.client.post(root+"/publish-proofs",json={job["id"]:"stale"}).status_code,409)
+        self.assertEqual(self.client.post(root+"/publish-proofs",json={job["id"]:row["updated"]}).status_code,200)
         # Create share link (locked)
         sh = self.client.post(f"/api/orders/{oid}/share", json={"label": "初稿选片", "expire_days": 7}).json()
         token = sh["share"]["token"]

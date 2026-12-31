@@ -89,6 +89,8 @@ class JobQueueWorker:
             return
 
         settings = db.get_effective_settings()
+        if job["provider"]=="openai_gpt" and job.get("image_model_override"):
+            settings = {**settings, "openai_image_model":job["image_model_override"]}
         try:
             usd_to_cny = float(settings.get("usd_to_cny") or config.usd_to_cny)
         except ValueError:

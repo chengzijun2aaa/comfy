@@ -6,7 +6,14 @@ const states={running:'处理中',pending:'等待',bypass:'跳过',cached:'复�
 const opt=(v,t,sel)=>`<option value="${v}" ${v===sel?'selected':''}>${t}</option>`
 const url=id=>'/api/series/image/'+id
 const node=(id,kind,input,values={})=>({id,kind,inputs:[input],enabled:true,amount:kind==='detail'?1.08:kind==='resize'?2:kind==='blend'?.35:1,contrast:1,color:1,...values})
+const grade=(amount,contrast,color,detail)=>[node('tone','tone','source',{amount,contrast,color}),node('fine','detail','tone',{amount:detail})]
 const presets={
+ soft:()=>grade(1.06,.95,.94,1.04),
+ vivid:()=>grade(1.03,1.08,1.12,1.18),
+ mono:()=>grade(1.02,1.14,0,1.15),
+ film:()=>grade(.98,1.12,.83,1.09),
+ print:()=>[...grade(1,1.02,1,1.12),node('large','resize','fine')],
+
  one:()=>[node('main','ai','source'),node('fine','detail','main')],
  local:()=>[node('base','tone','source',{amount:1.04,contrast:1.04,color:1.05}),node('fine','detail','base',{amount:1.25})],
  two:()=>[node('main','ai','source'),node('second','style','main'),node('fine','detail','second')],
@@ -32,13 +39,15 @@ function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
    get('nodes').innerHTML=nodes.map((n,i)=>{
      const label=id=>id==='source'?'原图':`${nodes.findIndex(x=>x.id===id)+1} · ${kinds[nodes.find(x=>x.id===id)?.kind]}`
      const inputOptions=sel=>['source',...nodes.slice(0,i).map(x=>x.id)].map(id=>opt(id,label(id),sel)).join('')
+     const chosen=Array.from($('template_id').options).find(o=>o.value===n.preset_id&&n.preset_id)
+     const presetName=chosen?.textContent.replaceAll('&','&amp;').replaceAll('<','&lt;')||''
      const s=run?.steps.find(s=>s.id===n.id)
      const range=(key,title,min,max)=>`<label>${title} <input aria-label="${title}" data-param="${key}" type="number" value="${n[key]}" min="${min}" max="${max}" step=".01"></label>`
      const param={
        tone:range('amount','亮度',.5,1.5)+range('contrast','对比度',.5,1.5)+range('color','饱和度',0,2),
        detail:range('amount','锐度',0,2),blend:range('amount','第二路占比',0,1),resize:range('amount','倍率 · 最长 3072 px',1,2)
      }
-     return `<section data-i="${i}"><div><label><input type="checkbox" data-enable ${n.enabled?'checked':''}> ${i+1}　${kinds[n.kind]}</label>
+     return `<section data-i="${i}"><div><label><input type="checkbox" data-enable ${n.enabled?'checked':''}> ${i+1}　${kinds[n.kind]} ${presetName}</label>
       <small>${s?(dirty?'上次 · ':'')+states[s.status]+(s.ms?` · ${(s.ms/1000).toFixed(1)} s`:''):''}</small></div>
       <div class="pipe-options">${n.inputs.map((v,j)=>`<label>输入${n.inputs.length>1?j+1:''} <select aria-label="输入 ${i+1}-${j+1}" data-port="${j}">${inputOptions(v)}</select></label>`).join('')}
       ${param[n.kind]??`<select aria-label="模型 ${i+1}" data-engine>${opt('','跟随上方引擎',n.engine||'')+Object.entries(engines).filter(([k])=>n.kind==='ai'||k!=='runninghub').map(([k,v])=>opt(k,v,n.engine)).join('')}</select>`}</div>

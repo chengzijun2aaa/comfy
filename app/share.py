@@ -76,6 +76,31 @@ def _check_share_active(token: str) -> Dict[str, Any]:
 
 
 # ---------------- Operator endpoints (auth-protected) ----------------
+def preview_ready(job):
+    return job["status"]=="succeeded" and Path(job.get("preview_path") or "").is_file()
+
+
+@router.get("/api/orders/{order_id}/proof-sheet")
+def proof_sheet(order_id: str):
+    return [{"id":j["id"],"status":j["review_status"],"variant":j["variant_index"],
+             "ready":preview_ready(j),"updated":j["updated_at"]}
+            for j in db.list_jobs_for_order(order_id) if j["status"]=="succeeded"]
+
+
+@router.post("/api/orders/{order_id}/publish-proofs")
+def publish_proofs(order_id: str, versions: dict[str,str]):
+    if not versions:
+        raise HTTPException(422,"请勾选待审核样片")
+    with db.connect() as conn:
+        for key,stamp in versions.items():
+            row=conn.execute("""UPDATE jobs SET review_status='approved',updated_at=?
+                WHERE id=? AND order_id=? AND review_status='pending' AND status='succeeded'
+                AND updated_at=? RETURNING *""",(now_iso(),key,order_id,stamp)).fetchone()
+            if not row or not preview_ready(dict(row)):
+                raise HTTPException(409,"作品已变化或预览缺失，请刷新后重新审核")
+    return {"approved":len(versions)}
+
+
 @router.post("/api/orders/{order_id}/share")
 def create_share(order_id: str, body: ShareCreateRequest) -> Dict[str, Any]:
     order = db.get_order_summary(order_id)
@@ -83,6 +108,8 @@ def create_share(order_id: str, body: ShareCreateRequest) -> Dict[str, Any]:
         raise HTTPException(status_code=404, detail="订单不存在")
     if body.unlocked:
         raise HTTPException(409, "请先创建水印选片链接")
+    if not any(j["status"]=="approved" and j["ready"] for j in proof_sheet(order_id)):
+        raise HTTPException(409,"暂无可分享样片，请先审核通过至少一张有效预览")
     token = secrets.token_urlsafe(18)
     expires_at = (datetime.now(timezone.utc) + timedelta(days=body.expire_days)).isoformat(timespec="seconds")
     settings = db.get_effective_settings()
@@ -160,7 +187,7 @@ def share_detail(token: str) -> Dict[str, Any]:
         for it in g["items"]:
             jobs_out = []
             for jb in it["jobs"]:
-                if jb["status"] != "succeeded" or jb["review_status"] != "approved":
+                if not preview_ready(jb) or jb["review_status"] != "approved":
                     continue
                 jobs_out.append(
                     {

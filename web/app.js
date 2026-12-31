@@ -1,3 +1,4 @@
+import {races} from './race.js'
 const state = {
   view: "quick",
   orders: [],
@@ -692,6 +693,7 @@ function renderItemCard(item) {
         ${badgeHtml}
       </div>
       ${progressHtml}
+      ${jobs.filter(j=>j.status==="succeeded").length>1?`<button class="btn btn-sm" data-compare-item="${esc(item.id)}">同图对比 · 选优</button>`:""}
       ${variantsHtml}
       ${primary?.id.startsWith("art_") && ["directed","local"].includes(primary.metadata?.action) ?
        `<button class="btn btn-sm" data-reopen="${esc(primary.id)}">查看成片与配方</button>`:""}
@@ -820,6 +822,7 @@ function bindGroupInteractions() {
     });
   });
 
+  $$("[data-compare-item]").forEach(btn=>btn.onclick=()=>raceTools().compare(btn.dataset.compareItem));
   $$("[data-pk-group]").forEach((btn) => {
     btn.addEventListener("click", () => showPkModal(btn.dataset.pkGroup));
   });
@@ -1503,59 +1506,11 @@ function showImportWorkflowModal() {
 }
 
 // ---------- 多引擎 PK 赛马 / 小红书宣发包 / 客户档案 / 智能报价器 ----------
-function showPkModal(groupId) {
-  const g = state.activeOrder?.groups?.find((x) => x.id === groupId);
-  if (!g || !g.items.length) return toast("请先在该分组上传至少 1 张原图", "err");
-  const list = state.providers.map((p) => p.id);
-  openModal({
-    title: `⚔ 多引擎 PK 赛马：${g.name}`,
-    bodyHtml: `
-      <div class="muted" style="font-size:12px;">
-        勾选 2–4 个引擎，系统将使用<strong>相同 seed 与完整 Prompt</strong>同时把本组 ${g.items.length} 张原图并发提交给各引擎，跑完直接滑块对比选冠军！
-      </div>
-      <div class="pk-checks">
-        ${list
-          .map((pid) => {
-            const pObj = state.providers.find((p) => p.id === pid);
-            const ok = pObj?.configured;
-            return `<label class="pk-check"><input type="checkbox" name="pk-prov" value="${pid}" ${ok ? "checked" : ""} /><span>${esc(state.providerLabels[pid] || pid)}</span><span class="dot ${ok ? "ok" : ""}"></span></label>`;
-          })
-          .join("")}
-      </div>
-      <div class="field">
-        <label>统一清晰度档位（省钱推荐先选 low 或 medium 赛马）</label>
-        <select id="pk-quality">
-          <option value="low">low（极省试构图）</option>
-          <option value="medium" selected>medium（平衡对比）</option>
-          <option value="high">high（直出终稿）</option>
-        </select>
-      </div>
-    `,
-    footerButtons: [
-      { label: "取消", onClick: closeModal },
-      {
-        label: "🚀 开始多引擎 PK",
-        cls: "btn-primary",
-        onClick: async () => {
-          const chosen = $$('input[name="pk-prov"]:checked').map((i) => i.value);
-          if (!chosen.length) return toast("请至少勾选 1 个引擎", "err");
-          const res = await api(`/api/orders/${state.activeOrderId}/pk`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              group_id: groupId,
-              providers: chosen,
-              quality: $("#pk-quality").value,
-            }),
-          });
-          closeModal();
-          toast(`已并发发起 ${res.enqueued} 个赛马任务`);
-          await Promise.all([loadDashboard(), loadOrders(), refreshActiveOrder()]);
-        },
-      },
-    ],
-  });
+function raceTools(){
+  return races({state,api,esc,openModal,closeModal,toast,
+    refresh:()=>Promise.all([loadDashboard(),loadOrders(),refreshActiveOrder()])})
 }
+function showPkModal(id){raceTools().setup(id)}
 
 async function showXhsKitModal() {
   const kit = await api(`/api/orders/${state.activeOrderId}/xhs-kit`);
@@ -1739,7 +1694,11 @@ async function runPricingCalc() {
 }
 
 async function showShareOrderModal(order) {
-  const res = await api(`/api/orders/${order.id}/shares`).catch(() => ({ items: [] }));
+  const root = `/api/orders/${order.id}`;
+  const [res, sheet] = await Promise.all([api(root+"/shares"),api(root+"/proof-sheet")]);
+  const visible=sheet.filter(j=>j.ready && j.status==="approved").length;
+  const pending=sheet.filter(j=>j.ready && j.status==="pending");
+  const missing=sheet.filter(j=>!j.ready).length;
   const renderRows = (items) =>
     items.length
       ? items
@@ -1754,7 +1713,8 @@ async function showShareOrderModal(order) {
                 ${s.client_note ? `<div class="muted" style="font-size:11.5px;">整体备注：${esc(s.client_note)}</div>` : ""}
               </div>
               <div class="se-ch-actions">
-                <button class="btn btn-sm" data-sh-copy="${esc(fullUrl)}">复制</button>
+                <a class="btn btn-sm" href="${esc(fullUrl)}" target="_blank" rel="noopener">预览链接</a>
+                <button class="btn btn-sm" ${visible?"":"disabled"} data-sh-copy="${esc(fullUrl)}">复制</button>
                 <button class="btn btn-sm ${s.unlocked ? "" : "btn-green"}" data-sh-toggle="${esc(s.token)}" data-unlocked="${s.unlocked ? "0" : "1"}">${s.unlocked ? "重新上锁" : "解锁原图"}</button>
                 <button class="btn btn-sm btn-danger" data-sh-del="${esc(s.token)}">撤销</button>
               </div>
@@ -1768,12 +1728,17 @@ async function showShareOrderModal(order) {
     wide: true,
     bodyHtml: `
       <div class="muted" style="font-size:12px;">
-        客户打开链接仅能看到<strong>水印预览图与前后对比</strong>，可点选「满意选定 / 需要微调」并填备注；收到尾款后点「解锁原图」，客户即可下载无水印高清 ZIP。
+        <strong>客户可见 ${visible} 张 · 待审核 ${pending.length} 张 · 预览缺失 ${missing} 张</strong>
+        <p>${visible?"客户可查看已通过的水印样片。":"当前链接没有可见图片。请先审核样片。"} 同一订单的全部有效链接同步更新。驳回图请回订单复核。</p>
+        ${["localhost","127.0.0.1"].includes(location.hostname)?"<p>当前是本机地址，复制给其他设备无法访问。</p>":""}
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;max-height:34vh;overflow:auto;margin:10px 0">
+        ${sheet.filter(j=>j.ready&&j.status!=="rejected").map((j,i)=>`<div><a href="/api/media/job/${esc(j.id)}/preview" target="_blank" rel="noopener"><img loading="lazy" style="width:100%;height:110px;object-fit:contain;background:#111824" src="/api/media/job/${esc(j.id)}/preview?t=${encodeURIComponent(j.updated)}"></a><label style="display:flex;gap:6px;align-items:center">${j.status==="pending"?`<input type="checkbox" data-proof="${esc(j.id)}">待审`:"已通过"} · #${i+1} v${j.variant}</label></div>`).join("")}</div>
+        ${pending.length?'<button id="publish-proofs" class="btn btn-primary">审核通过勾选样片</button>':""}
       </div>
       <div style="display:grid;grid-template-columns:1fr 140px auto;gap:8px;margin:10px 0;">
         <input id="sh-label" value="样片选片链接" placeholder="链接备注名" />
         <select id="sh-days"><option value="3">有效 3 天</option><option value="7" selected>有效 7 天</option><option value="30">有效 30 天</option></select>
-        <button class="btn btn-primary btn-sm" id="sh-create">+ 生成链接</button>
+        <button class="btn btn-primary btn-sm" id="sh-create" ${visible?"":"disabled"}>+ 生成链接</button>
       </div>
       <div id="sh-list" class="se-ch-list">${renderRows(res.items || [])}</div>
     `,
@@ -1804,6 +1769,18 @@ async function showShareOrderModal(order) {
     );
   };
   bindActions();
+  $("#publish-proofs")?.addEventListener("click",async e=>{
+    const versions=Object.fromEntries($$("[data-proof]:checked").map(b=>[b.dataset.proof,pending.find(j=>j.id===b.dataset.proof).updated]));
+    const count=Object.keys(versions).length;
+    if(!count)return toast("请先勾选样片","err");
+    if(!confirm(`审核通过这 ${count} 张作品？现有客户链接也会显示这些水印样片。`))return;
+    e.currentTarget.disabled=true;
+    try{
+      await api(root+"/publish-proofs",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(versions)});
+      await refreshActiveOrder();
+    }catch(err){toast(err.message,"err")}
+    await showShareOrderModal(order);
+  });
   $("#sh-create").onclick = async () => {
     const r = await api(`/api/orders/${order.id}/share`, {
       method: "POST",

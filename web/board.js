@@ -35,15 +35,23 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
  document.body.append(dialog)
  dialog.innerHTML=`<div class="bd-head"><strong>无限画布</strong>
  <button data-act="close">返回工作台</button>
- <select aria-label="载入方案" id="bd-templates"><option value="">切换方案…</option><option value="current">当前管线</option><option value="local">本地精修</option><option value="fork">双路融合</option><option value="two">双预设</option></select>
+ <select aria-label="载入方案" id="bd-templates"><option value="">切换方案…</option><option value="current">当前管线</option><option value="one">AI 标准精修</option><option value="local">本地精修</option><option value="soft">柔光人像</option><option value="vivid">鲜明商品</option><option value="mono">黑白纪实</option><option value="film">低饱和电影</option><option value="print">放大精修</option><option value="fork">双路融合</option><option value="two">双预设</option></select>
  <select id="bd-library" aria-label="已存画布"></select><button data-act="store">另存</button>
  <button data-act="undo">撤销</button><button data-act="redo">重做</button>
  <button data-act="layout">自动排列</button><button data-act="fit">适应</button>
  <button data-act="export">导出画布</button><button data-act="import">导入</button><input hidden type="file" accept=".json" id="bd-file">
  <button data-act="apply">应用管线</button><button data-act="run">运行所选分支</button></div>
  <div id="bd-stage" tabindex="0"><div id="bd-world"><svg id="bd-wires"></svg><div id="bd-cards"></div></div>
- <div class="bd-palette"><button data-act="photo">上传 / 更换主图</button><input type="file" hidden id="bd-photo" accept="image/jpeg,image/png,image/webp"><b>从选中节点添加</b>${Object.entries(kinds).map(([k,v])=>`<button data-add="${k}">＋ ${v}</button>`).join('')}
+ <div class="bd-palette"><button data-act="photo">上传 / 更换主图</button><input type="file" hidden id="bd-photo" accept="image/jpeg,image/png,image/webp"><button data-act="styles" id="bd-open-styles">✦ 摄影预设库</button><b>快捷方案 · 本机</b>
+ <div class="bd-fast"><button data-grade="soft">柔光</button><button data-grade="vivid">商品</button><button data-grade="mono">黑白</button><button data-grade="film">电影</button></div>
+ <b>从选中节点添加</b>${Object.entries(kinds).map(([k,v])=>`<button data-add="${k}">＋ ${v}</button>`).join('')}
  <button data-act="copy">复制分支节点</button><button data-act="remove">删除节点</button></div>
+ <aside id="bd-styles" hidden>
+ <button data-act="styles" style="float:right">关闭</button><strong>摄影预设库</strong>
+ <p>选择预设应用到当前主生成节点。选中其他节点时，将添加一个主生成节点。画幅、画质和选区沿用工作台。</p>
+ <input id="bd-search" type="search" placeholder="搜索编号、主题或风格">
+ <select id="bd-category" aria-label="预设分类"></select>
+ <div id="bd-matches"></div></aside>
  <svg id="bd-map" viewBox="0 0 180 110" aria-label="小地图"></svg>
  <div class="bd-zoom"><button data-act="minus">−</button><span id="bd-scale"></span><button data-act="plus">＋</button></div></div>
  <div class="bd-foot"><span id="bd-status" role="status"></span><span id="bd-save"></span></div>`
@@ -96,7 +104,8 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
     const [,lo,hi]=bounds[n.kind]?.[k]||['',0,2]
     if(!Number.isFinite(n[k])||n[k]<lo||n[k]>hi)bad()
    }
-   if(Object.keys(n).some(k=>!['id','kind','enabled','inputs','amount','contrast','color','engine'].includes(k)))bad()
+   if(n.preset_id!=null&&(typeof n.preset_id!=='string'||n.preset_id.length>160||n.preset_id&&n.kind!=='ai'))bad()
+   if(Object.keys(n).some(k=>!['preset_id','id','kind','enabled','inputs','amount','contrast','color','engine'].includes(k)))bad()
   }
   if(!keys.has(s.selected))bad()
   for(const id of keys){
@@ -178,6 +187,13 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
      for(const [k,v] of Object.entries(engines))if(k!=='runninghub'||n.kind==='ai')select.add(new Option(v,k))
      if(n.engine&&!Object.hasOwn(engines,n.engine))select.add(new Option(n.engine,n.engine))
      select.value=n.engine||'';card.append(select)
+     if(n.kind==='ai'){
+      const style=document.createElement('button')
+      style.className='bd-style'
+      style.dataset.act='styles'
+      style.textContent=n.preset_id?options().find(o=>o.value===n.preset_id)?.textContent||'预设缺失，请重选':'选择预设 · 跟随工作台'
+      style.title=style.textContent;card.append(style)
+     }
     }
     card.insertAdjacentHTML('beforeend',`<label>启用<input type="checkbox" data-key="enabled" ${n.enabled?'checked':''}></label>`)
    }
@@ -232,12 +248,12 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
   return point(e.clientX-r.left,e.clientY-r.top)
  }
  stage.onwheel=e=>{
-  if(e.target.closest(".bd-palette"))return
+  if(e.target.closest(".bd-palette,#bd-styles"))return
   e.preventDefault()
   const p=local(e);zoom(Math.exp(-e.deltaY*.0014),p.x,p.y)
  }
  stage.onpointerdown=e=>{
-  if(e.button!==0||e.target.closest('.bd-palette,.bd-zoom,#bd-map'))return
+  if(e.button!==0||e.target.closest('#bd-styles,.bd-palette,.bd-zoom,#bd-map'))return
   const card=e.target.closest('article'),id=card?.dataset.id
   if(e.target.hasAttribute('data-in'))return connect(id,+e.target.dataset.in)
   if(e.target.hasAttribute('data-out')){
@@ -351,27 +367,67 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
  q('#bd-photo').onchange=e=>{const file=e.target.files[0];e.target.value='';photo(file)}
  stage.ondragover=e=>e.preventDefault()
  stage.ondrop=e=>{e.preventDefault();e.stopPropagation();photo(e.dataTransfer.files[0])}
- const actions={store,photo:()=>q('#bd-photo').click(),close:()=>dialog.close(),undo:()=>swap(undo,redo),redo:()=>swap(redo,undo),fit,
+ const options=()=>Array.from($('template_id').options).filter(o=>o.value)
+ const panel=q('#bd-styles'),category=q('#bd-category'),search=q('#bd-search')
+ function matches(){
+  const list=q('#bd-matches')
+  list.replaceChildren()
+  for(const o of options()){
+   if(category.value&&category.value!==o.parentElement.label)continue
+   if(!o.textContent.toLowerCase().includes(search.value.trim().toLowerCase()))continue
+   const b=document.createElement('button')
+   b.textContent=o.textContent
+   b.onclick=()=>{
+    let n=find(selected())
+    if(n?.kind!=='ai'){
+     if(compile(state.nodes,selected()).some(v=>v.kind==='ai'&&v.enabled))return hint('上游已有主生成节点，请选中它替换预设，或从原图新建分支。')
+     add('ai');n=find(selected())
+     if(n?.kind!=='ai')return
+    }else record()
+    n.preset_id=o.value;panel.hidden=true;render();fit()
+   }
+   list.append(b)
+  }
+  if(!list.children.length)list.textContent='没有匹配的预设，请更换关键词'
+ }
+ function styles(){
+  panel.hidden=!panel.hidden
+  if(panel.hidden)return
+  category.replaceChildren(new Option('全部分类 · '+options().length,''),
+    ...Array.from($('template_id').querySelectorAll('optgroup'),g=>new Option(g.label,g.label)))
+  search.value='';matches();search.focus()
+ }
+ search.oninput=category.onchange=matches
+ const actions={styles,store,photo:()=>q('#bd-photo').click(),close:()=>dialog.close(),undo:()=>swap(undo,redo),redo:()=>swap(redo,undo),fit,
   minus:()=>zoom(.8),plus:()=>zoom(1.25),copy:()=>add(null,true),remove,
   layout:()=>{record();layout();render();fit()},apply:()=>commit(false),run:()=>commit(true),
   export:download,import:()=>q('#bd-file').click()}
  dialog.onclick=e=>{
   if(dialog.dataset.loading)return
   const {act,add:kind}=e.target.dataset
+  if(e.target.dataset.grade){
+   record();load(presets[e.target.dataset.grade]());render();fit();hint('已切换本机调色方案，可撤销恢复之前的节点。')
+  }
   if(act)actions[act]()
   if(kind)add(kind)
  }
- dialog.oncancel=e=>{if(link){e.preventDefault();link=null;select(selected())}}
+ dialog.oncancel=e=>{if(!panel.hidden){e.preventDefault();panel.hidden=true;return}if(link){e.preventDefault();link=null;select(selected())}}
  dialog.onkeydown=e=>{
   if(e.target.closest('input,select,textarea'))return
   if((e.ctrlKey||e.metaKey)&&['z','y'].includes(e.key.toLowerCase())){
    e.preventDefault();actions[e.shiftKey||e.key.toLowerCase()==='y'?'redo':'undo']()
   }
   if(e.key==='Delete')remove()
+  if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.key.toLowerCase()==='p')styles()
+  if(e.key.toLowerCase()==='f')fit()
+  if(e.key.toLowerCase()==='d')add(null,true)
+  if(e.key==='+'||e.key==='=')zoom(1.25)
+  if(e.key==='-')zoom(.8)
  }
  window.addEventListener('resize',()=>{if(dialog.open)transform()})
  return ()=>{
-  dialog.showModal()
+  panel.hidden=true;dialog.showModal()
   const current=JSON.stringify(getNodes())
   if(!loaded){
    try{
