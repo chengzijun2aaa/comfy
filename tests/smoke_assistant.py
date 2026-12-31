@@ -42,17 +42,27 @@ def smoke(board=False):
                 from PIL import Image
                 from pathlib import Path
                 file=Path(tmp)/"wide.png"
-                Image.new("RGB",(4096,384),(120,60,40)).save(file)
+                wide=Image.new("RGB",(4096,384),(120,60,40))
+                wide.paste("white",(0,0,1024,384))
+                wide.paste("black",(1024,0,2048,384))
+                wide.save(file)
                 page.locator("#dc-board").click()
                 page.locator("#eb-file").set_input_files(file)
                 expect(page.locator("#eb-full")).to_be_enabled()
                 expect(page.locator("#eb-size")).to_contain_text("3072 × 288")
+                page.locator("#eb-warn").check()
+                expect(page.locator("#eb-stats")).to_contain_text("红色近白 25.0%")
+                expect(page.locator("#eb-stats")).to_contain_text("蓝色近黑 25.0%")
+                page.locator('[data-zoom="4"]').click()
+                assert page.locator("#eb-beforeMask").bounding_box()==page.locator("#eb-before").bounding_box()
                 page.locator("[data-look=mono]").click()
                 expect(page.locator("#eb-full")).to_be_enabled()
                 with page.expect_download() as event:
                     page.locator("#eb-full").click()
                 with Image.open(event.value.path()) as out:
                     assert out.size==(4096,384)
+                    assert out.getpixel((100,100))==(255,255,255)
+                    assert len(set(out.getpixel((1200,100))))==1
                     assert len(set(out.getpixel((3000,100))))==1
                 page.locator("#eb-exit").click()
                 page.locator("#dc-board").click()

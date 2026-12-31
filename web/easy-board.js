@@ -12,6 +12,22 @@ export function tuneLook([tone,detail], strength, brightness){
   color:mix(tone.color),contrast:mix(tone.contrast),detail:mix(detail.amount)}
 }
 
+// Same near-black and near-white luminance bands as local proof review.
+export function markExposure(pixels){
+ let low=0,high=0
+ for(let i=0;i<pixels.length;i+=4){
+  const y=(19595*pixels[i]+38470*pixels[i+1]+7471*pixels[i+2]+32768)>>16
+  if(y<8){
+   low++
+   pixels[i]=45;pixels[i+1]=150;pixels[i+2]=255;pixels[i+3]=200
+  }else if(y>=248){
+   high++
+   pixels[i]=255;pixels[i+1]=55;pixels[i+2]=80;pixels[i+3]=200
+  }else pixels[i+3]=0
+ }
+ return {low,high}
+}
+
 export function easyBoard({$,presets,post,capture,work,uploadSource,professional,adopt}){
  const box=document.createElement('dialog')
  box.id='easy-board'
@@ -33,6 +49,8 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <label>亮度微调<input id="eb-light" type="range" min="-20" max="20" value="0"><output id="eb-level">0%</output></label>
  <label>自然肤质<input id="eb-skin" type="range" min="0" max="100" value="0"><output id="eb-skinValue">关</output></label>
  <p>单人近照建议从 40% 开始。保留皮肤纹理，不改变脸型。</p>
+ <label id="eb-checkLight"><input type="checkbox" id="eb-warn" disabled> 检查亮暗区域</label>
+ <p id="eb-stats" role="status" hidden></p>
  <button id="eb-reset">还原风格参数</button>
  </div>
  <button id="eb-auto" hidden>自动选预设 · 一键出片</button>
@@ -56,7 +74,8 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  </div>
  <div id="eb-window" tabindex="0" aria-label="照片细节，放大后可拖动或按方向键移动，双击恢复">
   <img hidden id="eb-result" alt="修图效果">
-  <div id="eb-clip"><img hidden id="eb-before" alt="原图"></div>
+  <canvas id="eb-afterMask" hidden aria-hidden="true"></canvas>
+  <div id="eb-clip"><img hidden id="eb-before" alt="原图"><canvas id="eb-beforeMask" hidden aria-hidden="true"></canvas></div>
  </div>
  <div hidden id="eb-slider"><button type="button" data-split="100">原图</button> <input type="range" aria-label="左右对比" min="0" max="100" value="50"> <button type="button" data-split="50">对比</button><button type="button" data-split="0">修后</button></div>
  </section></main>`
@@ -78,7 +97,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   const bound=(offset,extent)=>Math.sign(offset)*Math.min(Math.abs(offset),Math.max(0,extent/2))
   dx=bound(dx,width-w);dy=bound(dy,height-h)
   const transform='translate('+((w-width)/2+dx)+'px,'+((h-height)/2+dy)+'px)'
-  for(const layer of [img,q('before')]){
+  for(const layer of [img,q('before'),q('afterMask'),q('beforeMask')]){
    Object.assign(layer.style,{width:width+'px',height:height+'px',transform})
   }
   viewport.classList.toggle('movable',width>w+.1||height>h+.1)
@@ -87,6 +106,43 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
    button.setAttribute('aria-pressed',button.dataset.zoom===zoom)
   }
  }
+ function hideExposure(){
+  for(const id of ['beforeMask','afterMask']){
+   const canvas=q(id)
+   canvas.hidden=true
+   canvas.width=canvas.height=0
+  }
+  q('stats').hidden=true
+ }
+ function exposureMask(img,canvas){
+  canvas.width=img.naturalWidth;canvas.height=img.naturalHeight
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
+  ctx.drawImage(img,0,0)
+  let low=0,high=0
+  for(let y=0;y<canvas.height;y+=128){
+   const strip=ctx.getImageData(0,y,canvas.width,Math.min(128,canvas.height-y))
+   const counts=markExposure(strip.data)
+   low+=counts.low;high+=counts.high
+   ctx.putImageData(strip,0,y)
+  }
+  canvas.hidden=false
+  const percent=n=>(100*n/(canvas.width*canvas.height)).toFixed(1)+'%'
+  return {low:percent(low),high:percent(high)}
+ }
+ function showExposure(){
+  if(!q('warn').checked||q('result').hidden)return hideExposure()
+  try{
+   const a=exposureMask(q('before'),q('beforeMask'))
+   const b=exposureMask(q('result'),q('afterMask'))
+   q('stats').textContent='原图 → 修后（整张预览）\n蓝色近黑 '+a.low+' → '+b.low+'\n红色近白 '+a.high+' → '+b.high+'\n标记仅用于检查，不会导出。'
+   q('stats').hidden=false
+  }catch{
+   hideExposure();q('warn').checked=false
+   q('stats').textContent='当前设备无法绘制标记，仍可正常保存。'
+   q('stats').hidden=false
+  }
+ }
+ q('warn').onchange=showExposure
  function resetView(mode){
   zoom=mode;dx=dy=0;drag=null;draw()
  }
@@ -135,6 +191,8 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   if(preview)URL.revokeObjectURL(preview)
   preview=null
   for(const k of ['before','result','slider','zoom'])q(k).hidden=true
+  q('warn').disabled=true
+  hideExposure()
   viewport.classList.remove('movable')
   drag=null
   q('empty').hidden=false
@@ -181,6 +239,8 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
    if(viewSource!==original){viewSource=original;resetView('fit')}
    else draw()
    q('empty').hidden=true
+   q('warn').disabled=false
+   showExposure()
    recipe=plan;q('save').disabled=false
    const available=originalFile && fileSource===original
    q('full').disabled=!available
@@ -277,6 +337,6 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  q('exit').onclick=()=>box.close()
  q('pro').onclick=()=>{box.close();professional()}
  box.oncancel=e=>{if(box.inert)e.preventDefault()}
- box.onclose=()=>{clear();originalFile=null;fileSource=null}
+ box.onclose=()=>{clear();q('warn').checked=false;originalFile=null;fileSource=null}
  return ()=>{box.showModal();refresh()}
 }

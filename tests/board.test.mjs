@@ -24,10 +24,17 @@ test('only the selected path has a 12-step limit',()=>{
  assert.throws(()=>compile(chain,'v12'),/12/)
 })
 
-import {tuneLook} from '../web/easy-board.js'
+import {tuneLook,markExposure} from '../web/easy-board.js'
 test('style strength interpolates toward neutral with independent brightness',()=>{
  const mono=[{amount:1.02,color:0,contrast:1.14},{amount:1.15}]
  assert.deepEqual(tuneLook(mono,0,0),{light:1,color:1,contrast:1,detail:1})
  assert.deepEqual(tuneLook(mono,50,-10),{light:.91,color:.5,contrast:1.07,detail:1.075})
  assert.equal(tuneLook(mono,100,20).color,0)
+})
+
+test('exposure warning marks only near-black and near-white luminance bands',()=>{
+ const pixels=new Uint8ClampedArray([0,7,8,247,248,255].flatMap(x=>[x,x,x,255]).concat([255,0,0,255]))
+ assert.deepEqual(markExposure(pixels),{low:2,high:2})
+ assert.deepEqual([...pixels].filter((_,i)=>i%4===3),[200,200,0,0,200,200,0])
+ assert.ok(pixels[2]>pixels[0] && pixels[16]>pixels[18])
 })

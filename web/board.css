@@ -88,3 +88,8 @@
 #eb-scale{min-width:42px;text-align:center;color:#8bead4;font-variant-numeric:tabular-nums}
 @media(min-width:801px){#eb-stage{position:sticky;top:12px;align-self:start;height:clamp(340px,74dvh,840px)}}
 @media(max-width:800px){#eb-stage{min-height:clamp(280px,50dvh,560px)}}
+
+#eb-window canvas{position:absolute;left:0;top:0;max-width:none;max-height:none;pointer-events:none}
+#eb-tune #eb-checkLight{display:flex;gap:8px;cursor:pointer}
+#eb-checkLight input{width:auto}
+#easy-board #eb-stats{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.65}
