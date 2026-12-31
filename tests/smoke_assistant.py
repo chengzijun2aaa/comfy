@@ -42,6 +42,8 @@ def smoke(board=False):
                 page.locator('[data-view="quick"]').click()
                 page.locator("#q-search").fill("E04")
                 page.locator('[data-id="ecom_04_apparel_model_swap"] .pick').click()
+                calls=[]
+                page.on("request",lambda r:calls.append(r) if r.url.endswith("/api/quick/run") else None)
                 mode=page.locator("#q-apparelMode")
                 expect(mode).to_be_visible()
                 expect(mode).to_have_value("studio")
@@ -54,8 +56,19 @@ def smoke(board=False):
                 assert sent.value.request.post_data_json["apparel_mode"]=="studio"
                 assert sent.value.request.post_data_json["engine"]=="mock"
                 expect(page.locator("#q-modal")).to_be_visible()
-                page.locator("#q-reuse").click()
+                expect(page.locator("#q-fitReview")).to_be_visible()
+                page.locator('[data-fix="face"]').click()
                 expect(mode).to_have_value("studio")
+                expect(page.locator("#q-apparelFocus")).to_have_value("face")
+                expect(page.locator("#q-status")).to_contain_text("尚未生成")
+                assert len(calls)==1
+                with page.expect_response("**/api/quick/run") as retry:
+                    page.locator("#q-generate").click()
+                assert retry.value.request.post_data_json["apparel_focus"]=="face"
+                assert retry.value.request.post_data_json["source"]==sent.value.request.post_data_json["source"]
+                page.locator("#q-reuse").click()
+                expect(page.locator("#q-apparelFocus")).to_have_value("face")
+                assert len(calls)==2
                 mode.select_option("classic")
                 expect(page.locator("#q-apparelHint")).to_contain_text("原版")
                 page.locator("#q-search").fill("S01")

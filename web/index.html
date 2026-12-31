@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/static/styles.css?v=20261229b" />
   <link rel="stylesheet" href="/static/board.css?v=090-batch">
   <link rel="stylesheet" href="/static/director.css" />
-  <link rel="stylesheet" href="/static/quick.css?v=apparel1" />
+  <link rel="stylesheet" href="/static/quick.css?v=apparel2" />
   <link rel="stylesheet" href="/static/studio-modern.css?v=20261230h" />
   <link rel="stylesheet" href="/static/production.css" />
 </head>
@@ -169,6 +169,16 @@
                     <option value="studio">真人棚拍 · 自然肤质</option>
                     <option value="classic">原版画册 · 街拍或棚拍</option>
                   </select>
+                  <div id="q-focusRow">
+                    <label for="q-apparelFocus">重点核对</label>
+                    <select id="q-apparelFocus">
+                      <option value="balanced">整体平衡</option>
+                      <option value="face">肤质与发丝</option>
+                      <option value="fabric">面料、手套与光线</option>
+                      <option value="fit">人体比例与裙摆</option>
+                      <option value="product">商品颜色与细节</option>
+                    </select>
+                  </div>
                   <p id="q-apparelHint"></p>
                 </div>
                 <details class="u-accordion"><summary>补充要求（选填）</summary><textarea maxlength="240" id="q-note" placeholder="例如，不要改变发型，光线柔和一点"></textarea></details>
@@ -228,6 +238,16 @@
         </div>
 
         <div class="rs-footer">
+          <div id="q-fitReview" hidden>
+            <strong>上身照复核</strong>
+            <span>请对照原图检查颜色、版型和刺绣。选择问题只会载入原图与调整参数，不会自动生成。</span>
+            <div>
+              <button data-fix="face">脸或头发太假</button>
+              <button data-fix="fabric">材质像塑料</button>
+              <button data-fix="fit">比例不自然</button>
+              <button data-fix="product">商品细节有误</button>
+            </div>
+          </div>
           <div class="rs-qa-strip">
             <div class="rs-qa-pills" id="rs-qa-pills"></div>
             <details id="q-review">
@@ -508,7 +528,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="/static/app.js?v=090-delivery"></script>
-  <script type="module" src="/static/quick.js?v=apparel1"></script>
+  <script type="module" src="/static/quick.js?v=apparel2"></script>
   <script type="module" src="/static/director.js?v=090-delivery"></script>
   <script type="module" src="/static/series.js?v=20261230"></script>
   <script type="module" src="/static/production.js?v=20261230"></script>

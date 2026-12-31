@@ -168,6 +168,15 @@ def build_retouch_prompt(level: str, tags: list[str]) -> str:
     return "".join(parts)
 
 
+APPAREL_FOCUS = {
+    "balanced": "",
+    "face": "脸颊与鼻翼保留不同的细微毛孔和色泽，眼下有自然浅阴影，发际线有细碎胎毛。避免统一磨皮、玻璃眼珠、假发片和刻意添加噪点。",
+    "fabric": "按参考区分哑光织物、皮革和五金的反射范围。若有手套，指节弯曲处保留压褶，黑色暗部仍可辨别纹理。人物和服装共用同一主光与柔和阴影。",
+    "fit": "肩胯自然错落，膝踝承重合理，衣长相对于腰线和膝盖的位置遵循原款。裙摆随重力垂落，避免腰肢过细、腿部拉长或裙撑悬浮。",
+    "product": "优先从原商品图核对领型、腰线、下摆轮廓、分层、刺绣与印花落点、配色和扣件数量。模特正面站立，手臂略离躯干，发丝放在肩后，不遮挡服饰细节。",
+}
+
+
 class QuickRun(BaseModel):
     model_config = ConfigDict(extra="forbid")
     template_id: str
@@ -175,6 +184,7 @@ class QuickRun(BaseModel):
     engine: str
     keep_pose: bool = True
     apparel_mode: Literal["classic","studio"] = "classic"
+    apparel_focus: director.ApparelFocus = "balanced"
     extra: series.Text = ""
     retouch_level: Literal["none", "natural", "polished", "glam"] = "natural"
     retouch_tags: list[Literal["brighten", "slim_face", "slim_body", "clean_skin", "makeup", "hair_volume"]] = Field(default_factory=list, max_length=6)
@@ -240,6 +250,8 @@ def make_plan(req):
             "Y": "忠于原有食材、份量和摆盘，保留器皿与餐具。",
         }[k]
         pose = "保留原主体与视角，按场景调整光线，避免裁掉主体。"
+    if req.apparel_focus != "balanced" and req.apparel_mode != "studio":
+        raise HTTPException(422, "请先选择真人棚拍模式")
     if req.apparel_mode == "studio":
         if t.code != "E04":
             raise HTTPException(422, "真人棚拍仅适用于 E04 服装上身")
@@ -255,13 +267,16 @@ def make_plan(req):
         )
         pose = ("平视全身商品照，镜头约在成人腰胸高度，保持水平，后退使用约 70mm 等效焦距。"
                 "头顶和脚下各留约 10% 空间，完整呈现领口、双袖及下摆，避免广角拉腿与遮挡")
+        if APPAREL_FOCUS[req.apparel_focus]:
+            pose += "。本次重点要求：" + APPAREL_FOCUS[req.apparel_focus]
         params["negative"] = ("避免蜡像、塑料皮肤、磨皮美颜、夸大的眼睛和精修对称脸、整块假发、"
                               "动漫、游戏角色、CGI 渲染、塑胶布料、漂浮裙摆、错误关节和不一致的投影")
     elif t.code == "E04":
         pose = "用原图服装作为唯一商品参考，展示自然成年模特穿着效果，忠实还原衣饰图案和版型。"
     return director.Plan(
         template_id=t.id, source=req.source, flow=params["flow"], mode=params["mode"],
-        engine=req.engine, quick=True, apparel_mode=req.apparel_mode, quality=params["quality"], ratio=params["ratio"],
+        engine=req.engine, quick=True, apparel_mode=req.apparel_mode, apparel_focus=req.apparel_focus,
+        quality=params["quality"], ratio=params["ratio"],
         scene=params["scene"], style=params["style"], negative=params["negative"],
         framing=pose, notes=rules + req.extra,
     )

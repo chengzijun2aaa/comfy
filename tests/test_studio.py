@@ -109,6 +109,13 @@ class StudioEndToEndTests(unittest.TestCase):
             bad=dict(studio,template_id="easy_g01")
             self.assertEqual(self.client.post("/api/quick/run",json=bad).status_code,422)
             self.assertEqual(send.await_count,2)
+            for focus, keyword in (("face","细碎胎毛"),("fabric","黑色暗部"),("fit","膝踝"),("product","扣件数量")):
+                option=dict(studio,apparel_focus=focus)
+                self.assertEqual(self.client.post("/api/quick/run",json=option).status_code,200)
+                self.assertIn(keyword,send.await_args.kwargs["data"]["prompt"])
+                self.assertIn("保留蓝白刺绣",send.await_args.kwargs["data"]["prompt"])
+                self.assertEqual(send.await_args.kwargs["files"],files)
+            self.assertEqual(send.await_count,6)
 
     def test_quick_single_source(self):
         provider=get_provider("openai_gpt")

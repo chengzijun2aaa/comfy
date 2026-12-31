@@ -97,6 +97,9 @@ class Mix(BaseModel):
     reference: str = Field(min_length=1,max_length=800)
 
 
+ApparelFocus = Literal["balanced", "face", "fabric", "fit", "product"]
+
+
 class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid")
     flow: Literal["portrait","daily","product"]
@@ -135,6 +138,7 @@ class Plan(BaseModel):
     denoise: float = Field(.32, ge=.01, le=1)
     quick: bool = False
     apparel_mode: Literal["classic","studio"] = "classic"
+    apparel_focus: ApparelFocus = "balanced"
     keep: list[Literal["face","pose","outfit","background"]] = Field(default_factory=list, max_length=4)
     mix: Mix | None = None
     retouch: series.Text = ""
@@ -718,7 +722,7 @@ def reuse(p,settings):
         if item["action"]!="directed":
             continue
         result=series.read(item["id"])
-        if result.get("pipeline") or {"warmth":0,"quick":False,"keep":[],"mix":None,"retouch":"","skin":0,"apparel_mode":"classic",**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
+        if result.get("pipeline") or {"warmth":0,"quick":False,"keep":[],"mix":None,"retouch":"","skin":0,"apparel_mode":"classic","apparel_focus":"balanced",**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
             continue
         if p.engine=="openai_gpt" and result.get("model")!=settings.get("openai_image_model"):
             continue

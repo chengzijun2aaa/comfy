@@ -69,3 +69,10 @@
 #q-apparel label{font-weight:600}
 #q-apparel select{display:block;width:100%;margin:7px 0}
 #q-apparelHint{margin:0;font-size:13px;line-height:1.6;color:var(--muted)}
+
+#q-fitReview{font-size:13px;line-height:1.6;color:#cad6e6}
+#q-fitReview[hidden]{display:none!important}
+#q-fitReview strong{color:#87e6d0;margin-right:8px}
+#q-fitReview div{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#q-fitReview button{padding:5px 10px;border:1px solid #446276;color:#d9eafd;background:#1b3040;border-radius:8px;font-size:13px}
+#q-fitReview button:hover{border-color:#87e6d0}

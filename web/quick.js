@@ -28,7 +28,7 @@ function toast(msg, type='info'){
 }
 function appConfirm(title, message, okLabel='确认'){
   const dlg=document.getElementById('studio-confirm-modal')
-  if(!dlg)return Promise.resolve(true)
+  if(!dlg)return Promise.resolve(window.confirm(title+'\n'+message))
   dlg.querySelector('#sc-title').textContent=title
   dlg.querySelector('#sc-message').textContent=message
   dlg.querySelector('#sc-ok').textContent=okLabel
@@ -137,6 +137,7 @@ async function work(fn){
   finally{busy=false;$('controls').disabled=false;quick.classList.remove('busy');desk()}
 }
 function apparelHint(){
+  $('focusRow').hidden=$('apparelMode').value!=='studio'
   $('apparelHint').textContent=$('apparelMode').value==='studio'
     ?'用真实光影、自然发丝和面料垂感表现成年模特。优先还原服装，生成后请对照原图检查细节。'
     :'沿用原版构图和光线，适合复用以前满意的画册风格。'
@@ -351,7 +352,10 @@ $('generate').onclick=()=>work(async()=>{
   const req={
     source,
     template_id:selected.id,
-    ...(selected.apparel_studio?{apparel_mode:$('apparelMode').value}:{}),
+    ...(selected.apparel_studio?{
+      apparel_mode:$('apparelMode').value,
+      apparel_focus:$('apparelMode').value==='studio'?$('apparelFocus').value:'balanced'
+    }:{}),
     engine:eng.id,
     keep_pose:isHuman(selected)&&$('keep').checked,
     extra:$('note').value.trim(),
@@ -411,6 +415,9 @@ export async function openResult(f,opts={}){
     $('modal').close();nav('director')
     window.dispatchEvent(new CustomEvent('director-suggest',{detail:{source:f.id,plan,notes:qa.suggestion}}))
   }
+  const apparel=plan.quick&&data?.items.some(t=>t.id===plan.template_id&&t.apparel_studio)
+  $('fitReview').hidden=!apparel
+  if(apparel)$('meta').textContent+=plan.apparel_mode==='studio'?' · 真人棚拍':' · 原版画册'
   $('reuse').disabled=plan.quick&&!data?.items.some(t=>t.id===plan.template_id)
   $('reuse').textContent=plan.quick?'再用这套':'载入原配方'
   const setSampleBtn=$('set-sample')
@@ -436,7 +443,11 @@ export async function openResult(f,opts={}){
   $('modal').showModal()
 }
 $('close').onclick=()=>$('modal').close()
-$('reuse').onclick=()=>{
+$('reuse').onclick=()=>restoreRecipe()
+for(const button of $('fitReview').querySelectorAll('[data-fix]')){
+  button.onclick=()=>restoreRecipe(button.dataset.fix)
+}
+function restoreRecipe(focus){
   const {plan}=lastResult
   $('modal').close()
   if(!plan.quick){
@@ -444,16 +455,23 @@ $('reuse').onclick=()=>{
     window.dispatchEvent(new CustomEvent('director-reuse',{detail:lastResult}))
     return
   }
+  if(source!==plan.source)sourceInfo=null
   macro='all';subGroup='all';$('search').value='';source=plan.source
   nav('quick');pick(byId(plan.template_id),false)
   $('note').value=plan.quick?plan.notes.split('。').slice(1).join('。'):''
   if(selected?.apparel_studio){
-    $('apparelMode').value=plan.apparel_mode||'classic'
+    $('apparelMode').value=focus?'studio':plan.apparel_mode||'classic'
+    $('apparelFocus').value=focus||plan.apparel_focus||'balanced'
     apparelHint()
   }
   if(plan.quick)$('keep').checked=plan.framing.startsWith('优先保留')
   $('note').parentElement.open=!!$('note').value
-  quick.scrollTop=0;status('已载入原图和风格，可更换照片。')
+  quick.scrollTop=0
+  if(focus){
+    const label=$('apparelFocus').selectedOptions[0].textContent
+    status('已从服装原图载入「'+label+'」。尚未生成，请核对引擎和费用后再提交。')
+    $('apparelFocus').focus()
+  }else status('已载入原图和风格，可更换照片。')
 }
 $('refine').onclick=()=>{
   $('modal').close();nav('director')
