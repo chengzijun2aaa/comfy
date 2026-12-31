@@ -81,7 +81,8 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <button id="eb-full" disabled>下载原尺寸 PNG</button>
  <p id="eb-size"></p>
  <details><summary>批量套用当前参数</summary>
- <p>仅处理下面选中的文件，按原尺寸输出 PNG。每批最多 10 张、合计 80 MB。ZIP 中的 report.json 含文件名和处理结果，仅供内部核对。</p>
+ <p>仅处理下面选中的文件，按原尺寸输出 PNG。每批最多 10 张、合计 80 MB。交付包仅含编号 PNG，遇到坏图时停止。内部核对包会跳过坏图并附带含原文件名的清单。</p>
+ <label><input type="checkbox" id="eb-clean" checked> 客户交付包（不含内部清单）</label>
  <input id="eb-batchFiles" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="选择批量原片">
  <button id="eb-batch" disabled>批量下载 ZIP</button>
  <p id="eb-batchInfo" role="status"></p>
@@ -341,22 +342,23 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  q('batch').onclick=()=>work(async()=>{
   const files=Array.from(q('batchFiles').files)
   if(!files.length||q('batch').disabled)return
-  const params=values()
-  if(!confirm('将「'+looks[look][0]+'」当前参数应用到所选 '+files.length+' 张照片，下载原尺寸 ZIP。仅在本机处理，不写入成片库。继续吗？'))return
+  const params=values(),delivery=q('clean').checked
+  if(!confirm('将「'+looks[look][0]+'」当前参数应用到所选 '+files.length+' 张照片，下载'+(delivery?'客户交付包':'含原文件名的内部核对包')+'。仅在本机处理，不写入成片库。继续吗？'))return
   lock(true)
   try{
    q('batchInfo').textContent='正在逐张处理 '+files.length+' 张原片，请保持窗口打开…'
    const form=new FormData()
-   for(const file of files)form.append('files',file,file.name)
+   form.append('delivery',String(delivery))
+   for(const file of files)form.append('files',file,delivery?'photo':file.name)
    for(const [name,value] of Object.entries(params))form.append(name,value)
    const blob=await post('director/full-batch',form,true)
    const link=document.createElement('a')
    link.href=URL.createObjectURL(blob)
-   link.download='本机精修-'+looks[look][0]+'.zip'
+   link.download=delivery?'成片交付.zip':'内部核对-'+looks[look][0]+'.zip'
    link.click()
    setTimeout(()=>URL.revokeObjectURL(link.href),60000)
    q('batchFiles').value='';batchState()
-   q('batchInfo').textContent='已导出 '+blob.completed+' 张，失败 '+(files.length-Number(blob.completed))+' 张。请查看 report.json。'
+   q('batchInfo').textContent='已导出 '+blob.completed+' 张，失败 '+(files.length-Number(blob.completed))+' 张。'+(delivery?'交付包不含内部清单。':'请查看 report.json。')
   }catch(e){q('batchInfo').textContent=e.message}finally{lock(false)}
  })
  q('full').onclick=()=>work(async()=>{
@@ -420,6 +422,6 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  q('exit').onclick=()=>box.close()
  q('pro').onclick=()=>{box.close();professional()}
  box.oncancel=e=>{if(box.inert)e.preventDefault()}
- box.onclose=()=>{clear();q('batchFiles').value='';batchState();q('warn').checked=false;originalFile=null;fileSource=null}
+ box.onclose=()=>{clear();q('clean').checked=true;q('batchFiles').value='';batchState();q('warn').checked=false;originalFile=null;fileSource=null}
  return ()=>{box.showModal();refresh()}
 }

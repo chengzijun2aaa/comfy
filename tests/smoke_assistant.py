@@ -52,7 +52,7 @@ def smoke(board=False):
                 expect(page.locator("#eb-batchInfo")).to_contain_text("已导出 2 张，失败 0 张")
                 expect(page.locator("#eb-batch")).to_be_disabled()
                 with zipfile.ZipFile(event.value.path()) as archive:
-                    assert json.loads(archive.read("report.json"))["成功"]==2
+                    assert archive.namelist()==["001.png","002.png"]
                     with Image.open(io.BytesIO(archive.read("001.png"))) as image:
                         assert len(set(image.getpixel((40,40))))==1
                 print("Local batch OK")
@@ -122,16 +122,18 @@ def smoke(board=False):
                     expect(page.locator("[data-tone]")).to_be_hidden()
                     page.locator("[data-approved]").uncheck()
                     expect(page.locator("[data-count]")).to_contain_text("含待审 2 张")
-                    expect(page.locator("[data-portrait]")).to_have_attribute("href",re.compile("approved_only=false&portrait=true"))
+                    expect(page.locator("[data-portrait]")).to_have_attribute("href",re.compile("approved_only=false&delivery=false&portrait=true"))
+                    expect(page.locator("[data-clean]")).to_be_disabled()
                     page.locator("[data-approved]").check()
+                    expect(page.locator("[data-clean]")).to_be_checked()
                     client.patch("jobs/art_"+ids[1]+"/review",json={"review_status":"approved"}).raise_for_status()
                     page.locator("[data-run]").click()
                     expect(page.locator("[data-count]")).to_contain_text("本组导出 1 张")
                     with page.expect_download() as event:
                         page.locator("[data-tone]").click()
-                    assert event.value.suggested_filename=="studio-tone-approved.zip"
+                    assert event.value.suggested_filename=="studio-delivery.zip"
                     with zipfile.ZipFile(event.value.path()) as z:
-                        assert z.namelist()==["0001.png","report.json"]
+                        assert z.namelist()==["0001.png"]
                 print("Approved pack OK")
                 browser.close()
                 return

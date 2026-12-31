@@ -169,7 +169,7 @@ def harmonize(image, current, target):
 
 
 @router.get("/api/orders/{order_id}/tone-pack")
-def tone_pack(order_id: str, reference: str, portrait: bool = False, approved_only: bool = False):
+def tone_pack(order_id: str, reference: str, portrait: bool = False, approved_only: bool = False, delivery: bool = False):
     order = db.get_order_detail(order_id)
     if not order:
         raise HTTPException(404, "订单不存在")
@@ -182,15 +182,17 @@ def tone_pack(order_id: str, reference: str, portrait: bool = False, approved_on
             break
     else:
         raise HTTPException(409, "请重新选择未驳回的基准照")
-    if approved_only:
+    if approved_only or delivery:
         jobs = [(name, j) for name, j in jobs if j["review_status"] == "approved"]
         if not jobs:
             raise HTTPException(409, "该组没有已通过的成片，请先审核")
     if not busy.acquire(False):
         raise HTTPException(409, "本机正在审片，请稍后再试")
     try:
-        response = build_pack(jobs, base, portrait)
-        if approved_only:
+        response = build_pack(jobs, base, portrait, delivery)
+        if delivery:
+            response.headers["Content-Disposition"] = 'attachment; filename="studio-delivery.zip"'
+        elif approved_only:
             response.headers["Content-Disposition"] = 'attachment; filename="studio-tone-approved.zip"'
         return response
     except OSError as exc:
@@ -199,7 +201,7 @@ def tone_pack(order_id: str, reference: str, portrait: bool = False, approved_on
         busy.release()
 
 
-def build_pack(jobs, base, portrait):
+def build_pack(jobs, base, portrait, delivery=False):
     target = inspect(base["output_path"], None, None)["tone"]
     if portrait:
         with Image.open(base["output_path"]) as raw:
@@ -221,12 +223,15 @@ def build_pack(jobs, base, portrait):
                     state = "未检测到清晰单人脸，未调整"
                 elif job["id"] != base["id"]:
                     image = harmonize(image, current, target)
+                if delivery:
+                    image.info.clear()
                 filename = f"{index:04d}.png"
                 with archive.open(filename, "w", force_zip64=True) as dest:
                     image.save(dest, "PNG")
                 records.append(dict(file=filename, source=name, variant=job["variant_index"],
                                     status=state, skin=bool(portrait and current[0] is not None)))
-            archive.writestr("report.json", json.dumps(records, ensure_ascii=False, indent=2))
+            if not delivery:
+                archive.writestr("report.json", json.dumps(records, ensure_ascii=False, indent=2))
         tmp.seek(0)
         return StreamingResponse(iter(lambda: tmp.read(1024*1024), b""),
             media_type="application/zip", background=BackgroundTask(tmp.close),

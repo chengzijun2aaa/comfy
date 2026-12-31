@@ -2112,6 +2112,7 @@ function openProofs(id) {
     <button class="btn" data-reset>恢复组内中位数</button></div>
     <div data-pack hidden>
       <label><input type="checkbox" checked data-approved> 仅导出已通过的版本</label>
+      <label><input type="checkbox" checked data-clean> 客户交付包（仅已通过的编号 PNG）</label>
       <p data-count role="status"></p>
       <div data-downloads><a class="btn" data-tone>下载整组同色 ZIP</a>
       <a class="btn" data-portrait>下载单人写真 ZIP</a></div>
@@ -2138,22 +2139,26 @@ function openProofs(id) {
         el("[data-pack]").hidden=false;
         const path="/api/orders/"+encodeURIComponent(id)+"/tone-pack?reference="+encodeURIComponent(anchor);
         const filter=el("[data-approved]");
+        const clean=el("[data-clean]");
         const eligible=rows.filter(r=>r.group_id===base.group_id && !r.rejected);
         const approved=eligible.filter(r=>r.approved).length;
         function updatePack(){
           const only=filter.checked;
           const count=only?approved:eligible.length;
-          const target=path+"&approved_only="+only;
+          if(!only)clean.checked=false;
+          clean.disabled=!only;
+          const target=path+"&approved_only="+only+"&delivery="+clean.checked;
           el("[data-tone]").href=target;
           el("[data-portrait]").href=target+"&portrait=true";
           el("[data-downloads]").hidden=!count;
-          el("[data-count]").textContent=count?
+          el("[data-count]").textContent=(clean.checked?"交付包 · 不含内部清单。":"内部核对包 · 清单含源文件名。")+(count?
             `本组导出 ${count} 张 · 已通过 ${approved} 张`+
               (only?(base.approved?"":" · 待审基准仅用于匹配，不导出"):
                 ` · 含待审 ${count-approved} 张，仅供内部试片`):
-            "暂无已通过的成片。请先审核，或取消勾选以导出内部试片。";
+            "暂无已通过的成片。请先审核，或取消勾选以导出内部试片。");
         }
-        filter.onchange=updatePack;
+        filter.onchange=()=>{clean.checked=filter.checked;updatePack()};
+        clean.onchange=updatePack;
         updatePack();
         for(const link of el("[data-pack]").querySelectorAll("a")){
           link.target="_blank";link.rel="noopener";
@@ -2183,7 +2188,10 @@ function openProofs(id) {
         el("[data-list]").append(card);
       }
     } catch(err){el("[data-info]").textContent=err.message}
-    finally {dialog.querySelectorAll("button,input").forEach(b=>b.disabled=false)}
+    finally {
+      dialog.querySelectorAll("button,input").forEach(b=>b.disabled=false);
+      el("[data-clean]").disabled=!el("[data-approved]").checked;
+    }
   }
   el("[data-run]").onclick=scan;
   el("[data-reset]").onclick=()=>{anchor="";scan()};

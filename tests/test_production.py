@@ -48,6 +48,12 @@ class PipelineTests(unittest.TestCase):
         endpoint="/api/director/full-batch"
         valid=("files",("../same.png",png("red")))
         invalid=("files",("bad.jpg",b"unreadable"))
+        delivery={"delivery":"true"}
+        self.assertEqual(self.client.post(endpoint,files=[valid,invalid],data=delivery).status_code,422)
+        clean=self.client.post(endpoint,files=[valid,valid],data=delivery)
+        with zipfile.ZipFile(io.BytesIO(clean.content)) as z:
+            self.assertEqual(z.namelist(),["001.png","002.png"])
+            self.assertNotIn(b"same.png",clean.content)
         self.assertEqual(self.client.post(endpoint,files=[invalid]).status_code,422)
         self.assertEqual(self.client.post(endpoint,files=[valid]*11).status_code,413)
         res=self.client.post(endpoint,files=[valid,invalid,valid],data={"skin":.5,"color":0})
@@ -319,6 +325,11 @@ class PipelineTests(unittest.TestCase):
         approved = pack+"&approved_only=true"
         self.assertEqual(self.client.get(approved).status_code,409)
         self.client.patch("/api/jobs/art_"+ids[-1]+"/review",json={"review_status":"approved"})
+        clean=self.client.get(pack+"&delivery=true&approved_only=false")
+        with zipfile.ZipFile(io.BytesIO(clean.content)) as z:
+            self.assertEqual(z.namelist(),["0001.png"])
+            with Image.open(io.BytesIO(z.read("0001.png"))) as photo:
+                self.assertFalse(photo.getexif())
         response = self.client.get(approved)
         self.assertIn("approved.zip",response.headers["content-disposition"])
         with zipfile.ZipFile(io.BytesIO(response.content)) as files:

@@ -435,7 +435,7 @@ def render_original(file, light, contrast, color, detail, skin):
 
 
 @router.post("/full-batch")
-def full_batch(files: list[UploadFile], light: float = Form(1, ge=.5, le=1.5),
+def full_batch(files: list[UploadFile], delivery: bool = Form(False), light: float = Form(1, ge=.5, le=1.5),
                contrast: float = Form(1, ge=.5, le=1.5), color: float = Form(1, ge=0, le=2),
                detail: float = Form(1, ge=0, le=2), skin: float = Form(0, ge=0, le=1)):
     if not 1 <= len(files) <= 10 or sum(f.size or 0 for f in files) > 80*1024**2:
@@ -443,14 +443,14 @@ def full_batch(files: list[UploadFile], light: float = Form(1, ge=.5, le=1.5),
     if not _full_size_busy.acquire(False):
         raise HTTPException(409, "本机正在导出原尺寸照片，请稍后重试")
     try:
-        return batch_archive(files, light, contrast, color, detail, skin)
+        return batch_archive(files, light, contrast, color, detail, skin, delivery)
     except OSError as exc:
         raise HTTPException(507, "无法写入批量成片，请检查临时目录可用空间") from exc
     finally:
         _full_size_busy.release()
 
 
-def batch_archive(files, light, contrast, color, detail, skin):
+def batch_archive(files, light, contrast, color, detail, skin, delivery):
     tmp = TemporaryFile()
     rows = []
     done = 0
@@ -462,6 +462,8 @@ def batch_archive(files, light, contrast, color, detail, skin):
                 try:
                     image, state = render_original(file, light, contrast, color, detail, skin)
                 except HTTPException as exc:
+                    if delivery:
+                        raise HTTPException(422, f"第 {i} 张无法处理，未生成交付包。请核对原片或选择内部核对包。") from exc
                     row["失败原因"] = exc.detail
                     continue
                 filename = f"{i:03d}.png"
@@ -475,11 +477,13 @@ def batch_archive(files, light, contrast, color, detail, skin):
                 raise HTTPException(422, "没有可导出的照片。"+rows[0]["失败原因"])
             report = {"成功":done, "失败":len(files)-done, "明细":rows,
                       "参数":dict(light=light, contrast=contrast, color=color, detail=detail, skin=skin)}
-            archive.writestr("report.json", json.dumps(report, ensure_ascii=False, indent=2))
+            if not delivery:
+                archive.writestr("report.json", json.dumps(report, ensure_ascii=False, indent=2))
         tmp.seek(0)
+        filename = "studio-delivery.zip" if delivery else "studio-local.zip"
         return StreamingResponse(iter(lambda: tmp.read(1024*1024), b""), media_type="application/zip",
             headers={"Cache-Control":"no-store", "X-Completed":str(done),
-                     "Content-Disposition":'attachment; filename="studio-local.zip"'},
+                     "Content-Disposition":f'attachment; filename="{filename}"'},
             background=BackgroundTask(tmp.close))
     except BaseException:
         tmp.close()
