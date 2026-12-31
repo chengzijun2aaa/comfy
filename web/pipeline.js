@@ -1,4 +1,4 @@
-import {easyBoard} from './easy-board.js?v=090'
+import {easyBoard} from './easy-board.js?v=090-detail'
 import {mountBoard} from './board.js?v=easy1'
 
 const kinds={ai:'主预设生成',style:'搭配预设生成',tone:'基础调色',detail:'细节锐化',blend:'双路融合',resize:'本地放大'}

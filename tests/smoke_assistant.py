@@ -82,7 +82,38 @@ def smoke(board=False):
                 page.locator("#dc-board").click()
                 page.locator("#eb-example").click()
                 expect(page.locator("#eb-save")).to_be_enabled()
+                viewport = page.locator("#eb-window")
+                result = page.locator("#eb-result")
+                before = page.locator("#eb-before")
+                def zoom(mode):
+                    page.locator(f'[data-zoom="{mode}"]').click()
+                zoom("pixel")
+                expect(page.locator("#eb-scale")).to_have_text("100%")
+                assert result.bounding_box()["width"] == result.evaluate("img => img.naturalWidth")
+                zoom("4")
+                area = viewport.bounding_box()
+                x,y = area["x"]+area["width"]/2,area["y"]+area["height"]/2
+                left = result.bounding_box()["x"]
+                page.mouse.move(x,y)
+                page.mouse.down()
+                page.mouse.move(x+60,y+30,steps=5)
+                page.mouse.up()
+                assert abs(result.bounding_box()["x"]-left-60)<1
+                assert result.bounding_box()==before.bounding_box()
+                viewport.press("ArrowRight")
+                position = result.bounding_box()["x"]
+                assert abs(position-left-28)<1
                 page.locator("[data-look=mono]").click()
+                expect(page.locator("#eb-save")).to_be_enabled()
+                assert abs(result.bounding_box()["x"]-position)<1
+                assert result.bounding_box()==before.bounding_box()
+                viewport.dblclick()
+                expect(page.locator('[data-zoom="fit"]')).to_have_attribute("aria-pressed","true")
+                page.set_viewport_size({"width":390,"height":844})
+                zoom("2")
+                assert result.bounding_box()==before.bounding_box()
+                assert page.locator("#eb-zoom").bounding_box()["width"]<=390
+                page.set_viewport_size({"width":1280,"height":720})
                 expect(page.locator("#eb-save")).to_be_enabled()
                 page.locator("#eb-strength").press("Home")
                 expect(page.locator("#eb-power")).to_have_text("0%")
@@ -100,6 +131,7 @@ def smoke(board=False):
                     page.locator("#eb-save").click()
                 assert saved.value.ok and saved.value.json()["plan"]["color"]==0
                 assert saved.value.json()["plan"]["light"]==1.04
+                assert "zoom" not in saved.value.request.post_data_json
                 print("Easy board OK")
                 browser.close()
                 return

@@ -45,7 +45,15 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <p>直接输入换景要求或预设编号，例如 Q01。云端生成前会确认引擎与次数。自动出片只处理整张主图，不使用画笔选区或参考图。</p></details>
  </section><section id="eb-stage">
  <div id="eb-empty">先选一张照片，预览会自动出现</div>
- <img hidden id="eb-result" alt="修图效果"><img hidden id="eb-before" alt="原图">
+ <div id="eb-zoom" hidden role="group" aria-label="预览缩放">
+  <button data-zoom="fit">适应</button><button data-zoom="pixel" title="一个图像像素对应一个 CSS 像素">原尺寸</button>
+  <button data-zoom="2">2×</button><button data-zoom="4">4×</button>
+  <output id="eb-scale"></output>
+ </div>
+ <div id="eb-window" tabindex="0" aria-label="照片细节，放大后可拖动或按方向键移动，双击恢复">
+  <img hidden id="eb-result" alt="修图效果">
+  <div id="eb-clip"><img hidden id="eb-before" alt="原图"></div>
+ </div>
  <div hidden id="eb-slider"><button type="button" data-split="100">原图</button> <input type="range" aria-label="左右对比" min="0" max="100" value="50"> <button type="button" data-split="50">对比</button><button type="button" data-split="0">修后</button></div>
  </section></main>`
  document.body.append(box)
@@ -54,7 +62,49 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  let look='local',revision=0,preview,recipe
  const status=t=>q('status').textContent=t
  const source=()=>$('img').getAttribute('src')
- slider.oninput=()=>q('before').style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)'
+ const viewport=q('window')
+ let zoom='fit',dx=0,dy=0,drag=null,viewSource
+ function draw(){
+  const img=q('result')
+  if(img.hidden||!img.naturalWidth)return
+  const w=viewport.clientWidth,h=viewport.clientHeight
+  const fit=Math.min(w/img.naturalWidth,h/img.naturalHeight)
+  const scale=zoom==='pixel'?1:fit*(zoom==='fit'?1:Number(zoom))
+  const width=img.naturalWidth*scale,height=img.naturalHeight*scale
+  const bound=(offset,extent)=>Math.sign(offset)*Math.min(Math.abs(offset),Math.max(0,extent/2))
+  dx=bound(dx,width-w);dy=bound(dy,height-h)
+  const transform='translate('+((w-width)/2+dx)+'px,'+((h-height)/2+dy)+'px)'
+  for(const layer of [img,q('before')]){
+   Object.assign(layer.style,{width:width+'px',height:height+'px',transform})
+  }
+  viewport.classList.toggle('movable',width>w+.1||height>h+.1)
+  q('scale').textContent=Math.round(scale*100)+'%'
+  for(const button of q('zoom').querySelectorAll('button')){
+   button.setAttribute('aria-pressed',button.dataset.zoom===zoom)
+  }
+ }
+ function resetView(mode){
+  zoom=mode;dx=dy=0;drag=null;draw()
+ }
+ q('zoom').onclick=e=>{if(e.target.dataset.zoom)resetView(e.target.dataset.zoom)}
+ viewport.ondblclick=()=>resetView('fit')
+ viewport.onpointerdown=e=>{
+  if(e.button!==0||!viewport.classList.contains('movable')||drag)return
+  viewport.setPointerCapture(e.pointerId)
+  drag={id:e.pointerId,x:e.clientX-dx,y:e.clientY-dy}
+ }
+ viewport.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return
+  dx=e.clientX-drag.x;dy=e.clientY-drag.y;draw()
+ }
+ viewport.onlostpointercapture=()=>{drag=null}
+ viewport.onkeydown=e=>{
+  const step={ArrowLeft:[32,0],ArrowRight:[-32,0],ArrowUp:[0,32],ArrowDown:[0,-32]}[e.key]
+  if(!step||!viewport.classList.contains('movable'))return
+  e.preventDefault();dx+=step[0];dy+=step[1];draw()
+ }
+ new ResizeObserver(draw).observe(viewport)
+ slider.oninput=()=>q('clip').style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)'
  let timer
  for(const b of box.querySelectorAll('[data-split]'))b.onclick=()=>{
   slider.value=b.dataset.split;slider.oninput()
@@ -80,7 +130,9 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   revision++;recipe=null;q('save').disabled=true
   if(preview)URL.revokeObjectURL(preview)
   preview=null
-  for(const k of ['before','result','slider'])q(k).hidden=true
+  for(const k of ['before','result','slider','zoom'])q(k).hidden=true
+  viewport.classList.remove('movable')
+  drag=null
   q('empty').hidden=false
  }
  async function refresh(){
@@ -95,7 +147,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
    q('path').textContent='匹配预设 → 自动设置参数 → 保存整图副本'
    q('empty').textContent='请先上传照片，或使用咖啡样片'
    if(source()){
-    q('before').src=source();q('before').hidden=false;q('before').style.clipPath='none'
+    q('before').src=source();q('before').hidden=false;q('clip').style.clipPath='none';q('before').removeAttribute('style')
     q('empty').hidden=true;status('当前显示原图。仅使用主图，不应用选区和参考图。')
    }
    return
@@ -119,10 +171,12 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
    await Promise.all([q('before').decode(),q('result').decode()])
    if(seq!==revision)return
    slider.oninput()
-   for(const k of ['before','result','slider'])q(k).hidden=false
+   for(const k of ['before','result','slider','zoom'])q(k).hidden=false
+   if(viewSource!==original){viewSource=original;resetView('fit')}
+   else draw()
    q('empty').hidden=true
    recipe=plan;q('save').disabled=false
-   status(blob.skin==='skipped'?'未检测到清晰单人脸，已跳过肤质处理，仍可保存调色。':blob.skin==='applied'?'已局部柔化肤色过渡，建议对比检查眼周和皮肤纹理。':'拖动滑块对比，或换个效果试试。')
+   status(blob.skin==='skipped'?'未检测到清晰单人脸，已跳过肤质处理，仍可保存调色。':blob.skin==='applied'?'已局部柔化肤色过渡，建议对比检查眼周和皮肤纹理。':'拖动滑块对比。放大后可拖动照片，双击恢复全图。')
   }catch(e){if(seq===revision)q('empty').textContent='预览失败 · '+e.message}
  }
  function lock(value){box.inert=value}
