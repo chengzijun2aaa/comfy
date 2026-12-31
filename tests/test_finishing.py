@@ -34,3 +34,19 @@ class FinishingTests(unittest.TestCase):
         self.assertTrue(rows[1]["best"])
         self.assertEqual(sum(bool(r.get("best")) for r in rows),1)
         self.assertIn("偏离组内色调",rows[3]["flags"])
+
+    def test_luma_sharpen_preserves_hue_and_limits_halos(self):
+        image = Image.new("RGB", (32, 300), (30, 50, 70))
+        image.paste((170, 190, 210), (16, 0, 32, 300))
+        result = adjust(image, detail=2)
+        for y in (0, 255, 256, 299):
+            for x in (15, 16):
+                r,g,b = result.getpixel((x,y))
+                self.assertEqual((g-r,b-g), (20,20))
+                self.assertTrue(0 < abs(r-image.getpixel((x,y))[0]) <= 16)
+
+    def test_noise_and_saturated_colors_remain_stable(self):
+        for a,b in [((60,60,60),(63,63,63)), ((0,20,30),(255,240,230))]:
+            image = Image.new("RGB", (24,24), a)
+            image.paste(b, (12,0,24,24))
+            self.assertEqual(adjust(image, detail=2).tobytes(),image.tobytes())

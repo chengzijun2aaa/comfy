@@ -61,6 +61,12 @@
 #eb-stage{position:relative;min-height:340px;background:#0b121d;border:1px dashed #415779;border-radius:14px;overflow:hidden}
 #eb-stage img,#eb-empty{position:absolute;inset:0;width:100%;height:calc(100% - 62px);object-fit:contain;display:grid;place-items:center;color:#b3c2da}
 #eb-slider{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:18px;background:#1b293e}
+#eb-tune label{display:grid;grid-template-columns:65px 1fr 48px;align-items:center;gap:8px;font-size:14px;margin:10px 0}
+#eb-tune input{width:100%;min-width:0;accent-color:#74e9cb}
+#eb-tune output{text-align:right;color:#8bead4;font-variant-numeric:tabular-nums}
+#easy-board #eb-reset{padding:5px 9px;font-size:13px;margin-bottom:10px}
+#easy-board #eb-slider{padding:12px;gap:8px}
+#easy-board #eb-slider button{padding:7px;white-space:nowrap}
 #eb-slider input{flex:1;min-width:0;accent-color:#74e9cb}
 #eb-path,#pipe-guide{color:#8bead4;font-size:13px;line-height:1.8}
 #pipe-guide{padding:14px;background:#173039;border-radius:10px;margin:10px 0}

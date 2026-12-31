@@ -6,6 +6,12 @@ const looks={
  mono:['黑白纪实','去掉颜色，突出轮廓和明暗']
 }
 
+export function tuneLook([tone,detail], strength, brightness){
+ const mix=value=>Number((1+(value-1)*strength/100).toFixed(4))
+ return {light:Number((mix(tone.amount)+brightness/100).toFixed(4)),
+  color:mix(tone.color),contrast:mix(tone.contrast),detail:mix(detail.amount)}
+}
+
 export function easyBoard({$,presets,post,capture,work,uploadSource,professional,adopt}){
  const box=document.createElement('dialog')
  box.id='easy-board'
@@ -22,6 +28,11 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <input hidden type="file" id="eb-file" accept="image/jpeg,image/png,image/webp">
  <p>支持 JPG、PNG、WebP，最大 20 MB。也可以拖到右侧。</p>
  <h2>3　确认效果</h2>
+ <div id="eb-tune">
+ <label>效果强度<input id="eb-strength" type="range" min="0" max="100" value="100"><output id="eb-power">100%</output></label>
+ <label>亮度微调<input id="eb-light" type="range" min="-20" max="20" value="0"><output id="eb-level">0%</output></label>
+ <button id="eb-reset">还原风格参数</button>
+ </div>
  <button id="eb-auto" hidden>自动选预设 · 一键出片</button>
  <p id="eb-report" role="status"></p>
  <div id="eb-path"></div>
@@ -33,7 +44,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  </section><section id="eb-stage">
  <div id="eb-empty">先选一张照片，预览会自动出现</div>
  <img hidden id="eb-result" alt="修图效果"><img hidden id="eb-before" alt="原图">
- <label hidden id="eb-slider">原图 <input type="range" aria-label="左右对比" min="0" max="100" value="50"> 修后</label>
+ <div hidden id="eb-slider"><button type="button" data-split="100">原图</button> <input type="range" aria-label="左右对比" min="0" max="100" value="50"> <button type="button" data-split="50">对比</button><button type="button" data-split="0">修后</button></div>
  </section></main>`
  document.body.append(box)
  const q=id=>box.querySelector('#eb-'+id)
@@ -42,7 +53,26 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  const status=t=>q('status').textContent=t
  const source=()=>$('img').getAttribute('src')
  slider.oninput=()=>q('before').style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)'
+ let timer
+ for(const b of box.querySelectorAll('[data-split]'))b.onclick=()=>{
+  slider.value=b.dataset.split;slider.oninput()
+ }
+ function values(){
+  const strength=+q('strength').value, brightness=+q('light').value
+  q('power').textContent=strength+'%'
+  q('level').textContent=(brightness>0?'+':'')+brightness+'%'
+  return tuneLook(presets[look](),strength,brightness)
+ }
+ q('strength').oninput=q('light').oninput=()=>{
+  values();clearTimeout(timer);revision++;recipe=null;q('save').disabled=true
+  status('正在更新预览…')
+  timer=setTimeout(refresh,180)
+ }
+ q('reset').onclick=()=>{
+  q('strength').value=100;q('light').value=0;refresh()
+ }
  function clear(){
+  clearTimeout(timer)
   revision++;recipe=null;q('save').disabled=true
   if(preview)URL.revokeObjectURL(preview)
   preview=null
@@ -54,7 +84,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   const seq=revision
   const auto=!!q('wish').value.trim()
   q('report').textContent=''
-  q('looks').hidden=q('note').hidden=q('save').hidden=q('cost').hidden=auto
+  q('tune').hidden=q('looks').hidden=q('note').hidden=q('save').hidden=q('cost').hidden=auto
   q('auto').hidden=!auto
   q('auto').disabled=!source()
   if(auto){
@@ -68,15 +98,14 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   }
   status('')
   for(const b of box.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',b.dataset.look===look)
-  const [tone,detail]=presets[look]()
+  const params=values()
   q('note').textContent=looks[look][1]
-  q('path').textContent='原图 → '+(look==='mono'?'转黑白':'调整光线与颜色')+' → 加强细节 → 保存副本'
+  q('path').textContent='原图 → '+(params.color===0?'转黑白':'调整光线与颜色')+' → 保存副本'
   q('upload').textContent=source()?'换一张照片':'上传照片'
   q('empty').textContent='先选一张照片，预览会自动出现'
   if(!source())return
   const original=source()
-  const plan={source:original.split('/').pop(),mode:'edit',engine:'mock',flow:'daily',light:tone.amount,
-   color:tone.color,contrast:tone.contrast,detail:detail.amount,style:'简单修图 · '+looks[look][0]}
+  const plan={source:original.split('/').pop(),mode:'edit',engine:'mock',flow:'daily',...params,style:'简单修图 · '+looks[look][0]}
   q('empty').textContent='正在本机生成预览…'
   try{
    const blob=await post('director/draft',plan,true)
@@ -101,6 +130,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   try{
    status('载入中…')
    await uploadSource(file)
+   slider.value=50
    if(old===source())throw Error('载入失败，请核对格式、尺寸与文件大小。')
    await refresh()
   }catch(e){status(e.message)}finally{lock(false)}

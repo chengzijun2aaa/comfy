@@ -59,10 +59,22 @@ def smoke(board=False):
                 expect(page.locator("#eb-save")).to_be_enabled()
                 page.locator("[data-look=mono]").click()
                 expect(page.locator("#eb-save")).to_be_enabled()
+                page.locator("#eb-strength").press("Home")
+                expect(page.locator("#eb-power")).to_have_text("0%")
+                page.locator("#eb-reset").click()
+                expect(page.locator("#eb-strength")).to_have_value("100")
+                expect(page.locator("#eb-save")).to_be_enabled()
+                page.locator("#eb-light").press("ArrowRight")
+                page.locator("#eb-light").press("ArrowRight")
+                expect(page.locator("#eb-save")).to_be_enabled()
+                for split in ("100","0","50"):
+                    page.locator(f'[data-split="{split}"]').click()
+                    expect(page.locator("#eb-slider input")).to_have_value(split)
                 page.locator("#eb-slider input").press("ArrowLeft")
                 with page.expect_response("**/api/director/local") as saved:
                     page.locator("#eb-save").click()
                 assert saved.value.ok and saved.value.json()["plan"]["color"]==0
+                assert saved.value.json()["plan"]["light"]==1.04
                 print("Easy board OK")
                 browser.close()
                 return

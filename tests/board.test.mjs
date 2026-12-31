@@ -23,3 +23,11 @@ test('only the selected path has a 12-step limit',()=>{
  assert.equal(compile(chain,'v11').length,12)
  assert.throws(()=>compile(chain,'v12'),/12/)
 })
+
+import {tuneLook} from '../web/easy-board.js'
+test('style strength interpolates toward neutral with independent brightness',()=>{
+ const mono=[{amount:1.02,color:0,contrast:1.14},{amount:1.15}]
+ assert.deepEqual(tuneLook(mono,0,0),{light:1,color:1,contrast:1,detail:1})
+ assert.deepEqual(tuneLook(mono,50,-10),{light:.91,color:.5,contrast:1.07,detail:1.075})
+ assert.equal(tuneLook(mono,100,20).color,0)
+})

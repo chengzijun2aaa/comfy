@@ -1,5 +1,5 @@
 import {assistantPanel,mountAssistant} from './assistant.js'
-import {mountPipeline} from './pipeline.js?v=061'
+import {mountPipeline} from './pipeline.js?v=080'
 import {cover} from './quick-art.js'
 import {openResult} from './quick.js'
 import {flowPanel,mixPanel,wireWorkflow} from './director-flow.js?v=easy1'

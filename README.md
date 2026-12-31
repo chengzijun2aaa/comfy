@@ -1,6 +1,8 @@
 # AI 视觉工坊 · 摄影工作室单机版
 
-**0.7.0**　[下载 Windows 64 位安装包](https://github.com/chengzijun2aaa/comfy/releases/download/v0.7.0/AI-Retouch-Studio-0.7.0-Setup.exe)　·　[启动、工作流、审片和交付指南](STUDIO.md)
+**0.8.0 本地版**　简单修图支持调节风格强度和亮度，点击原图、对比、修后切换视图。锐化仅增强明暗细节，限制强边缘光晕。
+
+**历史版 0.7.0**　[下载 Windows 64 位安装包](https://github.com/chengzijun2aaa/comfy/releases/download/v0.7.0/AI-Retouch-Studio-0.7.0-Setup.exe)　·　[启动、工作流、审片和交付指南](STUDIO.md)
 
 Windows 10/11 x64 用户双击安装包即可安装到当前账户。内含 Python 运行环境、依赖、人脸模型和示例。安装后自动打开浏览器，以后双击桌面的「AI 视觉工坊」。在线生成仍需自行配置服务。
 
