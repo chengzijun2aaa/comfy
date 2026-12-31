@@ -6,10 +6,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from .config import BASE_DIR
+from .config import WORKSPACE
 from .control_graphs import META
 
-WORKFLOWS_DIR = BASE_DIR / "workflows"
+WORKFLOWS_DIR = WORKSPACE / "workflows"
 WORKFLOWS_META_DIR = WORKFLOWS_DIR / "_meta"
 SAFE_WF_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{2,64}$")
 ALLOWED_BINDING_SOURCES = (

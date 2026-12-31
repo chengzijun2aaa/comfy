@@ -20,8 +20,15 @@ busy = Lock()
 
 class Portrait:
     def __init__(self):
-        self.detector = cv2.FaceDetectorYN.create(str(models/"face_detection_yunet_2023mar.onnx"), "", (320,320), .85)
-        self.encoder = cv2.FaceRecognizerSF.create(str(models/"face_recognition_sface_2021dec.onnx"), "")
+        def source(name):
+            path = models / name
+            # OpenCV's native Windows file loader may not accept a Unicode profile path.
+            if not str(path).isascii():
+                return "onnx", path.read_bytes(), b""
+            return str(path), ""
+
+        self.detector = cv2.FaceDetectorYN.create(*source("face_detection_yunet_2023mar.onnx"), (320,320), .85)
+        self.encoder = cv2.FaceRecognizerSF.create(*source("face_recognition_sface_2021dec.onnx"))
 
     def feature(self, path):
         with Image.open(path) as raw:

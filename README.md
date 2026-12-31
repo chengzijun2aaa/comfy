@@ -1,6 +1,12 @@
 # AI 视觉工坊 · 摄影工作室单机版
 
-**0.6.1**　[启动、工作流、审片和交付指南](STUDIO.md)　·　[本机工作流管线](http://127.0.0.1:8000/?workflow=1#director)　·　[样片与验收](http://127.0.0.1:8000/#samples)
+**0.7.0**　[下载 Windows 64 位安装包](https://github.com/chengzijun2aaa/comfy/releases/download/v0.7.0/AI-Retouch-Studio-0.7.0-Setup.exe)　·　[启动、工作流、审片和交付指南](STUDIO.md)
+
+Windows 10/11 x64 用户双击安装包即可安装到当前账户。内含 Python 运行环境、依赖、人脸模型和示例。安装后自动打开浏览器，以后双击桌面的「AI 视觉工坊」。在线生成仍需自行配置服务。
+
+右键任务栏通知区域的工坊图标可以检查更新、切换工作区和退出。默认启动时后台检查 GitHub 正式版，验证更新签名和文件摘要后，下次启动时安装。首次安装的 EXE 未签 Windows 发布者证书，请从本仓库发布页下载并核对 SHA-256。
+
+源码版继续使用 start.bat 启动。[源码版本机工作流](http://127.0.0.1:8000/?workflow=1#director)　·　[样片与验收](http://127.0.0.1:8000/#samples)　·　[Windows 构建和发布](packaging/windows/README.md)
 
 ## 一句话出片
 

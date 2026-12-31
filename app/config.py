@@ -5,7 +5,8 @@ from pathlib import Path
 from typing import Dict
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-TEMPLATES_DIR = BASE_DIR / "templates"
+WORKSPACE = Path(os.environ.get("STUDIO_WORKSPACE") or BASE_DIR)
+TEMPLATES_DIR = WORKSPACE / "templates"
 WEB_DIR = BASE_DIR / "web"
 
 
@@ -23,7 +24,7 @@ def _load_dotenv(env_path: Path) -> None:
             os.environ[key] = val
 
 
-_load_dotenv(BASE_DIR / ".env")
+_load_dotenv(WORKSPACE / ".env")
 
 
 class Config:
