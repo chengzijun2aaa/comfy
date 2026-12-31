@@ -43,6 +43,30 @@ class PipelineTests(unittest.TestCase):
         self.local = [dict(id="base",kind="tone",amount=1.5,inputs=["source"]),
                       dict(id="merge",kind="blend",amount=.5,inputs=["source","base"])]
 
+    def test_full_size_is_private_and_preserves_original_dimensions(self):
+        buf = io.BytesIO()
+        image = Image.new("RGB", (4100,240), (80,130,180))
+        exif = image.getexif()
+        exif[274] = 6
+        exif[315] = "test-only"
+        image.save(buf, "JPEG", exif=exif)
+        files={"file":("source.jpg",buf.getvalue())}
+        path="/api/director/full-size"
+        preview=series.decode(buf.getvalue())
+        self.assertEqual(preview.height,3072)
+        previous=set(config.data_dir.rglob("*"))
+        res=self.client.post(path,files=files,data={"color":0,"skin":.4})
+        self.assertEqual(res.status_code,200)
+        self.assertEqual(res.headers["x-skin"],"skipped")
+        self.assertEqual(res.headers["cache-control"],"no-store")
+        with Image.open(io.BytesIO(res.content)) as out:
+            self.assertEqual(out.size,(240,4100))
+            self.assertFalse(out.getexif())
+            self.assertEqual(len(set(out.getpixel((120,3000)))),1)
+        self.assertEqual(set(config.data_dir.rglob("*")),previous)
+        self.assertEqual(self.client.post(path,files=files,data={"skin":2}).status_code,422)
+        self.assertEqual(self.client.post(path,files={"file":("bad.png",b"invalid")}).status_code,422)
+
     def post(self,path,**kw):
         return self.client.post("/api/studio/"+path,json=kw)
 

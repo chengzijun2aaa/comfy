@@ -38,6 +38,29 @@ def smoke(board=False):
             page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()
+            if "--full" in sys.argv:
+                from PIL import Image
+                from pathlib import Path
+                file=Path(tmp)/"wide.png"
+                Image.new("RGB",(4096,384),(120,60,40)).save(file)
+                page.locator("#dc-board").click()
+                page.locator("#eb-file").set_input_files(file)
+                expect(page.locator("#eb-full")).to_be_enabled()
+                expect(page.locator("#eb-size")).to_contain_text("3072 × 288")
+                page.locator("[data-look=mono]").click()
+                expect(page.locator("#eb-full")).to_be_enabled()
+                with page.expect_download() as event:
+                    page.locator("#eb-full").click()
+                with Image.open(event.value.path()) as out:
+                    assert out.size==(4096,384)
+                    assert len(set(out.getpixel((3000,100))))==1
+                page.locator("#eb-exit").click()
+                page.locator("#dc-board").click()
+                expect(page.locator("#eb-save")).to_be_enabled()
+                expect(page.locator("#eb-full")).to_be_disabled()
+                print("Original resolution OK")
+                browser.close()
+                return
             if "--pack" in sys.argv:
                 import re, zipfile
                 with httpx.Client(base_url=url+"/api/",trust_env=False) as client:

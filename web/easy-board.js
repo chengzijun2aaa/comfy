@@ -40,6 +40,10 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <div id="eb-path"></div>
  <p id="eb-cost">本机处理 · 0 元 · 仅调整整张照片，不使用选区，不改写原图。</p>
  <button id="eb-save" disabled>保存到我的成片</button>
+ <div id="eb-original">
+ <button id="eb-full" disabled>下载原尺寸 PNG</button>
+ <p id="eb-size"></p>
+ </div>
  <p id="eb-status" role="status"></p>
  <details><summary>想换背景、换装或用 AI 预设？</summary>
  <p>直接输入换景要求或预设编号，例如 Q01。云端生成前会确认引擎与次数。自动出片只处理整张主图，不使用画笔选区或参考图。</p></details>
@@ -59,7 +63,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  document.body.append(box)
  const q=id=>box.querySelector('#eb-'+id)
  const slider=q('slider').querySelector('input')
- let look='local',revision=0,preview,recipe
+ let look='local',revision=0,preview,recipe,originalFile,fileSource
  const status=t=>q('status').textContent=t
  const source=()=>$('img').getAttribute('src')
  const viewport=q('window')
@@ -118,7 +122,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   return {...tuneLook(presets[look](),strength,brightness),skin:skin/100}
  }
  q('skin').oninput=q('strength').oninput=q('light').oninput=()=>{
-  values();clearTimeout(timer);revision++;recipe=null;q('save').disabled=true
+  values();clearTimeout(timer);revision++;recipe=null;q('save').disabled=q('full').disabled=true
   status('正在更新预览…')
   timer=setTimeout(refresh,180)
  }
@@ -127,7 +131,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  }
  function clear(){
   clearTimeout(timer)
-  revision++;recipe=null;q('save').disabled=true
+  revision++;recipe=null;q('save').disabled=q('full').disabled=true
   if(preview)URL.revokeObjectURL(preview)
   preview=null
   for(const k of ['before','result','slider','zoom'])q(k).hidden=true
@@ -141,6 +145,8 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   const auto=!!q('wish').value.trim()
   q('report').textContent=''
   q('tune').hidden=q('looks').hidden=q('note').hidden=q('save').hidden=q('cost').hidden=auto
+  q('original').hidden=auto
+  q('size').textContent=''
   q('auto').hidden=!auto
   q('auto').disabled=!source()
   if(auto){
@@ -176,6 +182,10 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
    else draw()
    q('empty').hidden=true
    recipe=plan;q('save').disabled=false
+   const available=originalFile && fileSource===original
+   q('full').disabled=!available
+   q('size').textContent='成片库尺寸 '+q('result').naturalWidth+' × '+q('result').naturalHeight+'。'+
+    (available?'原尺寸下载使用本次选择的文件重新处理，不写入成片库。细节可能与缩小预览略有不同。':'请在这里重新选择原文件以下载原尺寸。')
    status(blob.skin==='skipped'?'未检测到清晰单人脸，已跳过肤质处理，仍可保存调色。':blob.skin==='applied'?'已局部柔化肤色过渡，建议对比检查眼周和皮肤纹理。':'拖动滑块对比。放大后可拖动照片，双击恢复全图。')
   }catch(e){if(seq===revision)q('empty').textContent='预览失败 · '+e.message}
  }
@@ -190,6 +200,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
    await uploadSource(file)
    slider.value=50
    if(old===source())throw Error('载入失败，请核对格式、尺寸与文件大小。')
+   originalFile=file;fileSource=source()
    await refresh()
   }catch(e){status(e.message)}finally{lock(false)}
  }
@@ -205,6 +216,23 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   }catch{status('样片读取失败，请上传照片。')}
  }
  q('looks').onclick=e=>{if(e.target.dataset.look){look=e.target.dataset.look;refresh()}}
+ q('full').onclick=()=>work(async()=>{
+  if(!recipe||!originalFile||source()!==fileSource)return
+  lock(true)
+  try{
+   status('正在本机处理原尺寸照片…')
+   const form=new FormData()
+   form.append('file',originalFile,'original')
+   for(const key of ['light','contrast','color','detail','skin'])form.append(key,recipe[key])
+   const blob=await post('director/full-size',form,true)
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(blob)
+   link.download=originalFile.name.replace(/\.[^.]+$/,'')+'-精修.png'
+   link.click()
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+   status(blob.skin==='skipped'?'已开始下载，原图未检测到清晰单人脸，已跳过肤质处理。':'原尺寸 PNG 已开始下载。')
+  }catch(e){status(e.message)}finally{lock(false)}
+ })
  q('save').onclick=()=>work(async()=>{
   if(!recipe)return
   lock(true)
@@ -249,6 +277,6 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  q('exit').onclick=()=>box.close()
  q('pro').onclick=()=>{box.close();professional()}
  box.oncancel=e=>{if(box.inert)e.preventDefault()}
- box.onclose=clear
+ box.onclose=()=>{clear();originalFile=null;fileSource=null}
  return ()=>{box.showModal();refresh()}
 }

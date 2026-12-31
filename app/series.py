@@ -81,7 +81,7 @@ def save(image, **meta):
     return meta
 
 
-def decode(data, *, mask=False):
+def decode(data, *, mask=False, full_size=False):
     try:
         with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as raw:
             if raw.width * raw.height > 24000000:
@@ -95,7 +95,8 @@ def decode(data, *, mask=False):
                 except (ImageCms.PyCMSError, OSError, ValueError, TypeError):
                     pass  # Malformed camera profile. Fall back to standard RGB.
             image = image.convert("RGB")
-            image.thumbnail((3072, 3072), Image.Resampling.LANCZOS)
+            if not full_size:
+                image.thumbnail((3072, 3072), Image.Resampling.LANCZOS)
             image.info.clear()
             return image
     except (OSError, ValueError, Image.DecompressionBombError):

@@ -5,11 +5,12 @@ import asyncio
 import json
 import time
 import zipfile
+from threading import Lock
 from tempfile import TemporaryDirectory
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Response, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from PIL import Image, ImageOps, ImageFilter, ImageChops
 from pydantic import BaseModel, Field, ConfigDict, field_validator, model_validator
 from starlette.concurrency import run_in_threadpool
@@ -392,6 +393,36 @@ def bindings(nodes):
               "40":["seed","steps","cfg","denoise"]}
     return [RunningHubNodeBinding(node_id=k,field_name=field,source="literal",literal_value=nodes[k]["inputs"][field])
             for k in editable if k in nodes for field in editable[k]]
+
+
+_full_size_busy = Lock()
+
+
+@router.post("/full-size")
+def full_size(file: UploadFile, light: float = Form(1, ge=.5, le=1.5),
+              contrast: float = Form(1, ge=.5, le=1.5), color: float = Form(1, ge=0, le=2),
+              detail: float = Form(1, ge=0, le=2), skin: float = Form(0, ge=0, le=1)):
+    """Apply the simple editor recipe to the original without creating a library entry."""
+    if not _full_size_busy.acquire(False):
+        raise HTTPException(409, "本机正在导出原尺寸照片，请稍后重试")
+    try:
+        data = file.file.read(20 * 1024**2 + 1)
+        if len(data) > 20 * 1024**2:
+            raise HTTPException(413, "单张图片上限 20 MB")
+        image = series.decode(data, full_size=True)
+        if max(image.size) > 16384:
+            raise HTTPException(413, "原尺寸导出长边上限 16384 像素")
+        headers = {"Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="retouched.png"'}
+        if skin:
+            from .portrait import refine
+            image, level = refine(image, skin)
+            headers["X-Skin"] = "applied" if level is not None else "skipped"
+        image = adjust(image, light, contrast, color, detail)
+        buf = io.BytesIO()
+        image.save(buf, "PNG", compress_level=3)
+        return Response(buf.getvalue(), media_type="image/png", headers=headers)
+    finally:
+        _full_size_busy.release()
 
 
 @router.post("/draft")
