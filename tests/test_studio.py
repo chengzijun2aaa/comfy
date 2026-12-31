@@ -73,6 +73,43 @@ class StudioEndToEndTests(unittest.TestCase):
         p_raw=make_plan(QuickRun(source=source,template_id=portrait_tpl["id"],engine="openai_gpt",retouch_level="none"))
         self.assertNotIn("重点精修项",p_raw.prompt())
 
+    def test_apparel_studio_provider_payload(self):
+        import base64
+        import httpx
+        from app import series
+        sample=_make_sample_png((48,80,161),(360,480))
+        src=self.client.post("/api/series/upload",files={"file":("test.png",sample)}).json()["id"]
+        settings=dict(openai_image_model="gpt-image-2.6-flare-c",openai_api_key="test-only",
+                      openai_base_url="https://offline.invalid/v1")
+        payload=dict(template_id="ecom_04_apparel_model_swap",source=src,engine="openai_gpt",
+                     extra="保留蓝白刺绣。",retouch_level="glam",retouch_tags=["slim_face"])
+        response=httpx.Response(200,json={"data":[{"b64_json":base64.b64encode(sample).decode()}]})
+        with patch.object(db,"get_effective_settings",return_value=settings), \
+                patch.object(httpx.AsyncClient,"post",new=AsyncMock(return_value=response)) as send:
+            classic=self.client.post("/api/quick/run",json=payload)
+            self.assertEqual(classic.status_code,200,classic.text)
+            self.assertIn("Neutral city street",send.await_args.kwargs["data"]["prompt"])
+            studio=dict(payload,apparel_mode="studio")
+            result=self.client.post("/api/quick/run",json=studio)
+            self.assertEqual(result.status_code,200,result.text)
+            self.assertNotEqual(classic.json()["id"],result.json()["id"])
+            self.assertEqual(send.await_args.args[0],"https://offline.invalid/v1/images/edits")
+            data=send.await_args.kwargs["data"]
+            self.assertEqual((data["model"],data["quality"],data["size"],data["n"]),
+                             ("gpt-image-2.6-flare-c","medium","1024x1536","1"))
+            files=send.await_args.kwargs["files"]
+            self.assertEqual([name for name,_ in files],["image[]"])
+            self.assertEqual(files[0][1][1],series.path(src).read_bytes())
+            for text in ("保留蓝白刺绣","五金","版型","手套","裙摆","70mm","10%","adult model",
+                         "fine pores","flyaways","gravity","contact shadows","CGI","一张完整照片"):
+                self.assertIn(text,data["prompt"])
+            for text in ("Neutral city street","Do not alter facial identity","瘦脸","保留人数"):
+                self.assertNotIn(text,data["prompt"])
+            self.assertTrue(self.client.post("/api/quick/run",json=studio).json()["reused"])
+            bad=dict(studio,template_id="easy_g01")
+            self.assertEqual(self.client.post("/api/quick/run",json=bad).status_code,422)
+            self.assertEqual(send.await_count,2)
+
     def test_quick_single_source(self):
         provider=get_provider("openai_gpt")
         im=Image.new("RGB",(192,192),"white")

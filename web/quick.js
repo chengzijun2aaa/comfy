@@ -136,6 +136,12 @@ async function work(fn){
   try{await fn()}catch(e){status(e.message,true)}
   finally{busy=false;$('controls').disabled=false;quick.classList.remove('busy');desk()}
 }
+function apparelHint(){
+  $('apparelHint').textContent=$('apparelMode').value==='studio'
+    ?'用真实光影、自然发丝和面料垂感表现成年模特。优先还原服装，生成后请对照原图检查细节。'
+    :'沿用原版构图和光线，适合复用以前满意的画册风格。'
+}
+$('apparelMode').onchange=apparelHint
 function desk(){
   if(!selected)return
   const eng=currentEngineObj()
@@ -143,10 +149,12 @@ function desk(){
   $('code').textContent=selected.code
   $('desc').textContent=selected.summary
   $('person').hidden=!isHuman(selected)
+  $('apparel').hidden=!selected.apparel_studio
+  apparelHint()
   $('guide').textContent=({
     U:'上传一张宠物照片，尽量让眼睛和毛色清晰可见。',
     I:'上传室内或门店原照，画面尽量端正。',
-    G:selected.code==='E04'?'上传服装平铺照，生成模特展示图。':'推荐浅色纯底商品照，方便自动保护商品。复杂背景可用自由创作手动选区。',
+    G:selected.code==='E04'?'只需一张平铺、挂拍或人台照，请拍全领口、袖口和下摆。':'推荐浅色纯底商品照，方便自动保护商品。复杂背景可用自由创作手动选区。',
     Y:'上传食物或饮品实拍，保留原来的摆盘。',
     W:'建议用双人合照，单人照不会自动添加伴侣。',
     Z:'支持单人或合照，人物脸部要清晰。'
@@ -343,6 +351,7 @@ $('generate').onclick=()=>work(async()=>{
   const req={
     source,
     template_id:selected.id,
+    ...(selected.apparel_studio?{apparel_mode:$('apparelMode').value}:{}),
     engine:eng.id,
     keep_pose:isHuman(selected)&&$('keep').checked,
     extra:$('note').value.trim(),
@@ -438,6 +447,10 @@ $('reuse').onclick=()=>{
   macro='all';subGroup='all';$('search').value='';source=plan.source
   nav('quick');pick(byId(plan.template_id),false)
   $('note').value=plan.quick?plan.notes.split('。').slice(1).join('。'):''
+  if(selected?.apparel_studio){
+    $('apparelMode').value=plan.apparel_mode||'classic'
+    apparelHint()
+  }
   if(plan.quick)$('keep').checked=plan.framing.startsWith('优先保留')
   $('note').parentElement.open=!!$('note').value
   quick.scrollTop=0;status('已载入原图和风格，可更换照片。')

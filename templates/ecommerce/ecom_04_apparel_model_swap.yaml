@@ -5,7 +5,7 @@ category: ecommerce
 category_label: 电商商拍
 subcategory: fashion
 subcategory_label: 穿搭鞋包户外
-description: 服装平铺/挂拍图生成真实模特街拍或棚拍上身效果，严锁织纹、版型、纽扣与印花。
+description: 平铺、挂拍或人台服装转成年模特上身照，优先还原版型、面料、刺绣和五金。
 viral_hook: 不用请 3000 一天的外模了，平铺图直出自然街拍上身照
 vfx_elements:
 - 织纹锁定
@@ -13,7 +13,7 @@ vfx_elements:
 - 真实肤质
 - 街拍景深
 difficulty: 高定爆款
-ref_guide: 可附 1 张目标模特气质/姿势或街景参考图
+ref_guide: 一键出图只用一张商品图。建议正面平视，拍全领口、袖口与下摆，保留真实色彩和材质。
 tags:
 - 服装
 - 换模
@@ -37,6 +37,18 @@ prompt_template: Generate a photorealistic fashion e-commerce lookbook photograp
   model wearing this exact garment from the input image. Match fabric weave, drape, folds, buttons, stitching,
   and printed patterns faithfully. Neutral city street or soft daylight studio backdrop, authentic skin
   pores, relaxed candid pose, 85mm editorial lens.
+realism_suffix: >-
+  Photograph one adult model on a real neutral seamless studio set. Replace the display form,
+  stand or hanger entirely. The original garment is the product reference, not a body or face reference.
+  Respect the actual garment construction and fit before styling the model.
+  Natural individual features, slight facial asymmetry, relaxed eyelids, fine pores and peach fuzz,
+  subtle tonal variation across cheeks and under the eyes, restrained makeup. Preserve the same skin
+  texture on neck and hands. Hair grows in irregular fine strands with a few flyaways and soft root shadows.
+  Anatomically plausible head, shoulder, torso and leg proportions; standing with weight on one foot,
+  relaxed shoulders, hands clear of the product. Cloth hangs from real support points under gravity,
+  with tension at seams, compression at bends, and contact shadows between layers.
+  A single large diffused key from one side and soft reflected fill shape the face and textile together.
+  Let highlights roll off naturally. Neutral white balance, grounded shadow under the feet.
 finishing:
   preset: clean_studio
   grain: 0.017

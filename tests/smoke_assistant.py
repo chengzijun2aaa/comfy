@@ -38,6 +38,32 @@ def smoke(board=False):
             page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()
+            if "--apparel" in sys.argv:
+                page.locator('[data-view="quick"]').click()
+                page.locator("#q-search").fill("E04")
+                page.locator('[data-id="ecom_04_apparel_model_swap"] .pick').click()
+                mode=page.locator("#q-apparelMode")
+                expect(mode).to_be_visible()
+                expect(mode).to_have_value("studio")
+                expect(page.locator("#q-person")).to_be_hidden()
+                page.locator("#q-engine").select_option("mock")
+                page.locator("#q-file").set_input_files("web/samples/coffee.png")
+                expect(page.locator("#q-generate")).to_be_enabled()
+                with page.expect_response("**/api/quick/run") as sent:
+                    page.locator("#q-generate").click()
+                assert sent.value.request.post_data_json["apparel_mode"]=="studio"
+                assert sent.value.request.post_data_json["engine"]=="mock"
+                expect(page.locator("#q-modal")).to_be_visible()
+                page.locator("#q-reuse").click()
+                expect(mode).to_have_value("studio")
+                mode.select_option("classic")
+                expect(page.locator("#q-apparelHint")).to_contain_text("原版")
+                page.locator("#q-search").fill("S01")
+                page.locator("#q-list .pick").first.click()
+                expect(mode).to_be_hidden()
+                print("Apparel studio OK")
+                browser.close()
+                return
             if "--batch" in sys.argv:
                 import zipfile,io,json
                 from PIL import Image

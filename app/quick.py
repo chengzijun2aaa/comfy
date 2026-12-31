@@ -103,6 +103,7 @@ def item(t, sample_urls: dict[str, str] | None = None):
         keywords=" ".join(t.tags + [ALIASES.get(k, ""), macro_label]),
         ratio=director.preset(t)["ratio"],
         new=t.subcategory.startswith("easy_"),
+        apparel_studio=t.code=="E04",
     )
 
 
@@ -173,6 +174,7 @@ class QuickRun(BaseModel):
     source: series.Id
     engine: str
     keep_pose: bool = True
+    apparel_mode: Literal["classic","studio"] = "classic"
     extra: series.Text = ""
     retouch_level: Literal["none", "natural", "polished", "glam"] = "natural"
     retouch_tags: list[Literal["brighten", "slim_face", "slim_body", "clean_skin", "makeup", "hair_volume"]] = Field(default_factory=list, max_length=6)
@@ -238,11 +240,28 @@ def make_plan(req):
             "Y": "忠于原有食材、份量和摆盘，保留器皿与餐具。",
         }[k]
         pose = "保留原主体与视角，按场景调整光线，避免裁掉主体。"
-    if t.code == "E04":
+    if req.apparel_mode == "studio":
+        if t.code != "E04":
+            raise HTTPException(422, "真人棚拍仅适用于 E04 服装上身")
+        # Compose from the single original. A product mask would freeze the mannequin.
+        rules = "商品还原优先于人物造型和补充要求，原图只作为服饰依据。"
+        params["scene"] = "真人棚拍，素净中性背景，服装颜色以原图为准"
+        params["style"] = (
+            "忠实保留原有色块边界、版型、衣长、腰线、领袖剪裁、层叠顺序、织纹、走线、"
+            "刺绣和印花位置比例、文字及五金数量形状。只允许穿着产生的自然褶皱与透视变化。"
+            "若有裙摆，按原有长度和面料重量自然垂落，不夸大蓬度；若有手套，保留原材质、"
+            "指节弯折和接缝，反光符合材质。不要凭空增加手套、首饰或其他商品。\n"
+            + t.realism_suffix
+        )
+        pose = ("平视全身商品照，镜头约在成人腰胸高度，保持水平，后退使用约 70mm 等效焦距。"
+                "头顶和脚下各留约 10% 空间，完整呈现领口、双袖及下摆，避免广角拉腿与遮挡")
+        params["negative"] = ("避免蜡像、塑料皮肤、磨皮美颜、夸大的眼睛和精修对称脸、整块假发、"
+                              "动漫、游戏角色、CGI 渲染、塑胶布料、漂浮裙摆、错误关节和不一致的投影")
+    elif t.code == "E04":
         pose = "用原图服装作为唯一商品参考，展示自然成年模特穿着效果，忠实还原衣饰图案和版型。"
     return director.Plan(
         template_id=t.id, source=req.source, flow=params["flow"], mode=params["mode"],
-        engine=req.engine, quick=True, quality=params["quality"], ratio=params["ratio"],
+        engine=req.engine, quick=True, apparel_mode=req.apparel_mode, quality=params["quality"], ratio=params["ratio"],
         scene=params["scene"], style=params["style"], negative=params["negative"],
         framing=pose, notes=rules + req.extra,
     )
