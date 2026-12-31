@@ -64,7 +64,10 @@ async function renderAll() {
         <option value="cpu">CPU · 兼容模式</option>
         ${(compute?.devices||[]).map(d=>`<option value="${esc(d)}" ${compute.device===d?'selected':''}>${esc(d)} · OpenCL</option>`).join('')}
       </select></label>
+      <button type="button" class="btn" id="se-check">仅检测显卡</button>
       <button type="button" class="btn btn-primary" id="se-apply">检测并保存</button>
+      <p class="muted">使用内置测试图与 CPU 对照，不读取客户照片。仅检测不会更改设置。</p>
+      <ul id="se-checks" aria-live="polite"></ul>
       <p class="muted" id="se-result" role="status">${compute?'已配置 '+esc(compute.device)+' · 最近状态 '+esc(compute.last):'无法读取配置'}</p>
       <p class="muted">${compute?.devices.length?'显卡异常时自动使用 CPU。':'未发现可用显卡，请检查 AMD 或 NVIDIA 驱动是否带有 OpenCL。'}</p>
     </div>
@@ -170,17 +173,44 @@ async function renderAll() {
   `;
 
   root.querySelector('#se-refresh').onclick = renderAll;
-  root.querySelector('#se-apply').onclick = async e => {
-    const button=e.currentTarget, result=root.querySelector('#se-result')
-    button.disabled=true
-    result.textContent='正在检测设备…'
-    try {
-      const data=await api('/api/compute',{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({device:root.querySelector('#se-device').value})})
-      result.textContent='已保存 · '+data.last
-    } catch(err){ result.textContent=err.message }
-    finally {button.disabled=false}
+  const device=root.querySelector('#se-device'), result=root.querySelector('#se-result')
+  const probe=root.querySelector('#se-check'), apply=root.querySelector('#se-apply')
+  const checks=root.querySelector('#se-checks')
+  let current=compute?.device
+  function syncDevice(){
+    probe.disabled=device.value==='cpu'
+    apply.textContent=device.value==='cpu'?'保存 CPU 设置':'检测并保存'
   }
+  syncDevice()
+  device.onchange=()=>{
+    syncDevice()
+    checks.replaceChildren()
+    result.textContent='已配置 '+(current||'未知')+' · 选择尚未保存'
+  }
+  async function testDevice(save){
+    const key=device.value
+    device.disabled=probe.disabled=apply.disabled=true
+    checks.replaceChildren()
+    result.textContent='正在检查设备…'
+    try {
+      const data=await api(save?'/api/compute':'/api/compute/check',{method:'POST',
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({device:key})})
+      if(save){
+        current=data.device
+        result.textContent='已保存 · '+data.last
+      }else{
+        for(const row of data.checks){
+          const item=document.createElement('li')
+          item.textContent=row.label+' · '+(row.ok?'通过':'失败')+' · '+row.reason
+          checks.append(item)
+        }
+        result.textContent=(data.ok?'三项自检通过':'自检未通过，请保留 CPU 或检查驱动')+' · 未修改设置'
+      }
+    } catch(err){ result.textContent=err.message }
+    finally {device.disabled=apply.disabled=false;syncDevice()}
+  }
+  probe.onclick=()=>testDevice(false)
+  apply.onclick=()=>testDevice(true)
   root.querySelector('#se-add-ch').onclick = () => openChannelDialog(null);
   root.querySelectorAll('[data-ch-edit]').forEach(btn => {
     btn.onclick = () => {

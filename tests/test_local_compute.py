@@ -40,6 +40,38 @@ class LocalTests(unittest.TestCase):
             self.assertEqual(adjust(self.image,detail=1.25).tobytes(), expected.tobytes())
             self.assertIn("CPU",compute.last)
 
+    def test_probe_is_read_only_and_blocks_broken_kernels(self):
+        path = compute.config.data_dir/"compute.txt"
+        path.write_text("cpu", encoding="utf8")
+        original = compute.last
+        expected = {name: image for name, _, _, image, _ in compute.samples()}
+
+        def fake_gpu(key, name, shape, *args):
+            if name == "skin":
+                raise RuntimeError("private driver details")
+            if name == "sharpen":
+                return args[0]
+            return expected[name]
+
+        choice = compute.Choice(device="test-gpu")
+        with patch.object(compute, "devices", return_value={"test-gpu": object()}), \
+             patch.object(compute, "execute", side_effect=fake_gpu):
+            report = compute.check(choice)
+            self.assertEqual([c["ok"] for c in report["checks"]], [True,False,False])
+            self.assertNotIn("private driver details", str(report))
+            with self.assertRaises(HTTPException) as error:
+                compute.choose(choice)
+            self.assertIn("细节锐化", error.exception.detail)
+            self.assertIn("自然肤质", error.exception.detail)
+            self.assertEqual(path.read_bytes(), b"cpu")
+            self.assertEqual(compute.last, original)
+
+    def test_unknown_device_never_executes(self):
+        with patch.object(compute, "devices", return_value={}), patch.object(compute, "execute") as run:
+            with self.assertRaises(HTTPException):
+                compute.check(compute.Choice(device="unknown"))
+            run.assert_not_called()
+
     def test_gpu_parity(self):
         devices=compute.status()["devices"]
         if not devices:

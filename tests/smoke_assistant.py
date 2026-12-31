@@ -43,7 +43,12 @@ def smoke(board=False):
                 device=page.locator("#se-device")
                 expect(device).to_be_visible()
                 if device.locator("option").count()>1:
+                    expect(page.locator("#se-check")).to_be_disabled()
                     device.select_option(index=1)
+                    page.locator("#se-check").click()
+                    expect(page.locator("#se-result")).to_contain_text("三项自检通过")
+                    expect(page.locator("#se-checks li")).to_have_count(3)
+                    assert httpx.get(url+"/api/compute",trust_env=False).json()["device"]=="cpu"
                     page.locator("#se-apply").click()
                     expect(page.locator("#se-result")).to_contain_text("自检通过")
                 page.locator('[data-view="director"]').click()

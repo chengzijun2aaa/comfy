@@ -139,19 +139,61 @@ def status():
     return dict(device=preference(), devices=names, last=last)
 
 
+def samples():
+    """Small deterministic fixtures, independent of customer images and preferences."""
+    import cv2
+    y, x = np.indices((37, 53))
+    src = np.stack((3*x+y, x+4*y, 2*x+2*y), axis=2).astype(np.uint8)
+    src[::3, ::2] += 24
+    src[10:23, 20:34] = (255, 130, 0)
+    lut = np.arange(255, -1, -1, dtype=np.uint8)
+    yield "tone", "明暗映射", (src, lut), 255-src, 0
+
+    gray = cv2.cvtColor(src, cv2.COLOR_RGB2GRAY)
+    low = cv2.GaussianBlur(gray, (7, 7), 1.2)
+    diff = gray.astype(np.int16) - low
+    rgb = src.astype(np.int16)
+    delta = np.rint(np.sign(diff)*12*np.tanh(np.maximum(np.abs(diff)-4, 0)/18))
+    delta = np.clip(delta, -rgb.min(axis=2), 255-rgb.max(axis=2))
+    expected = (rgb+delta[:,:,None]).astype(np.uint8)
+    yield "sharpen", "细节锐化", (src, gray, low, np.float32(.75)), expected, 1
+
+    padded = cv2.copyMakeBorder(src, 3, 3, 3, 3, cv2.BORDER_REFLECT_101)
+    expected = cv2.bilateralFilter(src, 7, 32, 2)
+    yield "skin", "自然肤质", (padded, np.int32(src.shape[1]), np.int32(3), np.float32(2)), expected, 1
+
+
+@router.post("/api/compute/check")
+def check(choice: Choice):
+    with lock:
+        key = choice.device
+        if key == "cpu" or key not in status()["devices"]:
+            raise HTTPException(422, "请选择已识别的 OpenCL 显卡")
+        checks = []
+        for name, label, args, expected, limit in samples():
+            try:
+                actual = execute(key, name, expected.shape, *args)
+                if actual.shape != expected.shape or actual.dtype != expected.dtype:
+                    raise ValueError()
+                diff = np.abs(actual.astype(np.int16)-expected)
+                peak = int(diff.max())
+                ok = peak <= limit and diff.mean() <= .1
+                reason = f"最大通道差 {peak}" if ok else "与 CPU 结果差异过大"
+            except Exception:
+                ok, reason = False, "执行失败，请检查 OpenCL 驱动"
+            checks.append(dict(label=label, ok=bool(ok), reason=reason))
+        return dict(device=key, checks=checks, ok=all(c["ok"] for c in checks))
+
+
 @router.post("/api/compute")
 def choose(choice: Choice):
     global last
     with lock:
         key = choice.device
         if key != "cpu":
-            try:
-                src = np.arange(48,dtype=np.uint8).reshape(4,4,3)
-                out = execute(key,"tone",src.shape,src,np.arange(255,-1,-1,dtype=np.uint8))
-                if not np.array_equal(out,255-src):
-                    raise ValueError()
-            except Exception as exc:
-                raise HTTPException(422,"显卡自检失败，请检查 OpenCL 驱动。原设置未改变。") from exc
+            failed = [c["label"] for c in check(choice)["checks"] if not c["ok"]]
+            if failed:
+                raise HTTPException(422, "、".join(failed)+"自检失败，原设置未改变。")
         path = config.data_dir/"compute.txt"
         path.with_suffix(".tmp").write_text(key,"utf8")
         path.with_suffix(".tmp").replace(path)
