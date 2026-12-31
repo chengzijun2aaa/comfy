@@ -1,8 +1,8 @@
 import {assistantPanel,mountAssistant} from './assistant.js'
-import {mountPipeline} from './pipeline.js'
+import {mountPipeline} from './pipeline.js?v=061'
 import {cover} from './quick-art.js'
 import {openResult} from './quick.js'
-import {flowPanel,mixPanel,wireWorkflow} from './director-flow.js'
+import {flowPanel,mixPanel,wireWorkflow} from './director-flow.js?v=easy1'
 import {createProgressTracker} from './result-studio.js'
 
 const el=document.querySelector('#view-director')
@@ -33,7 +33,7 @@ const slot=([key,title,path])=>`<div class="dc-ref" id="dc-slot-${key}">
   <button data-remove="${key}" aria-label="移除${title}参考图" hidden>×</button></div>`
 
 el.innerHTML=`<div class="dir">
-<header><button id="dc-board" style="float:right" disabled>↗ 无限画布</button><h1>自由创作</h1><p>上传一张照片即可生成，也可以选个预设换种风格。</p></header>
+<header><button id="dc-board" style="float:right" disabled>无限画布 · 一键修图</button><h1>自由创作</h1><p>上传一张照片即可生成，也可以选个预设换种风格。</p></header>
 <fieldset id="dc-active" disabled>
 ${flowPanel}
 <div class="dc-grid">
@@ -226,7 +226,7 @@ const runningHub=()=>$('engine').value==='runninghub'
 const graph=()=>'studio_'+flow+'_'+mode
 const template=()=>data?.templates.find(t=>t.id===$('template_id').value)
 const resetAssistant=mountAssistant({$,plan,work,post,capture,update})
-const pipeline=mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource:file=>addFile('source',file)})
+const pipeline=mountPipeline({$,post,work,plan,restore,capture,update,msg,uploadSource:file=>addFile('source',file)})
 const workflow=wireWorkflow({pipeline,el,$,update,work,applyTemplate,template,post,readPlan,msg})
 const canvas=$('mask'),ctx=canvas.getContext('2d',{willReadFrequently:true})
 const storage=k=>JSON.parse(localStorage.getItem('director-v2-'+k)||'[]')
@@ -301,6 +301,7 @@ function update(){
   $('render').disabled=!!configured&&!source
   $('render').innerHTML=configured?sparkle+'生成图片':'配置生成引擎'
   $('conn').textContent=!configured?'需要先设置图片服务。':rh&&!$('workflow_id').value?'请在高级设置中填写云端工作流 ID。':$('engine').selectedOptions[0].text+' · 每次 1 张，确认后使用云端额度'
+  pipeline.explain()
   if(pipeline.using()){
     $('render').disabled=!source
     $('render').textContent='运行工作流管线'

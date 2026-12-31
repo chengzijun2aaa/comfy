@@ -30,6 +30,7 @@ class Node(BaseModel):
     engine: str | None = None
     preset_id: str = Field("",max_length=160)
     amount: float = Field(1, ge=0, le=2)
+    warmth: float = Field(0,ge=-.25,le=.25)
     contrast: float = Field(1, ge=.5, le=1.5)
     color: float = Field(1, ge=0, le=2)
 
@@ -204,6 +205,8 @@ def process(n, inputs):
     image = director.photo(inputs[0])
     if n.kind == "tone":
         image = adjust(image, n.amount, n.contrast, n.color)
+        if n.warmth:
+            image = image.point([round(x+d*x*(255-x)/255) for d in (n.warmth,0,-n.warmth) for x in range(256)])
     elif n.kind == "detail":
         image = adjust(image, detail=n.amount)
     elif n.kind == "blend":

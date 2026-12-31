@@ -1,0 +1,166 @@
+const looks={
+ local:['自然清晰','轻提亮度和细节，适合日常照片'],
+ soft:['柔光人像','提亮画面，减轻对比和饱和度'],
+ vivid:['鲜明商品','增加色彩和对比，注意核对商品原色'],
+ film:['电影质感','降低饱和度，加深明暗对比'],
+ mono:['黑白纪实','去掉颜色，突出轮廓和明暗']
+}
+
+export function easyBoard({$,presets,post,capture,work,uploadSource,professional,adopt}){
+ const box=document.createElement('dialog')
+ box.id='easy-board'
+ box.innerHTML=`<header><b>无限画布　/　简单修图</b><div><button id="eb-pro">专业模式 · 编辑节点</button> <button id="eb-exit">返回工作台</button></div></header>
+ <main><section>
+ <h2>1　想要什么效果？</h2>
+ <textarea id="eb-wish" rows="3" maxlength="350" placeholder="例如，日系低饱和，提亮 8%，保留自然肤色"></textarea>
+ <label><input type="checkbox" id="eb-ai"> AI 理解复杂描述（需配置对话模型）</label>
+ <p id="eb-mode">常用风格由本机识别，输入后可直接出片。</p>
+ <div id="eb-looks">${Object.entries(looks).map(([id,[title]])=>`<button data-look="${id}">${title}</button>`).join('')}</div>
+ <p id="eb-note"></p>
+ <h2>2　选择照片</h2>
+ <button id="eb-upload">上传照片</button> <button id="eb-example">用咖啡样片试试</button>
+ <input hidden type="file" id="eb-file" accept="image/jpeg,image/png,image/webp">
+ <p>支持 JPG、PNG、WebP，最大 20 MB。也可以拖到右侧。</p>
+ <h2>3　确认效果</h2>
+ <button id="eb-auto" hidden>自动选预设 · 一键出片</button>
+ <p id="eb-report" role="status"></p>
+ <div id="eb-path"></div>
+ <p id="eb-cost">本机处理 · 0 元 · 仅调整整张照片，不使用选区，不改写原图。</p>
+ <button id="eb-save" disabled>保存到我的成片</button>
+ <p id="eb-status" role="status"></p>
+ <details><summary>想换背景、换装或用 AI 预设？</summary>
+ <p>直接输入换景要求或预设编号，例如 Q01。云端生成前会确认引擎与次数。自动出片只处理整张主图，不使用画笔选区或参考图。</p></details>
+ </section><section id="eb-stage">
+ <div id="eb-empty">先选一张照片，预览会自动出现</div>
+ <img hidden id="eb-result" alt="修图效果"><img hidden id="eb-before" alt="原图">
+ <label hidden id="eb-slider">原图 <input type="range" aria-label="左右对比" min="0" max="100" value="50"> 修后</label>
+ </section></main>`
+ document.body.append(box)
+ const q=id=>box.querySelector('#eb-'+id)
+ const slider=q('slider').querySelector('input')
+ let look='local',revision=0,preview,recipe
+ const status=t=>q('status').textContent=t
+ const source=()=>$('img').getAttribute('src')
+ slider.oninput=()=>q('before').style.clipPath='inset(0 '+(100-slider.value)+'% 0 0)'
+ function clear(){
+  revision++;recipe=null;q('save').disabled=true
+  if(preview)URL.revokeObjectURL(preview)
+  preview=null
+  for(const k of ['before','result','slider'])q(k).hidden=true
+  q('empty').hidden=false
+ }
+ async function refresh(){
+  clear()
+  const seq=revision
+  const auto=!!q('wish').value.trim()
+  q('report').textContent=''
+  q('looks').hidden=q('note').hidden=q('save').hidden=q('cost').hidden=auto
+  q('auto').hidden=!auto
+  q('auto').disabled=!source()
+  if(auto){
+   q('path').textContent='匹配预设 → 自动设置参数 → 保存整图副本'
+   q('empty').textContent='请先上传照片，或使用咖啡样片'
+   if(source()){
+    q('before').src=source();q('before').hidden=false;q('before').style.clipPath='none'
+    q('empty').hidden=true;status('当前显示原图。仅使用主图，不应用选区和参考图。')
+   }
+   return
+  }
+  status('')
+  for(const b of box.querySelectorAll('[data-look]'))b.setAttribute('aria-pressed',b.dataset.look===look)
+  const [tone,detail]=presets[look]()
+  q('note').textContent=looks[look][1]
+  q('path').textContent='原图 → '+(look==='mono'?'转黑白':'调整光线与颜色')+' → 加强细节 → 保存副本'
+  q('upload').textContent=source()?'换一张照片':'上传照片'
+  q('empty').textContent='先选一张照片，预览会自动出现'
+  if(!source())return
+  const original=source()
+  const plan={source:original.split('/').pop(),mode:'edit',engine:'mock',flow:'daily',light:tone.amount,
+   color:tone.color,contrast:tone.contrast,detail:detail.amount,style:'简单修图 · '+looks[look][0]}
+  q('empty').textContent='正在本机生成预览…'
+  try{
+   const blob=await post('director/draft',plan,true)
+   if(seq!==revision)return
+   preview=URL.createObjectURL(blob)
+   q('before').src=original;q('result').src=preview
+   await Promise.all([q('before').decode(),q('result').decode()])
+   if(seq!==revision)return
+   slider.oninput()
+   for(const k of ['before','result','slider'])q(k).hidden=false
+   q('empty').hidden=true
+   recipe=plan;q('save').disabled=false
+   status('拖动滑块对比，或换个效果试试。')
+  }catch(e){if(seq===revision)q('empty').textContent='预览失败 · '+e.message}
+ }
+ function lock(value){box.inert=value}
+ async function upload(file){
+  if(!file||box.inert)return
+  if(source()&&!confirm('换照片会清空工作台原选区，继续吗？'))return
+  const old=source()
+  lock(true)
+  try{
+   status('载入中…')
+   await uploadSource(file)
+   if(old===source())throw Error('载入失败，请核对格式、尺寸与文件大小。')
+   await refresh()
+  }catch(e){status(e.message)}finally{lock(false)}
+ }
+ q('upload').onclick=()=>q('file').click()
+ q('file').onchange=e=>{const file=e.target.files[0];e.target.value='';upload(file)}
+ q('stage').ondragover=e=>e.preventDefault()
+ q('stage').ondrop=e=>{e.preventDefault();upload(e.dataTransfer.files[0])}
+ q('example').onclick=async()=>{
+  try{
+   const r=await fetch('/static/samples/coffee.png')
+   if(!r.ok)throw Error()
+   await upload(new File([await r.blob()],'coffee.png',{type:'image/png'}))
+  }catch{status('样片读取失败，请上传照片。')}
+ }
+ q('looks').onclick=e=>{if(e.target.dataset.look){look=e.target.dataset.look;refresh()}}
+ q('save').onclick=()=>work(async()=>{
+  if(!recipe)return
+  lock(true)
+  try{
+   const saved=await post('director/local',recipe)
+   box.close();await capture(saved)
+  }catch(e){status(e.message)}finally{lock(false)}
+ })
+ q('wish').oninput=refresh
+ q('ai').onchange=()=>q('mode').textContent=q('ai').checked?'将通过对话模型挑选预设并制定步骤，可能计费。':'常用风格由本机识别，输入后可直接出片。'
+ q('auto').onclick=()=>work(async()=>{
+  const text=q('wish').value.trim(),cloud=q('ai').checked
+  if(!text||!source())return
+  if(cloud&&!confirm('向工作台配置的对话模型发送文字要求、预设名称和画质指标，不发送照片。可能产生费用，继续吗？'))return
+  lock(true)
+  const report=t=>q('report').textContent=t
+  try{
+   status('');report('正在匹配摄影预设…')
+   const result=await post('assistant/auto',{text,cloud,engine:$('engine').value,source:source().split('/').pop()})
+   const {graph,title,steps,engine,model}=result
+   const route=title+' · '+steps.join(' → ')
+   report(route)
+   const {calls}=await post('studio/estimate',graph)
+   if(calls.length&&!confirm(route+'\n将主图与要求发送给 '+engine+' '+(model||'')+'，共 '+calls.length+' 次图片生成，可能收费。确认出片？')){
+    status('已取消，未提交图片生成。');return
+   }
+   const {id}=await post('studio/runs',{...graph,confirmed_calls:calls.length})
+   let run
+   do{
+    await new Promise(resolve=>setTimeout(resolve,650))
+    const res=await fetch('/api/studio/runs/'+id)
+    if(!res.ok)throw Error('请在工作台运行记录查看进度，避免重复提交。')
+    run=await res.json()
+    report(route+' · 已完成 '+run.steps.filter(s=>s.output).length+'/'+steps.length)
+   }while(run.status==='running')
+   if(!run.result||run.status!=='done')throw Error(run.error||'处理未完成，请检查运行记录')
+   box.close()
+   await adopt(run)
+   await capture(run.result)
+  }catch(e){report(e.message)}finally{lock(false)}
+ })
+ q('exit').onclick=()=>box.close()
+ q('pro').onclick=()=>{box.close();professional()}
+ box.oncancel=e=>{if(box.inert)e.preventDefault()}
+ box.onclose=clear
+ return ()=>{box.showModal();refresh()}
+}

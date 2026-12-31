@@ -44,3 +44,30 @@
 #studio-board #bd-matches button{text-align:left;white-space:normal}
 #studio-board #bd-open-styles{color:#93efdb;border-color:#397c77}
 @media(max-width:700px){.bd-fast{display:flex}.bd-palette{width:100%}}
+#easy-board{margin:auto;background:#131d2b;color:#edf4ff;width:min(1140px,96vw);max-height:94dvh;border:1px solid #445775;border-radius:20px;padding:0;color-scheme:dark;font:14px/1.6 system-ui}
+#easy-board::backdrop{background:#030915db}
+#easy-board [hidden]{display:none!important}
+#easy-board header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 24px;border-bottom:1px solid #30405a}
+#easy-board header b{font-size:18px}
+#easy-board main{display:grid;grid-template-columns:360px 1fr;gap:24px;padding:24px}
+#easy-board h2{font-size:16px;margin:0 0 10px}
+#easy-board p,#easy-board summary{font-size:13px;color:#afc1d8;margin:9px 0 18px}
+#easy-board button{cursor:pointer;border:1px solid #3c516c;background:#202f44;color:#ebf4ff;border-radius:10px;padding:10px 13px;font-size:14px}
+#easy-board button:hover,#easy-board button[aria-pressed=true]{background:#154840;border-color:#65e7c9;color:#aafce9}
+#eb-looks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#eb-looks button:first-child{grid-column:span 2}
+#easy-board #eb-save{width:100%;font-weight:700;background:#77e5c9;color:#102823}
+#easy-board button:disabled{opacity:.4}
+#eb-stage{position:relative;min-height:340px;background:#0b121d;border:1px dashed #415779;border-radius:14px;overflow:hidden}
+#eb-stage img,#eb-empty{position:absolute;inset:0;width:100%;height:calc(100% - 62px);object-fit:contain;display:grid;place-items:center;color:#b3c2da}
+#eb-slider{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;gap:14px;padding:18px;background:#1b293e}
+#eb-slider input{flex:1;min-width:0;accent-color:#74e9cb}
+#eb-path,#pipe-guide{color:#8bead4;font-size:13px;line-height:1.8}
+#pipe-guide{padding:14px;background:#173039;border-radius:10px;margin:10px 0}
+#bd-status{max-height:72px;overflow:auto}
+@media(max-width:800px){#easy-board main{grid-template-columns:1fr;padding:14px;gap:12px}#eb-stage{grid-row:1;min-height:260px}#easy-board header{padding:12px}}
+
+#eb-wish{display:block;width:100%;padding:12px;background:#0b1423;color:#fff;border:1px solid #48617c;border-radius:12px;resize:vertical;font:inherit;margin-bottom:9px}
+#easy-board #eb-auto{width:100%;background:#77e5c9;color:#102823;font-weight:700}
+#easy-board #eb-report{color:#86ecd1;overflow-wrap:anywhere}
+#easy-board #eb-mode{margin:5px 0 10px}

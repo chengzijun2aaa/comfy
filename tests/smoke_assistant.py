@@ -38,6 +38,34 @@ def smoke(board=False):
             page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()
+            if "--auto" in sys.argv:
+                page.locator("#dc-board").click()
+                page.locator("#eb-wish").fill("日系，提亮10%，清晰一点")
+                page.locator("#eb-example").click()
+                expect(page.locator("#eb-auto")).to_be_enabled()
+                with page.expect_response(lambda r:r.url.endswith("/studio/runs") and r.request.method=="POST") as started:
+                    page.locator("#eb-auto").click()
+                graph=started.value.request.post_data_json
+                assert graph["confirmed_calls"]==0
+                assert [n["kind"] for n in graph["nodes"]]==["tone","detail"]
+                expect(page.locator("#easy-board")).to_be_hidden()
+                expect(page.locator("#pipe-status")).to_contain_text("完成")
+                print("Auto OK")
+                browser.close()
+                return
+            if "--easy" in sys.argv:
+                page.locator("#dc-board").click()
+                page.locator("#eb-example").click()
+                expect(page.locator("#eb-save")).to_be_enabled()
+                page.locator("[data-look=mono]").click()
+                expect(page.locator("#eb-save")).to_be_enabled()
+                page.locator("#eb-slider input").press("ArrowLeft")
+                with page.expect_response("**/api/director/local") as saved:
+                    page.locator("#eb-save").click()
+                assert saved.value.ok and saved.value.json()["plan"]["color"]==0
+                print("Easy board OK")
+                browser.close()
+                return
             page.locator("#dc-file-source").set_input_files("web/samples/coffee.png")
             expect(page.locator("#dc-review")).to_be_visible()
             expect(field).to_be_enabled()

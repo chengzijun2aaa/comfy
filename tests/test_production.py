@@ -129,6 +129,29 @@ class PipelineTests(unittest.TestCase):
             self.assertFalse(log.call_args.kwargs["ok"])
             call.assert_awaited_once()
 
+    def test_one_click(self):
+        path="/api/assistant/auto"
+        def ask(text,**extra):
+            return self.client.post(path,json=dict(source=self.source,text=text,**extra))
+        r=ask("日系，提亮10%，清晰一点")
+        self.assertEqual(r.status_code,200,r.text)
+        graph=r.json()["graph"]
+        self.assertTrue(r.json()["title"].startswith("F02"))
+        self.assertEqual(graph["nodes"][0]["amount"],1.1)
+        self.assertEqual(self.post("estimate",**graph).json()["calls"],[])
+        self.assertEqual(ask("提亮500%").status_code,422)
+        self.assertEqual(ask("背景换成海边").status_code,409)
+        from app.assistant import RecipeAdvice
+        from app.director import catalog
+        info=catalog()
+        info["engines"]["openai_gpt"]=True
+        with patch("app.director.catalog",return_value=info),patch("app.assistant.reason",AsyncMock(
+                return_value=RecipeAdvice(code="Q01",prompt="窗边写真",detail=.1))):
+            r=ask("窗边写真",cloud=True)
+            self.assertEqual(r.status_code,200,r.text)
+            self.assertEqual([n["kind"] for n in r.json()["graph"]["nodes"]],["ai","detail"])
+            self.assertEqual(r.json()["graph"]["plan"]["engine"],"openai_gpt")
+
     def test_photo_assistant(self):
         def ask(text):
             return self.client.post("/api/assistant/plan",json=dict(plan=self.plan,text=text))

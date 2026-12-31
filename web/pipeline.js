@@ -1,4 +1,5 @@
-import {mountBoard} from './board.js'
+import {easyBoard} from './easy-board.js?v=061'
+import {mountBoard} from './board.js?v=easy1'
 
 const kinds={ai:'主预设生成',style:'搭配预设生成',tone:'基础调色',detail:'细节锐化',blend:'双路融合',resize:'本地放大'}
 const engines={mock:'Mock 演示',openai_gpt:'GPT Image',gemini:'Gemini',flux_fal:'FLUX (fal.ai)',seedream:'Seedream',qwen_wan:'Qwen/Wan',runninghub:'RunningHub'}
@@ -19,14 +20,14 @@ const presets={
  two:()=>[node('main','ai','source'),node('second','style','main'),node('fine','detail','second')],
  fork:()=>[node('main','ai','source'),node('base','tone','source',{contrast:1.06}),node('merge','blend','main',{inputs:['main','base']})]
 }
-function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
+function mountPipeline({$,post,work,plan,restore,capture,update,msg,uploadSource}){
  const host=document.createElement('div')
  host.id='pipe'
  $('instructions').before(host)
- host.innerHTML=`<div class="pipe-bar"><b>执行管线</b>
+ host.innerHTML=`<div class="pipe-bar"><b>处理步骤</b><button id="pipe-exit">退出多步处理</button>
  <select id="pipe-preset" aria-label="管线方案"><option value="one">标准精修 · 一次生成</option><option value="local">本地调色 · 免费</option><option value="two">双预设 · 串行生成</option><option value="fork">生成与原图调色 · 双路融合</option><option value="" disabled>自定义管线</option></select>
  <select id="pipe-past" aria-label="运行历史"><option>运行记录</option></select></div>
- <p id="pipe-desc"></p><div id="pipe-nodes"></div>
+ <div id="pipe-guide"></div><p id="pipe-desc"></p><div id="pipe-nodes"></div>
  <div class="pipe-bar"><select aria-label="追加类型" id="pipe-add-kind">${Object.entries(kinds).map(([k,v])=>opt(k,v,'detail')).join('')}</select>
  <button id="pipe-add">＋ 追加节点</button><button id="pipe-run">运行管线</button></div>
  <p id="pipe-status" role="status"></p>`
@@ -34,7 +35,15 @@ function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
  let nodes=presets.one(),run=null,custom=false,previous=[],dirty=false
  const status=text=>get('status').textContent=text
  const changed=()=>{custom=dirty=true;get('preset').value='';status('管线已修改，执行时将重新校验上游结果。');update();draw()}
+ function explain(){
+   const used=path()
+   const calls=used.filter(n=>['ai','style'].includes(n.kind)&&(n.engine||$('engine').value)!=='mock').length
+   get('guide').textContent='原图 → '+used.map(n=>kinds[n.kind]).join(' → ')+' → 我的成片。'+
+     (calls?'最多 '+calls+' 次模型生成，提交前确认费用。':'仅本机处理，免费。')+
+     ' 「运行到此」只看这一步的结果，「运行管线」执行到最后。'
+ }
  function draw(){
+   explain()
    get('desc').textContent=nodes.some(n=>n.kind==='style'&&n.enabled)?'请在上方选择两套预设。搭配节点单独生成，只借用勾选的元素。':'单次生成会合并两套预设要求。本地节点只执行下方参数，不调用模型。'
    get('nodes').innerHTML=nodes.map((n,i)=>{
      const label=id=>id==='source'?'原图':`${nodes.findIndex(x=>x.id===id)+1} · ${kinds[nodes.find(x=>x.id===id)?.kind]}`
@@ -42,9 +51,9 @@ function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
      const chosen=Array.from($('template_id').options).find(o=>o.value===n.preset_id&&n.preset_id)
      const presetName=chosen?.textContent.replaceAll('&','&amp;').replaceAll('<','&lt;')||''
      const s=run?.steps.find(s=>s.id===n.id)
-     const range=(key,title,min,max)=>`<label>${title} <input aria-label="${title}" data-param="${key}" type="number" value="${n[key]}" min="${min}" max="${max}" step=".01"></label>`
+     const range=(key,title,min,max)=>`<label>${title} <input aria-label="${title}" data-param="${key}" type="number" value="${n[key]??0}" min="${min}" max="${max}" step=".01"></label>`
      const param={
-       tone:range('amount','亮度',.5,1.5)+range('contrast','对比度',.5,1.5)+range('color','饱和度',0,2),
+       tone:range('amount','亮度',.5,1.5)+range('contrast','对比度',.5,1.5)+range('color','饱和度',0,2)+range('warmth','冷暖',-.25,.25),
        detail:range('amount','锐度',0,2),blend:range('amount','第二路占比',0,1),resize:range('amount','倍率 · 最长 3072 px',1,2)
      }
      return `<section data-i="${i}"><div><label><input type="checkbox" data-enable ${n.enabled?'checked':''}> ${i+1}　${kinds[n.kind]} ${presetName}</label>
@@ -139,8 +148,9 @@ function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
    if(kind==='blend')n.inputs.push('source')
    nodes.push(n);changed()
  }
+ get('exit').onclick=()=>{custom=false;$('workflow').open=false;update();msg('已恢复单张生成。展开处理步骤可继续编辑。')}
  get('run').onclick=()=>execute()
- $('board').onclick=mountBoard({$,node,kinds,engines,presets,getNodes:()=>nodes,execute,uploadSource,
+ const professional=mountBoard({$,node,kinds,engines,presets,getNodes:()=>nodes,execute,uploadSource,
    results:()=>dirty||!run||$('img').getAttribute('src')!==url(run.graph.plan.source)?{}:Object.fromEntries((run?.steps||[]).filter(s=>s.output).map(s=>[s.id,url(s.output)])),
    apply:path=>{
      nodes=path
@@ -148,6 +158,9 @@ function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
      $('workflow').open=true
      host.scrollIntoView({block:'start'})
    }
+ })
+ $('board').onclick=easyBoard({$,presets,post,capture,work,uploadSource,professional,
+   adopt:async r=>{await restore(r.graph.plan);set(r.graph.nodes,r)}
  })
  $('workflow').addEventListener('toggle',()=>{if($('workflow').open)refresh().catch(()=>status('无法加载运行记录'));update()})
  draw()
@@ -158,9 +171,9 @@ function mountPipeline({$,work,plan,restore,capture,update,msg,uploadSource}){
    }
    return nodes.filter(n=>n.enabled&&used.has(n.id))
  }
- const models=()=>path().filter(n=>['ai','style'].includes(n.kind)).map(n=>engines[n.engine||$('engine').value]).join(' → ')
+ const models=()=>path().filter(n=>['ai','style'].includes(n.kind)&&(n.engine||$('engine').value)!=='mock').map(n=>engines[n.engine||$('engine').value]||'自定义渠道').join(' → ')
  const route=()=>path().map(n=>kinds[n.kind]).join(' · ')
- return {execute,set,models,route,snapshot:()=>nodes,using:()=>custom||$('workflow').open}
+ return {execute,set,models,route,explain,snapshot:()=>nodes,using:()=>custom||$('workflow').open}
 }
 
 export {mountPipeline}

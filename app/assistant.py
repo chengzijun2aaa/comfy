@@ -82,7 +82,12 @@ def interpret(text, m):
         raise HTTPException(422,"单次调整幅度过大，请减小百分比。") from exc
 
 
-async def reason(req, metrics):
+class RecipeAdvice(Advice):
+    code: str = Field(max_length=30)
+    enlarge: bool = False
+
+
+async def reason(req, metrics, catalog=None):
     settings = db.get_effective_settings()
     key = settings.get("openai_api_key","").strip()
     if not key:
@@ -93,6 +98,10 @@ async def reason(req, metrics):
               "可用键 light,contrast 范围±0.5，color,detail 范围±1，warmth 范围±0.25，正暖负冷。"
               "explanation 是简短中文摄影建议。prompt 仅用于需要图像模型的编辑，如换景、精修局部，"
               "合并上轮生成要求，保留未要求修改的主体。纯调色时 prompt 为空。不要声称看过原图。")
+    if catalog:
+        system += ("另返回 code，必须选择以下摄影预设的编号。仅需调色时仍返回参数增量和编号，"
+                   "不改变场景。需要生成时 prompt 必须描述具体修改。仅在明确要求放大时返回 enlarge=true。"
+                   +json.dumps(catalog,ensure_ascii=False))
     content = dict(request=req.text,previous=req.context,metrics=metrics,
                    current={k:getattr(req.plan,k) for k in LABELS})
     try:
@@ -102,7 +111,7 @@ async def reason(req, metrics):
                     {"role":"system","content":system},
                     {"role":"user","content":json.dumps(content,ensure_ascii=False)}]})
             response.raise_for_status()
-            return Advice.model_validate_json(response.json()["choices"][0]["message"]["content"])
+            return (RecipeAdvice if catalog else Advice).model_validate_json(response.json()["choices"][0]["message"]["content"])
     except (httpx.HTTPError,ValueError,IndexError,TypeError,KeyError) as exc:
         raise HTTPException(502,"助手通道未返回有效方案，请检查兼容接口和视觉质检模型设置。未提交生图。") from exc
 
@@ -128,3 +137,96 @@ async def propose(req: Request):
     return dict(values=values,changes=changes,prompt=prompt or req.context,
                 summary=advice.explanation or "。".join(review["tips"][:2]) or "曝光与清晰度未见明显异常。",
                 metrics=m)
+
+class AutoRequest(BaseModel):
+    source: str = Field(pattern=r"^[a-f0-9]{32}$")
+    text: str = Field(min_length=1,max_length=350)
+    cloud: bool = False
+    engine: str = Field(default="",max_length=100)
+
+
+# Numbered styles are also available without a chat service.
+LOOKS = [
+    ("黑白","F03"),("电影|蓝调","F06"),("日系|日杂","F02"),("柔光|奶油","Q01"),
+    ("白底|纯白商品","G07"),("珠宝","G03"),("商品|电商","G01"),("婚纱|婚礼","W01"),
+    ("宠物|猫咪|狗狗","U03"),("证件|形象照","S05"),("职业|商务","B01"),
+    ("复古|港风","F01"),("去黄","N03"),("夜景","N04"),("杂物","N05"),
+    ("人像|写真","N01"),("清晰|自然|通透","N06")
+]
+
+
+def local_recipe(text, metrics, catalog):
+    code = next((k for k in catalog if re.search(r"(?<![A-Z0-9])"+re.escape(k)+r"(?![A-Z0-9])",text.upper())),None)
+    named = code or next((k for k,v in catalog.items() if v and v in text),None)
+    code = named or next((k for pattern,k in LOOKS if re.search(pattern,text)),None)
+    positive = re.sub(r"(?:不要|不改|不换|保持|保留|别)[^，,。；;]*","",text)
+    generate = bool(named or re.search("换|替换|背景|婚纱|职业照|证件照|移除|杂物|磨皮|祛痘|换装|白底|海报|写真|水彩|动漫|去掉|改成|变成|棚拍|插画|西装",positive))
+    enlarge = bool(re.search("放大|超分|2倍|两倍",positive))
+    defaults = {"F03":"黑白","F06":"电影","F02":"日系","Q01":"柔和，提亮一点",
+                "G01":"鲜艳，清晰","F01":"暖一点，降低饱和度","N06":"自然优化"}
+    try:
+        advice = interpret(text,metrics)
+    except HTTPException as error:
+        if not (code or generate or enlarge) or re.search(r"\d+\s*[%％]",text):
+            raise error
+        advice = Advice() if generate or enlarge else interpret(defaults.get(code,"自然优化"),metrics)
+    if code in defaults and not generate and not re.search("不要|不想|别|不变",text):
+        advice = advice.model_copy(update={**interpret(defaults[code],metrics).model_dump(exclude_unset=True),
+                                          **advice.model_dump(exclude_unset=True)})
+    if not generate and advice.prompt and not any(getattr(advice,k) for k in LABELS):
+        generate=True
+    return RecipeAdvice(**{**advice.model_dump(),"prompt":text if generate else ""},
+                        code=code or "N06",enlarge=enlarge)
+
+
+@router.post("/api/assistant/auto")
+async def automatic(req: AutoRequest):
+    from .director import catalog as directory
+    from .production import Graph, Node
+    text=req.text.strip()
+    if not text:
+        raise HTTPException(422,"请描述想要的效果")
+    review=await run_in_threadpool(source_review,req.source)
+    info=await run_in_threadpool(directory)
+    styles={t["code"]:t for t in info["templates"]}
+    names={k:v["name"] for k,v in styles.items()}
+    base=Plan(source=req.source,flow="daily",mode="auto",engine="mock",ratio=review["ratio"])
+    m=review["metrics"]
+    if req.cloud:
+        a=await reason(Request(plan=base,text=text,cloud=True),m,names)
+    else:
+        a=local_recipe(text,m,names)
+    if a.code not in styles:
+        raise HTTPException(422,"未找到匹配的预设，请换个说法")
+    style=styles[a.code]
+    nodes=[]
+    steps=[]
+    def add(kind,label,**kwargs):
+        parent=nodes[-1].id if nodes else "source"
+        nodes.append(Node(id=kind,kind=kind,inputs=[parent],**kwargs))
+        steps.append(label)
+    args=dict(source=req.source,flow=style["flow"],mode="auto",engine="mock",
+              ratio=review["ratio"],notes=text,template_id=style["id"],quality="high")
+    if a.prompt:
+        available=[k for k,v in info["engines"].items() if v and k not in ("mock","runninghub")]
+        if not available:
+            raise HTTPException(409,"已匹配「"+style["name"]+"」。需要图片模型，请先配置生成引擎。仅调色可试「自然提亮，暖一点」。")
+        if req.engine not in ("","mock") and req.engine not in available:
+            raise HTTPException(409,"当前引擎不可用于自动生成，请在工作台选择已配置的图片 API。")
+        engine=req.engine if req.engine in available else available[0]
+        args.update(engine=engine,style=style["style"],scene=style["scene"],negative=style["negative"],
+                    keep=style["keep"],notes=(text+"。"+a.prompt if a.prompt!=text else text)[:500])
+        add("ai","生成场景与主体")
+    if a.light or a.color or a.warmth or a.contrast:
+        add("tone","调整光线和颜色",amount=1+a.light,contrast=1+a.contrast,
+            color=1+a.color,warmth=a.warmth)
+    if a.enlarge and max(m["width"],m["height"])<3072:
+        add("resize","放大至最多 2 倍",amount=2)
+    if a.detail:
+        add("detail","调整细节",amount=1+a.detail)
+    if not nodes:
+        raise HTTPException(422,"没有可执行的调整，请说明亮度、风格或场景要求。")
+    graph=Graph(plan=Plan(**args),nodes=nodes)
+    label=next((e["label"] for e in info["engine_list"] if e["id"]==graph.plan.engine),"")
+    return dict(graph=graph.model_dump(),title=a.code+" · "+style["name"],steps=steps,
+                engine=label,model=info["models"].get(graph.plan.engine,""),reason=a.explanation)

@@ -34,7 +34,7 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
  dialog.id='studio-board'
  document.body.append(dialog)
  dialog.innerHTML=`<div class="bd-head"><strong>无限画布</strong>
- <button data-act="close">返回工作台</button>
+ <button data-act="close">返回工作台</button><button data-act="easy">简单修图</button>
  <select aria-label="载入方案" id="bd-templates"><option value="">切换方案…</option><option value="current">当前管线</option><option value="one">AI 标准精修</option><option value="local">本地精修</option><option value="soft">柔光人像</option><option value="vivid">鲜明商品</option><option value="mono">黑白纪实</option><option value="film">低饱和电影</option><option value="print">放大精修</option><option value="fork">双路融合</option><option value="two">双预设</option></select>
  <select id="bd-library" aria-label="已存画布"></select><button data-act="store">另存</button>
  <button data-act="undo">撤销</button><button data-act="redo">重做</button>
@@ -104,8 +104,9 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
     const [,lo,hi]=bounds[n.kind]?.[k]||['',0,2]
     if(!Number.isFinite(n[k])||n[k]<lo||n[k]>hi)bad()
    }
+   if(n.warmth!=null&&(!Number.isFinite(n.warmth)||Math.abs(n.warmth)>.25))bad()
    if(n.preset_id!=null&&(typeof n.preset_id!=='string'||n.preset_id.length>160||n.preset_id&&n.kind!=='ai'))bad()
-   if(Object.keys(n).some(k=>!['preset_id','id','kind','enabled','inputs','amount','contrast','color','engine'].includes(k)))bad()
+   if(Object.keys(n).some(k=>!['warmth','preset_id','id','kind','enabled','inputs','amount','contrast','color','engine'].includes(k)))bad()
   }
   if(!keys.has(s.selected))bad()
   for(const id of keys){
@@ -157,6 +158,18 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
   for(const el of cards.children)el.classList.toggle('picked',el.dataset.id===id)
   const path=compile(state.nodes,id)
   hint(link?'点击目标节点左侧端口连接 · Esc 取消':id===source?'已选原图 · 从左侧添加节点':'输出 '+kinds[find(id).kind]+' · '+path.length+' 步 · 仅执行所选分支，拖动标题移动，右端口连到左端口')
+  if(!link&&id!==source){
+   const names={source:'原图'}
+   const steps=[]
+   let calls=0
+   for(const n of path){
+    if(!n.enabled){names[n.id]=names[n.inputs[0]];continue}
+    names[n.id]=String(steps.length+1)
+    if(['ai','style'].includes(n.kind)&&(n.engine||$('engine').value)!=='mock')calls++
+    steps.push(names[n.id]+' '+kinds[n.kind]+'（来自'+n.inputs.map(k=>names[k]).join('和')+'）')
+   }
+   hint((calls?'最多 '+calls+' 次云端生成':'免费 · 本机处理')+' ｜ '+steps.join('　')+' ｜ 只运行高亮节点和它需要的步骤')
+  }
   wires();transform();save()
  }
  function render(){
@@ -398,7 +411,7 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
   search.value='';matches();search.focus()
  }
  search.oninput=category.onchange=matches
- const actions={styles,store,photo:()=>q('#bd-photo').click(),close:()=>dialog.close(),undo:()=>swap(undo,redo),redo:()=>swap(redo,undo),fit,
+ const actions={easy:()=>{dialog.close();$('board').click()},styles,store,photo:()=>q('#bd-photo').click(),close:()=>dialog.close(),undo:()=>swap(undo,redo),redo:()=>swap(redo,undo),fit,
   minus:()=>zoom(.8),plus:()=>zoom(1.25),copy:()=>add(null,true),remove,
   layout:()=>{record();layout();render();fit()},apply:()=>commit(false),run:()=>commit(true),
   export:download,import:()=>q('#bd-file').click()}
@@ -437,6 +450,9 @@ export function mountBoard({$,node,kinds,engines,presets,getNodes,apply,execute,
     if(![view.x,view.y,view.z].every(Number.isFinite)||view.z<.08||view.z>2.5)throw Error()
    }catch{load(getNodes());signature=current;fit()}
    loaded=true
+  }
+  if(current!==signature&&results()[getNodes().at(-1)?.id]&&confirm('打开刚完成的处理步骤？当前草稿可通过撤销恢复。')){
+   record();load(getNodes());signature=current;fit()
   }
   outputs=current===signature&&JSON.stringify(compile(state.nodes,selected()))===signature?results():{}
   render()

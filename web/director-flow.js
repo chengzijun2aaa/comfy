@@ -7,7 +7,8 @@ const pairs=[
 const aspects={light:'光线',color:'色调',texture:'质感',scene:'场景',outfit:'服装',effect:'特效'}
 const flowPanel=`
 <details id="dc-workflow">
-  <summary><b>工作流管线</b><span id="dc-route"></span><span class="dc-open-flow">查看节点与运行</span></summary>
+  <summary><b>多步处理 · 进阶</b><span id="dc-route"></span><span class="dc-open-flow">展开设置</span></summary>
+  <p>第一次使用？点右上角「无限画布 · 一键修图」即可免费试片。这里用于连续处理多步，先选下方方案，再核对费用并运行。</p>
   <div class="dc-steps">
     <section>
       <b>1　素材与范围</b>
