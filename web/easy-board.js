@@ -80,6 +80,12 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <div id="eb-original">
  <button id="eb-full" disabled>下载原尺寸 PNG</button>
  <p id="eb-size"></p>
+ <details><summary>批量套用当前参数</summary>
+ <p>仅处理下面选中的文件，按原尺寸输出 PNG。每批最多 10 张、合计 80 MB。ZIP 中的 report.json 含文件名和处理结果，仅供内部核对。</p>
+ <input id="eb-batchFiles" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="选择批量原片">
+ <button id="eb-batch" disabled>批量下载 ZIP</button>
+ <p id="eb-batchInfo" role="status"></p>
+ </details>
  </div>
  <p id="eb-status" role="status"></p>
  <details><summary>想换背景、换装或用 AI 预设？</summary>
@@ -323,6 +329,36 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   }catch{status('样片读取失败，请上传照片。')}
  }
  q('looks').onclick=e=>{if(e.target.dataset.look){look=e.target.dataset.look;refresh()}}
+ function batchState(){
+  const files=Array.from(q('batchFiles').files)
+  const bytes=files.reduce((n,f)=>n+f.size,0)
+  const invalid=files.length>10||bytes>80*1024**2
+  q('batch').disabled=!files.length||invalid
+  q('batchInfo').textContent=invalid?'请减少所选文件，每批最多 10 张、合计 80 MB。':
+   files.length?'已选 '+files.length+' 张 · '+(bytes/1024**2).toFixed(1)+' MB':''
+ }
+ q('batchFiles').onchange=batchState
+ q('batch').onclick=()=>work(async()=>{
+  const files=Array.from(q('batchFiles').files)
+  if(!files.length||q('batch').disabled)return
+  const params=values()
+  if(!confirm('将「'+looks[look][0]+'」当前参数应用到所选 '+files.length+' 张照片，下载原尺寸 ZIP。仅在本机处理，不写入成片库。继续吗？'))return
+  lock(true)
+  try{
+   q('batchInfo').textContent='正在逐张处理 '+files.length+' 张原片，请保持窗口打开…'
+   const form=new FormData()
+   for(const file of files)form.append('files',file,file.name)
+   for(const [name,value] of Object.entries(params))form.append(name,value)
+   const blob=await post('director/full-batch',form,true)
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(blob)
+   link.download='本机精修-'+looks[look][0]+'.zip'
+   link.click()
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+   q('batchFiles').value='';batchState()
+   q('batchInfo').textContent='已导出 '+blob.completed+' 张，失败 '+(files.length-Number(blob.completed))+' 张。请查看 report.json。'
+  }catch(e){q('batchInfo').textContent=e.message}finally{lock(false)}
+ })
  q('full').onclick=()=>work(async()=>{
   if(!recipe||!originalFile||source()!==fileSource)return
   lock(true)
@@ -384,6 +420,6 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  q('exit').onclick=()=>box.close()
  q('pro').onclick=()=>{box.close();professional()}
  box.oncancel=e=>{if(box.inert)e.preventDefault()}
- box.onclose=()=>{clear();q('warn').checked=false;originalFile=null;fileSource=null}
+ box.onclose=()=>{clear();q('batchFiles').value='';batchState();q('warn').checked=false;originalFile=null;fileSource=null}
  return ()=>{box.showModal();refresh()}
 }

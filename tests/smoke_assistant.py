@@ -38,6 +38,26 @@ def smoke(board=False):
             page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()
+            if "--batch" in sys.argv:
+                import zipfile,io,json
+                from PIL import Image
+                page.locator("#dc-board").click()
+                page.locator("[data-look=mono]").click()
+                page.locator("#eb-original summary").click()
+                page.locator("#eb-batchFiles").set_input_files(["web/samples/coffee.png","web/samples/camera.png"])
+                expect(page.locator("#eb-batchInfo")).to_contain_text("已选 2 张")
+                page.once("dialog",lambda d:d.accept())
+                with page.expect_download() as event:
+                    page.locator("#eb-batch").click()
+                expect(page.locator("#eb-batchInfo")).to_contain_text("已导出 2 张，失败 0 张")
+                expect(page.locator("#eb-batch")).to_be_disabled()
+                with zipfile.ZipFile(event.value.path()) as archive:
+                    assert json.loads(archive.read("report.json"))["成功"]==2
+                    with Image.open(io.BytesIO(archive.read("001.png"))) as image:
+                        assert len(set(image.getpixel((40,40))))==1
+                print("Local batch OK")
+                browser.close()
+                return
             if "--full" in sys.argv:
                 from PIL import Image
                 from pathlib import Path

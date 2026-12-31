@@ -98,3 +98,5 @@
 #easy-board #eb-styles summary{color:#8bead4;cursor:pointer;margin:6px 0}
 #easy-board #eb-styles button{padding:7px 12px}
 #eb-styleInfo{overflow-wrap:anywhere}
+
+#eb-batchFiles{display:block;max-width:100%;margin:0 0 12px}

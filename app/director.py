@@ -6,7 +6,9 @@ import json
 import time
 import zipfile
 from threading import Lock
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
 from pathlib import Path
 from typing import Literal
 
@@ -406,23 +408,82 @@ def full_size(file: UploadFile, light: float = Form(1, ge=.5, le=1.5),
     if not _full_size_busy.acquire(False):
         raise HTTPException(409, "本机正在导出原尺寸照片，请稍后重试")
     try:
-        data = file.file.read(20 * 1024**2 + 1)
-        if len(data) > 20 * 1024**2:
-            raise HTTPException(413, "单张图片上限 20 MB")
-        image = series.decode(data, full_size=True)
-        if max(image.size) > 16384:
-            raise HTTPException(413, "原尺寸导出长边上限 16384 像素")
+        image, state = render_original(file, light, contrast, color, detail, skin)
         headers = {"Cache-Control": "no-store", "Content-Disposition": 'attachment; filename="retouched.png"'}
         if skin:
-            from .portrait import refine
-            image, level = refine(image, skin)
-            headers["X-Skin"] = "applied" if level is not None else "skipped"
-        image = adjust(image, light, contrast, color, detail)
+            headers["X-Skin"] = state
         buf = io.BytesIO()
         image.save(buf, "PNG", compress_level=3)
         return Response(buf.getvalue(), media_type="image/png", headers=headers)
     finally:
         _full_size_busy.release()
+
+
+def render_original(file, light, contrast, color, detail, skin):
+    data = file.file.read(20 * 1024**2 + 1)
+    if len(data) > 20 * 1024**2:
+        raise HTTPException(413, "单张图片上限 20 MB")
+    image = series.decode(data, full_size=True)
+    if max(image.size) > 16384:
+        raise HTTPException(413, "原尺寸导出长边上限 16384 像素")
+    state = "off"
+    if skin:
+        from .portrait import refine
+        image, level = refine(image, skin)
+        state = "applied" if level is not None else "skipped"
+    return adjust(image, light, contrast, color, detail), state
+
+
+@router.post("/full-batch")
+def full_batch(files: list[UploadFile], light: float = Form(1, ge=.5, le=1.5),
+               contrast: float = Form(1, ge=.5, le=1.5), color: float = Form(1, ge=0, le=2),
+               detail: float = Form(1, ge=0, le=2), skin: float = Form(0, ge=0, le=1)):
+    if not 1 <= len(files) <= 10 or sum(f.size or 0 for f in files) > 80*1024**2:
+        raise HTTPException(413, "每批最多 10 张，总计不超过 80 MB")
+    if not _full_size_busy.acquire(False):
+        raise HTTPException(409, "本机正在导出原尺寸照片，请稍后重试")
+    try:
+        return batch_archive(files, light, contrast, color, detail, skin)
+    except OSError as exc:
+        raise HTTPException(507, "无法写入批量成片，请检查临时目录可用空间") from exc
+    finally:
+        _full_size_busy.release()
+
+
+def batch_archive(files, light, contrast, color, detail, skin):
+    tmp = TemporaryFile()
+    rows = []
+    done = 0
+    try:
+        with zipfile.ZipFile(tmp, "w") as archive:
+            for i, file in enumerate(files, 1):
+                row = {"序号": i, "原文件": (file.filename or "").replace(chr(92), "/").split("/")[-1]}
+                rows.append(row)
+                try:
+                    image, state = render_original(file, light, contrast, color, detail, skin)
+                except HTTPException as exc:
+                    row["失败原因"] = exc.detail
+                    continue
+                filename = f"{i:03d}.png"
+                with archive.open(filename, "w") as dest:
+                    image.save(dest, "PNG", compress_level=3)
+                row.update({"成片": filename, "尺寸": list(image.size),
+                            "肤质": {"applied":"已应用", "off":"关闭", "skipped":"未识别清晰单人脸，已跳过"}[state]})
+                del image
+                done += 1
+            if not done:
+                raise HTTPException(422, "没有可导出的照片。"+rows[0]["失败原因"])
+            report = {"成功":done, "失败":len(files)-done, "明细":rows,
+                      "参数":dict(light=light, contrast=contrast, color=color, detail=detail, skin=skin)}
+            archive.writestr("report.json", json.dumps(report, ensure_ascii=False, indent=2))
+        tmp.seek(0)
+        return StreamingResponse(iter(lambda: tmp.read(1024*1024), b""), media_type="application/zip",
+            headers={"Cache-Control":"no-store", "X-Completed":str(done),
+                     "Content-Disposition":'attachment; filename="studio-local.zip"'},
+            background=BackgroundTask(tmp.close))
+    except BaseException:
+        tmp.close()
+        raise
 
 
 @router.post("/draft")

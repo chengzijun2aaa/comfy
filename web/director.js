@@ -1,5 +1,5 @@
 import {assistantPanel,mountAssistant} from './assistant.js'
-import {mountPipeline} from './pipeline.js?v=090-style'
+import {mountPipeline} from './pipeline.js?v=090-batch'
 import {cover} from './quick-art.js'
 import {openResult} from './quick.js'
 import {flowPanel,mixPanel,wireWorkflow} from './director-flow.js?v=easy1'
@@ -381,6 +381,7 @@ async function post(route,body,blob=false){
  if(!blob)return res.json()
   const file=await res.blob()
   file.skin=res.headers.get('X-Skin')
+  file.completed=res.headers.get('X-Completed')
   return file
 }
 async function upload(file,mask=false){

@@ -1,5 +1,6 @@
 """Offline integration checks. No live provider or production database."""
 import io
+import json
 import os
 import tempfile
 import time
@@ -42,6 +43,26 @@ class PipelineTests(unittest.TestCase):
                          template_id=next(t.id for t in templates.list_all() if t.code=="Q01"))
         self.local = [dict(id="base",kind="tone",amount=1.5,inputs=["source"]),
                       dict(id="merge",kind="blend",amount=.5,inputs=["source","base"])]
+
+    def test_local_batch_partial_failure_and_limits(self):
+        endpoint="/api/director/full-batch"
+        valid=("files",("../same.png",png("red")))
+        invalid=("files",("bad.jpg",b"unreadable"))
+        self.assertEqual(self.client.post(endpoint,files=[invalid]).status_code,422)
+        self.assertEqual(self.client.post(endpoint,files=[valid]*11).status_code,413)
+        res=self.client.post(endpoint,files=[valid,invalid,valid],data={"skin":.5,"color":0})
+        self.assertEqual(res.status_code,200)
+        self.assertEqual(res.headers["x-completed"],"2")
+        with zipfile.ZipFile(io.BytesIO(res.content)) as archive:
+            self.assertEqual(archive.namelist(),["001.png","003.png","report.json"])
+            self.assertEqual(archive.read("001.png"),archive.read("003.png"))
+            report=json.loads(archive.read("report.json"))
+            self.assertEqual(report["失败"],1)
+            self.assertEqual(report["明细"][0]["原文件"],"same.png")
+            self.assertIn("已跳过",report["明细"][0]["肤质"])
+            self.assertIn("失败原因",report["明细"][1])
+            with Image.open(io.BytesIO(archive.read("001.png"))) as im:
+                self.assertEqual(len(set(im.getpixel((10,10)))),1)
 
     def test_full_size_is_private_and_preserves_original_dimensions(self):
         buf = io.BytesIO()
