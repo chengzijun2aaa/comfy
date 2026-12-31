@@ -190,7 +190,12 @@ async function boot() {
 
 function bindStaticEvents() {
   $$(".nav-btn").forEach((btn) => {
-    btn.addEventListener("click", () => switchView(btn.dataset.view));
+    btn.addEventListener("click", () => {
+      switchView(btn.dataset.view);
+      if (btn.dataset.view === "orders") {
+        Promise.all([loadOrders(), refreshActiveOrder()]).catch(err => toast(err.message, "err"));
+      }
+    });
   });
   $("#btn-new-order").addEventListener("click", () => showNewOrderModal(null));
   $("#btn-empty-new-order")?.addEventListener("click", () => showNewOrderModal(null));
@@ -336,39 +341,61 @@ async function loadTemplates() {
   renderTemplates();
 }
 
+let listRequest = 0, detailRequest = 0;
 async function loadOrders() {
+  const request = ++listRequest;
   const data = await api("/api/orders");
+  if (request !== listRequest) return;
+  $("#nav-order-count").textContent = data.items.length;
   state.orders = data.items;
   renderOrdersList();
 }
 
 async function selectOrder(orderId) {
+  if (state.activeOrderId !== orderId) {
+    state.activeOrder = null;
+    $("#order-workspace").textContent = "正在读取订单…";
+  }
   state.activeOrderId = orderId;
   renderOrdersList();
   await refreshActiveOrder();
 }
 
 async function refreshActiveOrder() {
-  if (!state.activeOrderId) return;
+  const id = state.activeOrderId;
+  if (!id) return;
+  const request = ++detailRequest;
+  const current = () => request === detailRequest && state.activeOrderId === id;
   try {
-    const data = await api(`/api/orders/${state.activeOrderId}`);
+    const data = await api(`/api/orders/${id}`);
+    if (!current()) return;
     state.activeOrder = data.order;
     renderOrderWorkspace();
   } catch (err) {
+    if (!current()) return;
     state.activeOrder = null;
     state.activeOrderId = null;
+    renderOrdersList();
+    renderOrderWorkspace();
     toast(err.message, "err");
   }
 }
 
 function schedulePolling() {
   if (state.pollTimer) clearInterval(state.pollTimer);
+  let polling = false;
   state.pollTimer = setInterval(async () => {
+    if (polling) return;
     const hasActive =
       state.activeOrder &&
       ["running", "queued"].some((st) => state.activeOrder.status === st || (state.activeOrder.stats[st] || 0) > 0);
     if (hasActive || state.orders.some((o) => o.status === "running")) {
-      await Promise.all([loadDashboard(), loadOrders(), state.activeOrderId ? refreshActiveOrder() : Promise.resolve()]);
+      polling = true;
+      try {
+        await Promise.allSettled([loadDashboard(), loadOrders(), refreshActiveOrder()]);
+      } finally {
+        polling = false;
+      }
     }
   }, 1500);
 }

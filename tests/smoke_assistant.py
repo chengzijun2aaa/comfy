@@ -47,8 +47,21 @@ def smoke(board=False):
                     ids=[client.post("director/local",json=dict(source=source,mode="edit",
                         flow="daily",engine="mock",light=level)).raise_for_status().json()["id"] for level in (1,1.05)]
                     client.post(f"studio/orders/{order}/archive",json={"ids":ids}).raise_for_status()
-                    page.reload()
+                    other=client.post("orders",json={"name":"延迟订单"}).raise_for_status().json()["order"]["id"]
+                    detail=client.get("orders/"+other).raise_for_status().json()
+                    delayed=[]
+                    page.route(url+"/api/orders/"+other,lambda route:delayed.append(route))
                     page.locator('[data-view="orders"]').click()
+                    with page.expect_request(url+"/api/orders/"+other):
+                        page.locator(f'[data-oid="{other}"]').click()
+                    expect(page.locator("#order-workspace")).to_contain_text("正在读取订单")
+                    page.locator(f'[data-oid="{order}"]').click()
+                    title=page.locator("#order-workspace h1")
+                    expect(title).to_contain_text("离线试片")
+                    with page.expect_response(url+"/api/orders/"+other):
+                        delayed[0].fulfill(json=detail)
+                    page.wait_for_load_state("networkidle")
+                    expect(title).to_contain_text("离线试片")
                     page.locator(f'[data-oid="{order}"]').click()
                     page.locator("#proof-order").click()
                     page.locator("[data-base]").first.click()
