@@ -76,3 +76,16 @@
 #q-fitReview div{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 #q-fitReview button{padding:5px 10px;border:1px solid #446276;color:#d9eafd;background:#1b3040;border-radius:8px;font-size:13px}
 #q-fitReview button:hover{border-color:#87e6d0}
+
+#rs-stage.rs-garment{overflow:auto;align-items:start;min-height:300px}
+.rs-garment .rs-loupe-pane{touch-action:none;cursor:grab}
+.rs-garment .rs-loupe-pane:active{cursor:grabbing}
+.rs-garment .rs-loupe-pane img{display:block}
+.rs-garment .rs-zoom-controls{flex-wrap:wrap;justify-content:center;border-radius:14px}
+.rs-garment .rs-zoom-shell{min-width:0}
+.rs-garment .rs-loupe-grid,.rs-garment .rs-sbs-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:820px){
+ #rs-stage.rs-garment .rs-loupe-grid,#rs-stage.rs-garment .rs-sbs-grid{gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #rs-stage.rs-garment{padding:8px}
+ #rs-stage.rs-garment .rs-loupe-pane,#rs-stage.rs-garment .rs-sbs-pane{height:32vh}
+}

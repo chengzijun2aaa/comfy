@@ -57,6 +57,29 @@ def smoke(board=False):
                 assert sent.value.request.post_data_json["engine"]=="mock"
                 expect(page.locator("#q-modal")).to_be_visible()
                 expect(page.locator("#q-fitReview")).to_be_visible()
+                expect(page.locator(".rs-sbs-grid")).to_be_visible()
+                page.locator('[data-rsmode="loupe"]').click()
+                page.locator('#rs-stage [data-zoom="3.5"]').click()
+                panes=page.locator("[data-loupe]")
+                images=panes.locator("img")
+                expect(images.first).to_be_visible()
+                page.wait_for_function("Array.from(document.querySelectorAll('[data-loupe] img')).every(i=>i.naturalWidth)")
+                def origins():
+                    return images.evaluate_all("items=>items.map(i=>i.style.transformOrigin)")
+                start=origins()
+                box=panes.first.bounding_box()
+                x,y=box["x"]+box["width"]/2,box["y"]+box["height"]/2
+                page.mouse.move(x,y)
+                page.mouse.down()
+                page.mouse.move(x,y+28,steps=4)
+                page.mouse.up()
+                moved=origins()
+                assert moved[0]!=start[0] and moved[1]==start[1]
+                panes.last.press("ArrowUp")
+                assert origins()[0]==moved[0] and origins()[1]!=moved[1]
+                page.locator("[data-center]").click()
+                assert origins()==start
+                assert len(calls)==1
                 page.locator('[data-fix="face"]').click()
                 expect(mode).to_have_value("studio")
                 expect(page.locator("#q-apparelFocus")).to_have_value("face")

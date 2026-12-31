@@ -189,12 +189,62 @@ function updateDownloadLinks() {
   }
 }
 
+// Flat lays and worn garments do not align. Keep separate positions for the two panes.
+function garmentLoupe(stage, state){
+  const panes=[...stage.querySelectorAll('[data-loupe]')]
+  const clamp=n=>Math.min(1,Math.max(0,n))
+  const draw=()=>panes.forEach((pane,i)=>{
+    const [x,y]=state.positions[i]
+    pane.querySelector('img').style.transformOrigin=(100*x)+'% '+(100*y)+'%'
+  })
+  const reset=()=>{state.positions=[[.5,.5],[.5,.5]];draw()}
+  stage.querySelector('[data-center]').onclick=reset
+  panes.forEach((pane,i)=>{
+    pane.tabIndex=0
+    pane.setAttribute('aria-label',(i?'上身成片':'服装原图')+'，拖动或用方向键定位')
+    let drag=null
+    function shift(start,dx,dy){
+      const img=pane.querySelector('img')
+      const w=img.clientWidth,h=img.clientHeight
+      if(!w||!h||!img.naturalWidth)return
+      const scale=Math.min(w/img.naturalWidth,h/img.naturalHeight)*state.zoom
+      // Avoid panning into the letterbox on narrow garments.
+      function axis(value,distance,size,span){
+        const range=Math.max(0,(span-size)/2)/(size*(state.zoom-1))
+        return clamp(Math.min(.5+range,Math.max(.5-range,value-distance/(size*(state.zoom-1)))))
+      }
+      state.positions[i]=[axis(start[0],dx,w,img.naturalWidth*scale),axis(start[1],dy,h,img.naturalHeight*scale)]
+      draw()
+    }
+    pane.onpointerdown=e=>{
+      if(e.button!==0||drag)return
+      pane.setPointerCapture(e.pointerId)
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,start:state.positions[i]}
+    }
+    pane.onpointermove=e=>{
+      if(drag?.id===e.pointerId)shift(drag.start,e.clientX-drag.x,e.clientY-drag.y)
+    }
+    pane.onlostpointercapture=()=>{drag=null}
+    pane.onkeydown=e=>{
+      const step={ArrowLeft:[32,0],ArrowRight:[-32,0],ArrowUp:[0,32],ArrowDown:[0,-32]}[e.key]
+      if(step){e.preventDefault();shift(state.positions[i],...step)}
+      if(e.key==='Home')reset()
+    }
+    const img=pane.querySelector('img')
+    img.onload=()=>shift(state.positions[i],0,0)
+    if(img.complete)img.onload()
+  })
+  draw()
+}
+
 function renderStage() {
   if (!studioState) return
   const stage = document.getElementById('rs-stage')
   const wmBar = document.getElementById('rs-wm-bar')
   const tabs = document.getElementById('rs-tabs')
   const { f, plan, mode } = studioState
+  const garment=plan?.quick && plan.template_id==='ecom_04_apparel_model_swap'
+  stage.classList.toggle('rs-garment',Boolean(garment && (mode==='loupe'||mode==='sbs')))
   const hasSource = Boolean(plan?.source)
   const beforeUrl = hasSource ? media(plan.source) : ''
   const afterUrl = media(f.id)
@@ -280,7 +330,7 @@ function renderStage() {
     stage.innerHTML = `
       <div class="rs-zoom-shell">
         <div class="rs-zoom-controls">
-          <span style="font-size:12px;color:#94a3b8;padding:0 6px;">同步放大倍率（移动鼠标联动检查毛孔 / 发丝 / 边缘）：</span>
+          <span style="font-size:12px;color:#94a3b8;padding:0 6px;">${garment?'分别拖动原图与成片，对齐刺绣和五金':'同步放大倍率（移动鼠标联动检查毛孔 / 发丝 / 边缘）：'}</span>
           ${[1.5, 2.2, 3.5].map(z => `<button type="button" data-zoom="${z}" class="${z === zoom ? 'active' : ''}">${z}x</button>`).join('')}
         </div>
         <div class="rs-loupe-grid">
@@ -297,7 +347,12 @@ function renderStage() {
     `
     const imgs = [...stage.querySelectorAll('.rs-loupe-pane img')]
     const panes = [...stage.querySelectorAll('[data-loupe]')]
-    panes.forEach(pane => {
+    if(garment){
+      const reset=document.createElement('button')
+      reset.type='button';reset.dataset.center='';reset.textContent='双图居中'
+      stage.querySelector('.rs-zoom-controls').append(reset)
+      garmentLoupe(stage,studioState)
+    }else panes.forEach(pane => {
       pane.onmousemove = e => {
         const rect = pane.getBoundingClientRect()
         const x = ((e.clientX - rect.left) / rect.width) * 100
@@ -408,6 +463,7 @@ export function openResultStudio({ f, plan, qa, title, defaultWatermark = '', in
     title: title || 'AI 成片',
     mode,
     zoom: 2.2,
+    positions:[[.5,.5],[.5,.5]],
     wmText,
     wmStyle,
     wmOpacity: 32,

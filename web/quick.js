@@ -1,5 +1,5 @@
 import {cover} from './quick-art.js'
-import {createProgressTracker, openResultStudio} from './result-studio.js'
+import {createProgressTracker, openResultStudio} from './result-studio.js?v=apparel3'
 
 const $=id=>document.getElementById('q-'+id)
 const quick=document.getElementById('view-quick')
@@ -437,7 +437,7 @@ export async function openResult(f,opts={}){
     qa,
     title,
     defaultWatermark:default_watermark||'',
-    initialMode:opts.initialMode||null,
+    initialMode:apparel&&(!opts.initialMode||opts.initialMode==='slider')?'sbs':opts.initialMode||null,
     preferredWatermark:opts.preferredWatermark||null
   })
   $('modal').showModal()
