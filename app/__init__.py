@@ -1,3 +1,3 @@
 """AI Retouch Studio — 内部批量工作流修图工作台."""
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"

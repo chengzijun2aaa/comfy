@@ -267,6 +267,10 @@ class PipelineTests(unittest.TestCase):
         self.assertFalse(any(r.get("best") for r in report.json()["rows"]))
         tone = self.client.get(f"/api/jobs/art_{ids[0]}/match-tone?reference=art_{ids[0]}")
         self.assertEqual(tone.headers["content-type"],"image/png")
+        pack = order+"/tone-pack?reference=art_"+ids[0]
+        with zipfile.ZipFile(io.BytesIO(self.client.get(pack).content)) as files:
+            self.assertEqual(files.namelist(),["0001.png","0002.png","report.json"])
+        self.assertEqual(self.client.get(pack+"&portrait=true").status_code,422)
         job="/api/jobs/art_"+ids[-1]
         self.assertEqual(self.client.post(job+"/retry").status_code,409)
         self.assertEqual(self.client.post(order+"/run",json={"force_rerun":True}).json()["enqueued"],0)

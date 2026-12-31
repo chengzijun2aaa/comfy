@@ -97,6 +97,8 @@ app.include_router(production_router)
 from .selection import router as selection_router
 from .assistant import router as assistant_router
 app.include_router(assistant_router)
+from .compute import router as compute_router
+app.include_router(compute_router)
 app.include_router(selection_router)
 app.include_router(share_router)
 

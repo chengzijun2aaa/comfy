@@ -1,5 +1,11 @@
 """On-demand, local proof review. Face features live only inside one request."""
 import io
+import json
+import tempfile
+import zipfile
+from fastapi.responses import StreamingResponse
+from starlette.background import BackgroundTask
+from .portrait import refine
 from pathlib import Path
 from statistics import median
 from threading import Lock
@@ -144,6 +150,14 @@ def match_tone(job_id: str, reference: str):
             image = raw.convert("RGB")
     except OSError as exc:
         raise HTTPException(404,"成片文件缺失") from exc
+    image = harmonize(image, current, target)
+    buf = io.BytesIO()
+    image.save(buf,"PNG")
+    return Response(buf.getvalue(),media_type="image/png",headers={"Cache-Control":"no-store"})
+
+
+
+def harmonize(image, current, target):
     def ratio(i):
         return 1 + min(.12,max(-.12,.6*(target[i]-current[i])/max(current[i],20)))
     image = adjust(image, light=ratio(0), color=ratio(1))
@@ -151,6 +165,66 @@ def match_tone(job_id: str, reference: str):
     # Taper the colour shift at black and white.
     image = image.point([round(x + d*x*(255-x)/16256.25)
                          for d in (shift,0,-shift) for x in range(256)])
-    buf = io.BytesIO()
-    image.save(buf,"PNG")
-    return Response(buf.getvalue(),media_type="image/png",headers={"Cache-Control":"no-store"})
+    return image
+
+
+@router.get("/api/orders/{order_id}/tone-pack")
+def tone_pack(order_id: str, reference: str, portrait: bool = False):
+    order = db.get_order_detail(order_id)
+    if not order:
+        raise HTTPException(404, "订单不存在")
+    for group in order["groups"]:
+        jobs = [(item["original_filename"], job) for item in group["items"]
+                for job in item["jobs"] if job["status"] == "succeeded"
+                and job["review_status"] != "rejected"]
+        base = next((j for _, j in jobs if j["id"] == reference), None)
+        if base:
+            break
+    else:
+        raise HTTPException(409, "请重新选择未驳回的基准照")
+    if not busy.acquire(False):
+        raise HTTPException(409, "本机正在审片，请稍后再试")
+    try:
+        return build_pack(jobs, base, portrait)
+    except OSError as exc:
+        raise HTTPException(409, "无法读取成片或写入临时文件，请核对文件和磁盘空间") from exc
+    finally:
+        busy.release()
+
+
+def build_pack(jobs, base, portrait):
+    target = inspect(base["output_path"], None, None)["tone"]
+    if portrait:
+        with Image.open(base["output_path"]) as raw:
+            _, target[0] = refine(raw.convert("RGB"), 0)
+        if target[0] is None:
+            raise HTTPException(422, "基准照未检测到清晰单人脸，请换一张或使用普通同色")
+    tmp = tempfile.TemporaryFile()
+    records = []
+    try:
+        with zipfile.ZipFile(tmp, "w", allowZip64=True) as archive:
+            for index, (name, job) in enumerate(jobs, 1):
+                with Image.open(job["output_path"]) as raw:
+                    image = raw.convert("RGB")
+                current = inspect(job["output_path"], None, None)["tone"]
+                if portrait:
+                    image, current[0] = refine(image, .4)
+                state = "基准" if job["id"] == base["id"] else "同色"
+                if current[0] is None:
+                    state = "未检测到清晰单人脸，未调整"
+                elif job["id"] != base["id"]:
+                    image = harmonize(image, current, target)
+                filename = f"{index:04d}.png"
+                with archive.open(filename, "w", force_zip64=True) as dest:
+                    image.save(dest, "PNG")
+                records.append(dict(file=filename, source=name, variant=job["variant_index"],
+                                    status=state, skin=bool(portrait and current[0] is not None)))
+            archive.writestr("report.json", json.dumps(records, ensure_ascii=False, indent=2))
+        tmp.seek(0)
+        return StreamingResponse(iter(lambda: tmp.read(1024*1024), b""),
+            media_type="application/zip", background=BackgroundTask(tmp.close),
+            headers={"Content-Disposition": 'attachment; filename="studio-tone.zip"',
+                     "Cache-Control": "no-store"})
+    except BaseException:
+        tmp.close()
+        raise

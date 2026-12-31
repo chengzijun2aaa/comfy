@@ -31,6 +31,8 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <div id="eb-tune">
  <label>效果强度<input id="eb-strength" type="range" min="0" max="100" value="100"><output id="eb-power">100%</output></label>
  <label>亮度微调<input id="eb-light" type="range" min="-20" max="20" value="0"><output id="eb-level">0%</output></label>
+ <label>自然肤质<input id="eb-skin" type="range" min="0" max="100" value="0"><output id="eb-skinValue">关</output></label>
+ <p>单人近照建议从 40% 开始。保留皮肤纹理，不改变脸型。</p>
  <button id="eb-reset">还原风格参数</button>
  </div>
  <button id="eb-auto" hidden>自动选预设 · 一键出片</button>
@@ -61,15 +63,17 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   const strength=+q('strength').value, brightness=+q('light').value
   q('power').textContent=strength+'%'
   q('level').textContent=(brightness>0?'+':'')+brightness+'%'
-  return tuneLook(presets[look](),strength,brightness)
+  const skin=Number(q('skin').value)
+  q('skinValue').textContent=skin?skin+'%':'关'
+  return {...tuneLook(presets[look](),strength,brightness),skin:skin/100}
  }
- q('strength').oninput=q('light').oninput=()=>{
+ q('skin').oninput=q('strength').oninput=q('light').oninput=()=>{
   values();clearTimeout(timer);revision++;recipe=null;q('save').disabled=true
   status('正在更新预览…')
   timer=setTimeout(refresh,180)
  }
  q('reset').onclick=()=>{
-  q('strength').value=100;q('light').value=0;refresh()
+  q('strength').value=100;q('light').value=0;q('skin').value=0;refresh()
  }
  function clear(){
   clearTimeout(timer)
@@ -118,7 +122,7 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
    for(const k of ['before','result','slider'])q(k).hidden=false
    q('empty').hidden=true
    recipe=plan;q('save').disabled=false
-   status('拖动滑块对比，或换个效果试试。')
+   status(blob.skin==='skipped'?'未检测到清晰单人脸，已跳过肤质处理，仍可保存调色。':blob.skin==='applied'?'已局部柔化肤色过渡，建议对比检查眼周和皮肤纹理。':'拖动滑块对比，或换个效果试试。')
   }catch(e){if(seq===revision)q('empty').textContent='预览失败 · '+e.message}
  }
  function lock(value){box.inert=value}

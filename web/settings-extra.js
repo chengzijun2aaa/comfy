@@ -44,7 +44,8 @@ function ensureRoot() {
 async function renderAll() {
   const root = ensureRoot();
   if (!root) return;
-  const [chRes, diagRes, sysRes, authRes] = await Promise.all([
+  const [compute, chRes, diagRes, sysRes, authRes] = await Promise.all([
+    api('/api/compute').catch(() => null),
     api('/api/custom-channels').catch(() => ({items: []})),
     api('/api/diagnostics?limit=25').catch(() => ({logs: [], analytics: []})),
     api('/api/system/status').catch(() => null),
@@ -56,6 +57,17 @@ async function renderAll() {
   const logs = diagRes.logs || [];
 
   root.innerHTML = `
+    <div class="card">
+      <h3>本机算力</h3>
+      <p class="muted">加速亮度与对比度映射、细节锐化和自然肤质滤波。人脸检测等步骤仍用 CPU。此设置不改变云端模型的调用方式。</p>
+      <label>处理设备 <select id="se-device">
+        <option value="cpu">CPU · 兼容模式</option>
+        ${(compute?.devices||[]).map(d=>`<option value="${esc(d)}" ${compute.device===d?'selected':''}>${esc(d)} · OpenCL</option>`).join('')}
+      </select></label>
+      <button type="button" class="btn btn-primary" id="se-apply">检测并保存</button>
+      <p class="muted" id="se-result" role="status">${compute?'已配置 '+esc(compute.device)+' · 最近状态 '+esc(compute.last):'无法读取配置'}</p>
+      <p class="muted">${compute?.devices.length?'显卡异常时自动使用 CPU。':'未发现可用显卡，请检查 AMD 或 NVIDIA 驱动是否带有 OpenCL。'}</p>
+    </div>
     <div class="card">
       <div class="extra-card-head">
         <h3>自定义多渠道 / 聚合网关（OneAPI / NewAPI / OpenRouter / 硅基流动等）</h3>
@@ -158,6 +170,17 @@ async function renderAll() {
   `;
 
   root.querySelector('#se-refresh').onclick = renderAll;
+  root.querySelector('#se-apply').onclick = async e => {
+    const button=e.currentTarget, result=root.querySelector('#se-result')
+    button.disabled=true
+    result.textContent='正在检测设备…'
+    try {
+      const data=await api('/api/compute',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({device:root.querySelector('#se-device').value})})
+      result.textContent='已保存 · '+data.last
+    } catch(err){ result.textContent=err.message }
+    finally {button.disabled=false}
+  }
   root.querySelector('#se-add-ch').onclick = () => openChannelDialog(null);
   root.querySelectorAll('[data-ch-edit]').forEach(btn => {
     btn.onclick = () => {

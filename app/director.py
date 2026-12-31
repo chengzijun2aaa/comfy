@@ -108,6 +108,7 @@ class Plan(BaseModel):
     ratio: Literal["2:3","3:2","1:1","3:4","4:5","4:3"] = "2:3"
     template_id: str = ""
     quality: Literal["low","medium","high"] = "high"
+    skin: float = Field(0, ge=0, le=1)
     warmth: float = Field(0, ge=-.25, le=.25)
     light: float = Field(1, ge=.5, le=1.5)
     contrast: float = Field(1, ge=.5, le=1.5)
@@ -269,7 +270,7 @@ def source_review(key:series.Id):
     return review
 
 
-def prepare(p):
+def prepare(p, feedback=None):
     original = photo(p.source)
     if p.mode=="auto":
         return original, None
@@ -295,6 +296,11 @@ def prepare(p):
             # Feather inwards only. Protected pixels remain exactly zero.
             mask=ImageChops.multiply(mask,mask.filter(ImageFilter.GaussianBlur(p.edge)))
     layer = ImageOps.fit(photo(p.scene_image),original.size) if p.product and p.scene_image else original
+    if p.skin:
+        from .portrait import refine
+        layer, level = refine(layer, p.skin)
+        if feedback is not None:
+            feedback["X-Skin"] = "applied" if level is not None else "skipped"
     layer = adjust(layer, p.light, p.contrast, p.color, p.detail)
     if p.warmth:
         layer = layer.point([round(x+d*x*(255-x)/255) for d in (p.warmth,0,-p.warmth) for x in range(256)])
@@ -390,14 +396,15 @@ def bindings(nodes):
 
 @router.post("/draft")
 def draft_view(p:Plan):
-    draft,mask=prepare(p)
+    feedback = {}
+    draft,mask=prepare(p, feedback)
     if p.mode=="auto":
         draft=ImageOps.fit(draft,SIZES[p.ratio])
     elif p.human:
         draft=ImageOps.fit(photo(p.pose_image),SIZES[p.ratio])
     buf=io.BytesIO()
     draft.save(buf,"PNG")
-    return Response(buf.getvalue(), media_type="image/png")
+    return Response(buf.getvalue(), media_type="image/png", headers=feedback)
 
 
 def recent(limit=40):
@@ -614,7 +621,7 @@ def reuse(p,settings):
         if item["action"]!="directed":
             continue
         result=series.read(item["id"])
-        if result.get("pipeline") or {"warmth":0,"quick":False,"keep":[],"mix":None,"retouch":"",**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
+        if result.get("pipeline") or {"warmth":0,"quick":False,"keep":[],"mix":None,"retouch":"","skin":0,**result["plan"]}!=p.model_dump() or not series.path(item["id"]).is_file():
             continue
         if p.engine=="openai_gpt" and result.get("model")!=settings.get("openai_image_model"):
             continue

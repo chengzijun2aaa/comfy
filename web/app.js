@@ -2083,6 +2083,11 @@ function openProofs(id) {
     <label><input type="checkbox"> 已获本人授权，启用本机单人脸比对（不保存特征）</label>
     <div style="margin:14px 0"><button class="btn btn-primary" data-run>重新检测</button>
     <button class="btn" data-reset>恢复组内中位数</button></div>
+    <div data-pack hidden>
+      <a class="btn" data-tone>下载整组同色 ZIP</a>
+      <a class="btn" data-portrait>下载单人写真 ZIP</a>
+      <p>仅导出同组已完成、未驳回的所有版本，包含待审照片。写真版按脸部亮度匹配，含基准照统一应用 40% 自然肤质。未识别单人脸的照片不调整。全图调色可能影响保护区，交付前请复核。</p>
+    </div>
     <p data-info role="status"></p><div data-list style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;margin-top:16px"></div>`;
   document.body.append(dialog);
   dialog.onclose = () => dialog.remove();
@@ -2092,6 +2097,7 @@ function openProofs(id) {
   let anchor="";
   async function scan(){
     el("[data-info]").textContent="正在本机检查，请稍候…";
+    el("[data-pack]").hidden=true;
     el("[data-list]").replaceChildren();
     dialog.querySelectorAll("button:not([data-close]),input").forEach(b=>b.disabled=true);
     try {
@@ -2099,6 +2105,15 @@ function openProofs(id) {
       el("[data-info]").textContent=`共 ${rows.length} 张 · 推荐 ${rows.filter(r=>r.best).length} 张 · 需复核 ${rows.filter(r=>r.flags.length).length} 张。人脸分数是余弦相似度，不能证明身份。`;
       rows.sort((a,b)=>Number(!!b.best)-Number(!!a.best)||b.score-a.score);
       const base=rows.find(x=>x.id===anchor);
+      if(base && !base.rejected && base.tone){
+        el("[data-pack]").hidden=false;
+        const path="/api/orders/"+encodeURIComponent(id)+"/tone-pack?reference="+encodeURIComponent(anchor);
+        el("[data-tone]").href=path;
+        el("[data-portrait]").href=path+"&portrait=true";
+        for(const link of el("[data-pack]").querySelectorAll("a")){
+          link.target="_blank";link.rel="noopener";
+        }
+      }
       for(const r of rows){
         const card=document.createElement("section");
         card.style.cssText="border:1px solid #38465a;border-radius:12px;padding:12px;line-height:1.8;font-size:13px";

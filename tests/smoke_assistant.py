@@ -38,6 +38,26 @@ def smoke(board=False):
             page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()
+            if "--compute" in sys.argv:
+                page.locator('[data-view="settings"]').click()
+                device=page.locator("#se-device")
+                expect(device).to_be_visible()
+                if device.locator("option").count()>1:
+                    device.select_option(index=1)
+                    page.locator("#se-apply").click()
+                    expect(page.locator("#se-result")).to_contain_text("自检通过")
+                page.locator('[data-view="director"]').click()
+                page.locator("#dc-board").click()
+                page.locator("#eb-file").set_input_files("web/samples/camera.png")
+                expect(page.locator("#eb-save")).to_be_enabled()
+                page.locator("#eb-skin").press("End")
+                expect(page.locator("#eb-status")).to_contain_text("已局部柔化")
+                with page.expect_response("**/api/director/local") as saved:
+                    page.locator("#eb-save").click()
+                assert saved.value.json()["plan"]["skin"]==1
+                print("Compute OK",httpx.get(url+"/api/compute",trust_env=False).json()["last"])
+                browser.close()
+                return
             if "--auto" in sys.argv:
                 page.locator("#dc-board").click()
                 page.locator("#eb-wish").fill("日系，提亮10%，清晰一点")

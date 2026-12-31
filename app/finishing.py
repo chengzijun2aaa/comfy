@@ -1,5 +1,6 @@
 """Local photo adjustments with gradual highlight and shadow roll-off."""
 import numpy as np
+from . import compute
 from PIL import Image, ImageEnhance, ImageFilter, ImageStat
 
 
@@ -19,6 +20,9 @@ def _sharpen(image, strength):
     # One luminance correction per pixel keeps RGB channel differences intact.
     gray = image.convert("L")
     low = gray.filter(ImageFilter.GaussianBlur(1.2))
+    gpu = compute.process(image, "sharpen", gray, low, np.float32(strength))
+    if gpu is not None:
+        return gpu
     result = Image.new("RGB", image.size)
     for top in range(0, image.height, 256):
         box = (0, top, image.width, min(top + 256, image.height))
@@ -46,7 +50,7 @@ def adjust(image: Image.Image, light=1., contrast=1., color=1., detail=1.):
             else:
                 v = _roll(v, slope * 255 + offset, 255)
             table.append(round(v))
-        image = image.point(table * 3)
+        image = compute.process(image, "tone", np.asarray(table, dtype=np.uint8)) or image.point(table * 3)
     if color != 1:
         image = ImageEnhance.Color(image).enhance(color)
     if detail > 1:

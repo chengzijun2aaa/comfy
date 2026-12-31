@@ -1,5 +1,5 @@
 import {assistantPanel,mountAssistant} from './assistant.js'
-import {mountPipeline} from './pipeline.js?v=080'
+import {mountPipeline} from './pipeline.js?v=090'
 import {cover} from './quick-art.js'
 import {openResult} from './quick.js'
 import {flowPanel,mixPanel,wireWorkflow} from './director-flow.js?v=easy1'
@@ -378,7 +378,10 @@ async function post(route,body,blob=false){
  const form=body instanceof FormData
  const res=await fetch('/api/'+route,{method:'POST',headers:form?{}:{'Content-Type':'application/json'},body:form?body:JSON.stringify(body)})
  if(!res.ok){const err=(await res.json()).detail;throw Error(typeof err==='string'?err:'请检查参数或图片格式')}
- return blob?res.blob():res.json()
+ if(!blob)return res.json()
+  const file=await res.blob()
+  file.skin=res.headers.get('X-Skin')
+  return file
 }
 async function upload(file,mask=false){
  const b=new FormData()
