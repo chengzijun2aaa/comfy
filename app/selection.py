@@ -124,7 +124,7 @@ def proofs(order_id: str, faces: bool=False, reference: str=""):
                         continue
                     row = dict(id=job["id"], item=item["id"], group_id=group["id"], group=group["name"],
                                name=item["original_filename"], variant=job["variant_index"],
-                               rejected=job["review_status"]=="rejected")
+                               approved=job["review_status"]=="approved", rejected=job["review_status"]=="rejected")
                     try:
                         row.update(inspect(job["output_path"],portrait,source))
                     except (OSError, cv2.error, ValueError, AttributeError):
@@ -169,7 +169,7 @@ def harmonize(image, current, target):
 
 
 @router.get("/api/orders/{order_id}/tone-pack")
-def tone_pack(order_id: str, reference: str, portrait: bool = False):
+def tone_pack(order_id: str, reference: str, portrait: bool = False, approved_only: bool = False):
     order = db.get_order_detail(order_id)
     if not order:
         raise HTTPException(404, "订单不存在")
@@ -182,10 +182,17 @@ def tone_pack(order_id: str, reference: str, portrait: bool = False):
             break
     else:
         raise HTTPException(409, "请重新选择未驳回的基准照")
+    if approved_only:
+        jobs = [(name, j) for name, j in jobs if j["review_status"] == "approved"]
+        if not jobs:
+            raise HTTPException(409, "该组没有已通过的成片，请先审核")
     if not busy.acquire(False):
         raise HTTPException(409, "本机正在审片，请稍后再试")
     try:
-        return build_pack(jobs, base, portrait)
+        response = build_pack(jobs, base, portrait)
+        if approved_only:
+            response.headers["Content-Disposition"] = 'attachment; filename="studio-tone-approved.zip"'
+        return response
     except OSError as exc:
         raise HTTPException(409, "无法读取成片或写入临时文件，请核对文件和磁盘空间") from exc
     finally:

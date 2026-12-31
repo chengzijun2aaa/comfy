@@ -271,6 +271,16 @@ class PipelineTests(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(self.client.get(pack).content)) as files:
             self.assertEqual(files.namelist(),["0001.png","0002.png","report.json"])
         self.assertEqual(self.client.get(pack+"&portrait=true").status_code,422)
+        approved = pack+"&approved_only=true"
+        self.assertEqual(self.client.get(approved).status_code,409)
+        self.client.patch("/api/jobs/art_"+ids[-1]+"/review",json={"review_status":"approved"})
+        response = self.client.get(approved)
+        self.assertIn("approved.zip",response.headers["content-disposition"])
+        with zipfile.ZipFile(io.BytesIO(response.content)) as files:
+            self.assertEqual(files.namelist(),["0001.png","report.json"])
+            self.assertNotIn("基准",files.read("report.json").decode())
+        self.client.patch("/api/jobs/art_"+ids[-1]+"/review",json={"review_status":"rejected"})
+        self.assertEqual(self.client.get(approved).status_code,409)
         job="/api/jobs/art_"+ids[-1]
         self.assertEqual(self.client.post(job+"/retry").status_code,409)
         self.assertEqual(self.client.post(order+"/run",json={"force_rerun":True}).json()["enqueued"],0)

@@ -38,6 +38,37 @@ def smoke(board=False):
             page.goto(url+"/#director",wait_until="domcontentloaded",timeout=30000)
             field = page.locator("#dc-request")
             expect(field).to_be_enabled()
+            if "--pack" in sys.argv:
+                import re, zipfile
+                with httpx.Client(base_url=url+"/api/",trust_env=False) as client:
+                    with open("web/samples/coffee.png","rb") as sample:
+                        source=client.post("series/upload",files={"file":sample}).raise_for_status().json()["id"]
+                    order=client.post("orders",json={"name":"离线试片"}).raise_for_status().json()["order"]["id"]
+                    ids=[client.post("director/local",json=dict(source=source,mode="edit",
+                        flow="daily",engine="mock",light=level)).raise_for_status().json()["id"] for level in (1,1.05)]
+                    client.post(f"studio/orders/{order}/archive",json={"ids":ids}).raise_for_status()
+                    page.reload()
+                    page.locator('[data-view="orders"]').click()
+                    page.locator(f'[data-oid="{order}"]').click()
+                    page.locator("#proof-order").click()
+                    page.locator("[data-base]").first.click()
+                    expect(page.locator("[data-count]")).to_contain_text("暂无已通过")
+                    expect(page.locator("[data-tone]")).to_be_hidden()
+                    page.locator("[data-approved]").uncheck()
+                    expect(page.locator("[data-count]")).to_contain_text("含待审 2 张")
+                    expect(page.locator("[data-portrait]")).to_have_attribute("href",re.compile("approved_only=false&portrait=true"))
+                    page.locator("[data-approved]").check()
+                    client.patch("jobs/art_"+ids[1]+"/review",json={"review_status":"approved"}).raise_for_status()
+                    page.locator("[data-run]").click()
+                    expect(page.locator("[data-count]")).to_contain_text("本组导出 1 张")
+                    with page.expect_download() as event:
+                        page.locator("[data-tone]").click()
+                    assert event.value.suggested_filename=="studio-tone-approved.zip"
+                    with zipfile.ZipFile(event.value.path()) as z:
+                        assert z.namelist()==["0001.png","report.json"]
+                print("Approved pack OK")
+                browser.close()
+                return
             if "--compute" in sys.argv:
                 page.locator('[data-view="settings"]').click()
                 device=page.locator("#se-device")

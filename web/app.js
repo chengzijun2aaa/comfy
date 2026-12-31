@@ -2084,9 +2084,11 @@ function openProofs(id) {
     <div style="margin:14px 0"><button class="btn btn-primary" data-run>重新检测</button>
     <button class="btn" data-reset>恢复组内中位数</button></div>
     <div data-pack hidden>
-      <a class="btn" data-tone>下载整组同色 ZIP</a>
-      <a class="btn" data-portrait>下载单人写真 ZIP</a>
-      <p>仅导出同组已完成、未驳回的所有版本，包含待审照片。写真版按脸部亮度匹配，含基准照统一应用 40% 自然肤质。未识别单人脸的照片不调整。全图调色可能影响保护区，交付前请复核。</p>
+      <label><input type="checkbox" checked data-approved> 仅导出已通过的版本</label>
+      <p data-count role="status"></p>
+      <div data-downloads><a class="btn" data-tone>下载整组同色 ZIP</a>
+      <a class="btn" data-portrait>下载单人写真 ZIP</a></div>
+      <p>始终排除已驳回的版本。写真版按脸部亮度匹配，统一应用 40% 自然肤质。未识别单人脸的照片不调整。全图调色可能影响保护区，交付前请复核。</p>
     </div>
     <p data-info role="status"></p><div data-list style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;margin-top:16px"></div>`;
   document.body.append(dialog);
@@ -2108,8 +2110,24 @@ function openProofs(id) {
       if(base && !base.rejected && base.tone){
         el("[data-pack]").hidden=false;
         const path="/api/orders/"+encodeURIComponent(id)+"/tone-pack?reference="+encodeURIComponent(anchor);
-        el("[data-tone]").href=path;
-        el("[data-portrait]").href=path+"&portrait=true";
+        const filter=el("[data-approved]");
+        const eligible=rows.filter(r=>r.group_id===base.group_id && !r.rejected);
+        const approved=eligible.filter(r=>r.approved).length;
+        function updatePack(){
+          const only=filter.checked;
+          const count=only?approved:eligible.length;
+          const target=path+"&approved_only="+only;
+          el("[data-tone]").href=target;
+          el("[data-portrait]").href=target+"&portrait=true";
+          el("[data-downloads]").hidden=!count;
+          el("[data-count]").textContent=count?
+            `本组导出 ${count} 张 · 已通过 ${approved} 张`+
+              (only?(base.approved?"":" · 待审基准仅用于匹配，不导出"):
+                ` · 含待审 ${count-approved} 张，仅供内部试片`):
+            "暂无已通过的成片。请先审核，或取消勾选以导出内部试片。";
+        }
+        filter.onchange=updatePack;
+        updatePack();
         for(const link of el("[data-pack]").querySelectorAll("a")){
           link.target="_blank";link.rel="noopener";
         }
@@ -2118,7 +2136,7 @@ function openProofs(id) {
         const card=document.createElement("section");
         card.style.cssText="border:1px solid #38465a;border-radius:12px;padding:12px;line-height:1.8;font-size:13px";
         card.innerHTML=`<img loading="lazy" style="width:100%;height:168px;object-fit:contain;background:#101620" src="/api/media/job/${encodeURIComponent(r.id)}/preview">
-          <div>${esc(r.group)} · ${esc(r.name)} · v${r.variant}</div>
+          <div>${esc(r.group)} · ${esc(r.name)} · v${r.variant} · ${r.approved?"已通过":r.rejected?"已驳回":"待审"}</div>
           <strong style="color:${r.best?'#6de2bc':'#ffce8b'}">${r.rejected?'已驳回':r.best?'★ 推荐':'待比较'} · ${r.score} 分</strong>
           <div>${esc(r.flags.join(" / ")||"未触发预警")}</div>
           <div>${r.similarity!=null?'人脸相似度 '+r.similarity:''}</div>
