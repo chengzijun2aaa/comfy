@@ -28,6 +28,19 @@ export function markExposure(pixels){
  return {low,high}
 }
 
+export function readStyle(text){
+ const invalid=()=>{throw Error('请选择本工作台导出的简单修图配方（第 1 版）。')}
+ if(text.length>4096)invalid()
+ let value
+ try{value=JSON.parse(text)}catch{invalid()}
+ if(value?.format!=='studio-local-style-v1'||typeof value.look!=='string'||!Object.hasOwn(looks,value.look))invalid()
+ const {look,strength,brightness,skin}=value
+ for(const [n,min,max] of [[strength,0,100],[brightness,-20,20],[skin,0,100]]){
+  if(!Number.isInteger(n)||n<min||n>max)invalid()
+ }
+ return {look,strength,brightness,skin}
+}
+
 export function easyBoard({$,presets,post,capture,work,uploadSource,professional,adopt}){
  const box=document.createElement('dialog')
  box.id='easy-board'
@@ -52,6 +65,12 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
  <label id="eb-checkLight"><input type="checkbox" id="eb-warn" disabled> 检查亮暗区域</label>
  <p id="eb-stats" role="status" hidden></p>
  <button id="eb-reset">还原风格参数</button>
+ <details id="eb-styles"><summary>复用修图配方</summary>
+ <p>只保存风格、强度、亮度和肤质，不包含照片、文件名或文字要求。导入后可先预览，再决定是否出片。</p>
+ <button id="eb-exportStyle">导出配方</button> <button id="eb-importStyle">导入配方</button>
+ <input type="file" hidden id="eb-styleFile" accept=".json,application/json">
+ <p role="status" id="eb-styleInfo"></p>
+ </details>
  </div>
  <button id="eb-auto" hidden>自动选预设 · 一键出片</button>
  <p id="eb-report" role="status"></p>
@@ -181,6 +200,34 @@ export function easyBoard({$,presets,post,capture,work,uploadSource,professional
   values();clearTimeout(timer);revision++;recipe=null;q('save').disabled=q('full').disabled=true
   status('正在更新预览…')
   timer=setTimeout(refresh,180)
+ }
+ q('exportStyle').onclick=()=>{
+  const data={format:'studio-local-style-v1',look,strength:+q('strength').value,
+   brightness:+q('light').value,skin:+q('skin').value}
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  link.download=looks[look][0]+'-强度'+data.strength+'-亮度'+data.brightness+'-肤质'+data.skin+'.json'
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  q('styleInfo').textContent='已请求下载 '+link.download
+ }
+ q('importStyle').onclick=()=>q('styleFile').click()
+ q('styleFile').onchange=async e=>{
+  const file=e.target.files[0]
+  e.target.value=''
+  if(!file||box.inert)return
+  lock(true)
+  try{
+   if(file.size>4096)throw Error('配方文件不能超过 4 KB。')
+   const style=readStyle(await file.text())
+   look=style.look
+   q('strength').value=style.strength
+   q('light').value=style.brightness
+   q('skin').value=style.skin
+   await refresh()
+   q('styleInfo').textContent='已套用「'+looks[look][0]+'」配方。未保存照片。'
+  }catch(err){q('styleInfo').textContent=err.message+' 当前参数未变。'}
+  finally{lock(false)}
  }
  q('reset').onclick=()=>{
   q('strength').value=100;q('light').value=0;q('skin').value=0;refresh()

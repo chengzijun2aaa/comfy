@@ -200,6 +200,21 @@ def smoke(board=False):
                 page.locator("#eb-light").press("ArrowRight")
                 page.locator("#eb-light").press("ArrowRight")
                 expect(page.locator("#eb-save")).to_be_enabled()
+                import json
+                page.locator("#eb-styles summary").click()
+                with page.expect_download() as style:
+                    page.locator("#eb-exportStyle").click()
+                data=style.value.path().read_bytes()
+                assert json.loads(data)==dict(format="studio-local-style-v1",look="mono",strength=100,brightness=2,skin=0)
+                page.locator("#eb-reset").click()
+                page.locator("[data-look=film]").click()
+                picker=page.locator("#eb-styleFile")
+                picker.set_input_files(dict(name="style.json",mimeType="application/json",buffer=data))
+                expect(page.locator("#eb-styleInfo")).to_contain_text("已套用")
+                expect(page.locator("#eb-light")).to_have_value("2")
+                expect(page.locator("[data-look=mono]")).to_have_attribute("aria-pressed","true")
+                picker.set_input_files(dict(name="invalid.json",mimeType="application/json",buffer=b"{}"))
+                expect(page.locator("#eb-styleInfo")).to_contain_text("当前参数未变")
                 for split in ("100","0","50"):
                     page.locator(f'[data-split="{split}"]').click()
                     expect(page.locator("#eb-slider input")).to_have_value(split)

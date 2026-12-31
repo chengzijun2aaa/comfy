@@ -24,7 +24,7 @@ test('only the selected path has a 12-step limit',()=>{
  assert.throws(()=>compile(chain,'v12'),/12/)
 })
 
-import {tuneLook,markExposure} from '../web/easy-board.js'
+import {tuneLook,markExposure,readStyle} from '../web/easy-board.js'
 test('style strength interpolates toward neutral with independent brightness',()=>{
  const mono=[{amount:1.02,color:0,contrast:1.14},{amount:1.15}]
  assert.deepEqual(tuneLook(mono,0,0),{light:1,color:1,contrast:1,detail:1})
@@ -37,4 +37,14 @@ test('exposure warning marks only near-black and near-white luminance bands',()=
  assert.deepEqual(markExposure(pixels),{low:2,high:2})
  assert.deepEqual([...pixels].filter((_,i)=>i%4===3),[200,200,0,0,200,200,0])
  assert.ok(pixels[2]>pixels[0] && pixels[16]>pixels[18])
+})
+
+test('simple recipes accept only known styles and bounded slider values',()=>{
+ const good={look:'mono',strength:88,brightness:-10,skin:45}
+ const style={format:'studio-local-style-v1',...good}
+ assert.deepEqual(readStyle(JSON.stringify({...style,source:'ignored',engine:'ignored'})),good)
+ for(const patch of [{look:'__proto__'},{strength:101},{brightness:-21},{skin:'50'},{skin:2.5},{format:'other'}]){
+  assert.throws(()=>readStyle(JSON.stringify({...style,...patch})))
+ }
+ for(const value of ['null','bad',' '.repeat(4097)])assert.throws(()=>readStyle(value))
 })

@@ -93,3 +93,8 @@
 #eb-tune #eb-checkLight{display:flex;gap:8px;cursor:pointer}
 #eb-checkLight input{width:auto}
 #easy-board #eb-stats{white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.65}
+
+#eb-styles{margin:4px 0 12px}
+#easy-board #eb-styles summary{color:#8bead4;cursor:pointer;margin:6px 0}
+#easy-board #eb-styles button{padding:7px 12px}
+#eb-styleInfo{overflow-wrap:anywhere}
